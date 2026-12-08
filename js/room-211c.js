@@ -7,11 +7,11 @@ window.SIMREADY_ROOMS['211c'] = {
   name: '211-C · Pediatrics',
   manikin: 'SimJunior and SimBaby',
   intro: 'You are looking down at 211-C from above. The hallway door is at the top, and the window into control room 211-B is on the left wall.',
-  viewBox: '0 0 600 400',
+  viewBox: '0 0 460 400',
   // Fixed room shell (walls and floor). The door is an item so it can be moved in edit mode.
   shell: `
-    <rect class="floor" x="20" y="20" width="560" height="340" rx="4"/>
-    <path class="wall" d="M20 20H580V360H20V20"/>`,
+    <rect class="floor" x="20" y="20" width="420" height="340" rx="4"/>
+    <path class="wall" d="M20 20H440V360H20V20"/>`,
   spots: [
     { id: 'door', name: 'Door to hallway', always: true, label: [335, 14],
       info: 'The door to the hallway. An isolation caddy with gowns, masks and gloves hangs on the door.',
@@ -25,10 +25,6 @@ window.SIMREADY_ROOMS['211c'] = {
       info: 'Red sharps container on top of the medication cart.',
       todo: 'Real needles are used. Never recap: drop used sharps straight in here.',
       svg: `<rect class="sharps" x="66" y="28" width="18" height="16" rx="3"/>` },
-    { id: 'table', name: 'Patient tray table', label: [136, 122],
-      info: 'Rolling patient tray table beside the medication cart.',
-      todo: 'Set up your supplies here at the bedside.',
-      svg: `<rect class="table" x="96" y="30" width="80" height="18" rx="4"/>` },
     { id: 'shelf', name: 'Bookshelf: baby and child supplies', label: [238, 72],
       info: 'Shelves with bottles, sippy cups, bowls, toys and stuffed animals, plus bins of baby supplies. The infant scale sits on top.',
       todo: 'Grab what your young patient needs here, such as a bottle, a cup or a toy, and weigh infants on the scale.',
