@@ -188,3 +188,10 @@ main{max-width:1040px;margin:0 auto;padding:24px 16px 40px}
 .hot .cabinet{fill:#b8955f}.hot .phone{fill:#3b4a4d}.hot .ball{fill:#f2d94e;stroke:none}
 .hot .warmer{fill:#e9eef0}.hot .warmer-bed{fill:#fff}
 .roomplan .ext-window{fill:#bfe3f2;stroke:var(--ink);stroke-width:1.5}
+.hot .rot{transform-box:fill-box;transform-origin:center}
+.hot:hover .shape>*,.hot:focus-visible .shape>*{stroke:var(--gold)}
+.roomplan.wide{max-width:780px}
+.hot.always .hot-label{opacity:1}
+.hot .door-gap{fill:var(--room);stroke:none}
+.hot .door-swing{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4}
+.hot .door-leaf{stroke-width:4}

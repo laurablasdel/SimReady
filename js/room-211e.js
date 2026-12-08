@@ -6,29 +6,31 @@ window.SIMREADY_ROOMS = window.SIMREADY_ROOMS || {};
 window.SIMREADY_ROOMS['211e'] = {
   name: '211-E · OB / Labor and delivery',
   manikin: 'SimMom',
-  intro: 'You are standing in the doorway of 211-E, looking down at the room from above. The hallway is behind you, the labor bed is under the outside windows, and the control room window is on your left.',
+  intro: 'You are standing in the doorway of 211-E, looking down at the room from above. The hallway is behind you, the labor bed is under the outside windows, and the control room window is on your left. The supply cabinet is right beside the door.',
   viewBox: '0 0 600 400',
   // Fixed room shell (walls, floor, door swing, outside windows)
   shell: `
     <rect class="floor" x="20" y="20" width="560" height="340" rx="4"/>
-    <path class="wall" d="M20 20H40M110 20H580V360H20V20"/>
-    <path class="door-swing" d="M110 20A70 70 0 0 1 40 90"/><path class="door-leaf" d="M40 20V90"/>
-    <text class="room-note" x="75" y="14" text-anchor="middle">Door to hallway</text>
+    <path class="wall" d="M20 20H580V360H20V20"/>
     <rect class="ext-window" x="150" y="354" width="190" height="8"/>
     <text class="room-note" x="245" y="388" text-anchor="middle">Outside windows</text>`,
   spots: [
-    { id: 'gloves', name: 'Glove dispenser', label: [96, 118],
+    { id: 'door', name: 'Door to hallway', always: true, label: [195, 14],
+      info: 'The door to the hallway, right beside the supply cabinet. The hallway leads to the other sim rooms, the supply room and debrief room 212.',
+      todo: 'Knock and introduce yourself when you enter, just as you would in clinical.',
+      svg: `<rect class="door-gap" x="160" y="16" width="70" height="8"/><path class="door-swing" d="M160 20A70 70 0 0 0 230 90"/><path class="door-leaf" d="M230 20V90"/>` },
+    { id: 'gloves', name: 'Glove dispenser', label: [92, 14],
       info: 'Boxes of clean gloves on the wall above the supply cabinet, just inside the door.',
       todo: 'Perform hand hygiene and put on gloves before you touch the patient or equipment.',
-      svg: `<rect class="wallbox" x="22" y="104" width="14" height="16"/><rect class="wallbox" x="22" y="122" width="14" height="16"/><rect class="wallbox" x="22" y="140" width="14" height="16"/>` },
-    { id: 'supply', name: 'Supply cabinet', label: [100, 198],
+      svg: `<rect class="wallbox" x="72" y="22" width="16" height="12"/><rect class="wallbox" x="92" y="22" width="16" height="12"/><rect class="wallbox" x="112" y="22" width="16" height="12"/>` },
+    { id: 'supply', name: 'Supply cabinet', label: [110, 84],
       info: 'Wood cabinet with a counter top and the room phone. The shelves inside hold linens, gowns, underpads and other OB supplies.',
       todo: 'Open the doors to find linens and bedside supplies.',
-      svg: `<rect class="cabinet" x="38" y="100" width="46" height="110" rx="3"/><path class="bins" d="M38 155h46"/><rect class="phone" x="58" y="112" width="14" height="10" rx="2"/>` },
-    { id: 'sharps', name: 'Sharps container', label: [94, 236],
+      svg: `<rect class="cabinet" x="56" y="24" width="96" height="42" rx="3"/><path class="bins" d="M104 24v42"/><rect class="phone" x="126" y="44" width="14" height="10" rx="2"/>` },
+    { id: 'sharps', name: 'Sharps container', label: [60, 104],
       info: 'Red sharps container beside the supply cabinet.',
       todo: 'Real needles are used. Never recap: drop used sharps straight in here.',
-      svg: `<rect class="sharps" x="26" y="216" width="22" height="30" rx="3"/>` },
+      svg: `<rect class="sharps" x="26" y="24" width="26" height="22" rx="3"/>` },
     { id: 'ball', name: 'Peanut ball', label: [70, 300],
       info: 'Yellow peanut-shaped birthing ball.',
       todo: 'Use it to help your laboring patient change position.',

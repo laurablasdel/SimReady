@@ -270,9 +270,10 @@
     if (editing) { try { saved = JSON.parse(localStorage.getItem(LKEY) || '{}'); } catch {} }
     const layoutOf = (s) => {
       const v = saved[s.id];
-      return { m: [...((Array.isArray(v) ? v : v && v.m) || s.move || [0, 0])], s: [...((v && !Array.isArray(v) && v.s) || s.size || [1, 1])] };
+      const o = v && !Array.isArray(v) ? v : {};
+      return { m: [...((Array.isArray(v) ? v : o.m) || s.move || [0, 0])], s: [...(o.s || s.size || [1, 1])], r: o.r ?? s.rotate ?? 0 };
     };
-    const spots = R.spots.map((s) => `<g class="hot" data-id="${s.id}" role="button" tabindex="0" aria-label="${esc(s.name)}" transform="translate(${layoutOf(s).m.join(' ')})"><g class="shape">${s.svg}</g>
+    const spots = R.spots.map((s) => `<g class="hot${s.always ? ' always' : ''}" data-id="${s.id}" role="button" tabindex="0" aria-label="${esc(s.name)}" transform="translate(${layoutOf(s).m.join(' ')})"><g class="rot"><g class="shape">${s.svg}</g></g>
         <text class="hot-label" x="${s.label[0]}" y="${s.label[1]}" text-anchor="middle">${esc(s.name.split(':')[0].replace(' and chart computer', ''))}</text></g>`).join('');
     const body = h(`
       ${other ? `<p class="callout">The walk-through for <strong>${esc(ROOMS[state.room])}</strong> is coming soon. Explore 211-A for now. Every room has the same kinds of equipment, but always look around your own room during prebrief.</p>` : ''}
@@ -280,11 +281,11 @@
         <div class="panel map-panel">
           <div class="row room-bar"><strong>${esc(R.name)}</strong>
             <label class="check"><input type="checkbox" id="show-labels"> Show all labels</label></div>
-          <svg class="roomplan" id="roomplan" viewBox="${R.viewBox || '0 0 600 480'}" role="group" aria-label="Room ${esc(R.name)}, seen from above">${R.shell}${spots}</svg>
+          <svg class="roomplan${(() => { const v = (R.viewBox || '0 0 600 480').split(' ').map(Number); return v[2] > v[3] ? ' wide' : ''; })()}" id="roomplan" viewBox="${R.viewBox || '0 0 600 480'}" role="group" aria-label="Room ${esc(R.name)}, seen from above">${R.shell}${spots}</svg>
           <p class="map-note">${esc(R.intro)}</p>
           ${editing ? `<div class="edit-bar" role="region" aria-label="Layout editing">
-            <p><strong>Layout edit mode.</strong> Drag items to move them. Drag the gold corner handle to resize the selected item. Keyboard: arrow keys move, Alt + arrow keys resize, hold Shift for bigger steps. Changes are kept in this browser until you copy them.</p>
-            <div class="row"><button class="btn primary" type="button" id="copy-layout">Copy layout</button><button class="btn" type="button" id="reset-layout">Reset to saved</button><span id="edit-status" aria-live="polite"></span></div>
+            <p><strong>Layout edit mode.</strong> Drag items to move them. Drag the gold corner handle to resize the selected item. Use Turn 90° to rotate it. Keyboard: arrow keys move, Alt + arrow keys resize, R turns 90° (Shift + R turns a little), hold Shift for bigger steps. Changes are kept in this browser until you copy them.</p>
+            <div class="row"><button class="btn" type="button" id="rotate-item">Turn 90°</button><button class="btn" type="button" id="reset-item">Reset item</button><button class="btn primary" type="button" id="copy-layout">Copy layout</button><button class="btn" type="button" id="reset-layout">Reset to saved</button><span id="edit-status" aria-live="polite"></span></div>
             <textarea id="layout-out" rows="4" readonly hidden></textarea></div>` : ''}
         </div>
         <div>
@@ -311,7 +312,7 @@
       if (s.id === R.tasks[t].id) { fb.className = 'fb ok'; fb.innerHTML = `<strong>Yes!</strong> That’s the ${esc(s.name.charAt(0).toLowerCase() + s.name.slice(1))}.`; t++; showTask(); }
       else { fb.className = 'fb no'; fb.innerHTML = `<strong>Not that one.</strong> That’s the ${esc(s.name.charAt(0).toLowerCase() + s.name.slice(1))}. Try again.`; }
     };
-    body.querySelectorAll('.hot').forEach((g) => sizeShape(g, layoutOf(R.spots.find((x) => x.id === g.dataset.id)).s));
+    body.querySelectorAll('.hot').forEach((g) => { const L = layoutOf(R.spots.find((x) => x.id === g.dataset.id)); sizeShape(g, L.s, L.r); });
     if (editing) { setupEditing(body, plan, R, LKEY, layoutOf); return body; }
     body.querySelectorAll('.hot').forEach((g) => {
       g.addEventListener('click', () => pick(g));
@@ -321,8 +322,9 @@
   }
 
   // Scale an item's drawing (not its label) from its top-left corner.
-  function sizeShape(g, sz) {
+  function sizeShape(g, sz, r = 0) {
     const shape = g.querySelector('.shape');
+    g.querySelector('.rot').style.transform = r ? `rotate(${r}deg)` : '';
     if (!shape.dataset.box) {
       // Measure once, unscaled. The fragment isn't in the page yet, so use the drawing's own numbers.
       const nums = [...shape.innerHTML.matchAll(/\b(x|y|cx|cy)="(-?[\d.]+)"/g)];
@@ -339,7 +341,7 @@
     const status = body.getElementById('edit-status'), out = body.getElementById('layout-out');
     const lay = Object.fromEntries(R.spots.map((s) => [s.id, layoutOf(s)]));
     const store = () => { try { localStorage.setItem(LKEY, JSON.stringify(lay)); } catch {} };
-    const apply = (g) => { const L = lay[g.dataset.id]; g.setAttribute('transform', `translate(${L.m.join(' ')})`); sizeShape(g, L.s); placeHandle(); };
+    const apply = (g) => { const L = lay[g.dataset.id]; g.setAttribute('transform', `translate(${L.m.join(' ')})`); sizeShape(g, L.s, L.r); placeHandle(); };
     const toSvg = (e) => { const pt = plan.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(plan.getScreenCTM().inverse()); };
     const NS = 'http://www.w3.org/2000/svg';
     const handle = document.createElementNS(NS, 'rect');
@@ -348,14 +350,20 @@
     let current = null;
     function placeHandle() {
       if (!current || !current.isConnected) { handle.style.display = 'none'; return; }
-      const b = current.querySelector('.shape').getBBox(), L = lay[current.dataset.id];
-      const [ox, oy] = current.querySelector('.shape').dataset.box.split(' ').map(Number);
-      const x2 = L.m[0] + ox + (b.x + b.width - ox) * L.s[0], y2 = L.m[1] + oy + (b.y + b.height - oy) * L.s[1];
-      handle.setAttribute('x', x2 - 7); handle.setAttribute('y', y2 - 7); handle.style.display = '';
+      const b = current.querySelector('.shape').getBoundingClientRect(), p = toSvg({ clientX: b.right, clientY: b.bottom });
+      handle.setAttribute('x', p.x - 7); handle.setAttribute('y', p.y - 7); handle.style.display = '';
       plan.append(handle);
     }
     const select = (g) => { current = g; plan.querySelectorAll('.hot.selected').forEach((x) => x.classList.remove('selected')); g.classList.add('selected'); placeHandle(); };
     const name = (g) => g.getAttribute('aria-label');
+    const rotate = (g, by) => { const L = lay[g.dataset.id]; L.r = (L.r + by) % 360; apply(g); store(); status.textContent = 'Turned ' + name(g) + ' to ' + L.r + '°.'; };
+    body.getElementById('reset-item').onclick = () => {
+      if (!current) { status.textContent = 'Select an item first.'; return; }
+      const s = R.spots.find((x) => x.id === current.dataset.id);
+      lay[s.id] = { m: [...(s.move || [0, 0])], s: [...(s.size || [1, 1])], r: s.rotate || 0 };
+      apply(current); store(); status.textContent = name(current) + ' is back to its saved place and size.';
+    };
+    body.getElementById('rotate-item').onclick = () => { if (current) rotate(current, 90); else status.textContent = 'Select an item first.'; };
     // Drag to move
     body.querySelectorAll('.hot').forEach((g) => {
       let start = null;
@@ -374,6 +382,7 @@
       g.addEventListener('focus', () => select(g));
       // Arrow keys move; Alt + arrow keys resize. Shift = bigger steps.
       g.addEventListener('keydown', (e) => {
+        if (e.key === 'r' || e.key === 'R') { e.preventDefault(); rotate(g, e.shiftKey ? 15 : 90); return; }
         const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
         if (!k) return;
         e.preventDefault();
@@ -394,7 +403,9 @@
     handle.addEventListener('pointermove', (e) => {
       if (!rs) return;
       const p = toSvg(e), L = lay[current.dataset.id];
-      L.s = [Math.max(0.2, +((rs.w * rs.s[0] + p.x - rs.p.x) / rs.w).toFixed(2)), Math.max(0.2, +((rs.h * rs.s[1] + p.y - rs.p.y) / rs.h).toFixed(2))];
+      let dx = p.x - rs.p.x, dy = p.y - rs.p.y;
+      if (Math.abs(L.r % 180) === 90) [dx, dy] = [dy, dx];
+      L.s = [Math.max(0.2, +((rs.w * rs.s[0] + dx) / rs.w).toFixed(2)), Math.max(0.2, +((rs.h * rs.s[1] + dy) / rs.h).toFixed(2))];
       apply(current);
     });
     const rend = () => { if (!rs) return; rs = null; store(); status.textContent = 'Resized ' + name(current) + '.'; };
@@ -406,6 +417,7 @@
         const c = {};
         if (L.m[0] || L.m[1]) c.move = L.m;
         if (L.s[0] !== 1 || L.s[1] !== 1) c.size = L.s;
+        if (L.r) c.rotate = L.r;
         if (Object.keys(c).length) changed[id] = c;
       });
       const text = 'SimReady layout ' + LKEY.split('.').pop() + ': ' + JSON.stringify(changed);
@@ -415,7 +427,7 @@
     };
     body.getElementById('reset-layout').onclick = () => {
       try { localStorage.removeItem(LKEY); } catch {}
-      R.spots.forEach((s) => { lay[s.id] = { m: [...(s.move || [0, 0])], s: [...(s.size || [1, 1])] }; });
+      R.spots.forEach((s) => { lay[s.id] = { m: [...(s.move || [0, 0])], s: [...(s.size || [1, 1])], r: s.rotate || 0 }; });
       document.querySelectorAll('#roomplan .hot').forEach(apply);
       status.textContent = 'Back to the saved layout.'; out.hidden = true;
     };
