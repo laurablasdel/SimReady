@@ -52,8 +52,9 @@ window.SIMREADY_MANIKINS = (() => {
       heart: [R(c + half * 0.42), sh + 54, Math.round(half * 0.26)],
       abdomen: [c, R((waist + hip) / 2 - 4), Math.round(half * 0.42)],
       radial: [R(handX), armEnd - 6, 11],
-      ivarm: [R(300 - handX + 2), R((sh + armEnd) / 2 + 18), 13],
-      brachial: [R(ax - 6), sh + 40, 11],
+      ivarm: [R(handX + 1), R(armEnd - (armEnd - sh) * 0.3), 13],
+      ivarm2: [R(300 - handX - 1), R(armEnd - (armEnd - sh) * 0.3), 13],
+      brachial: [R(ax - 6), R(sh + (armEnd - sh) * 0.25), 11],
       femoral: [c - 20, hip + 4, 9],
       pedal: [R(300 - footX), footY, 11],
       umbilical: [c, R(waist - 4), 10],
@@ -80,7 +81,8 @@ window.SIMREADY_MANIKINS = (() => {
     lungs: { name: 'Lung sounds', info: 'Listen to lung sounds with your stethoscope, just as you would on a real patient. Watch the chest rise and fall too.' },
     heart: { name: 'Heart sounds', info: 'Listen to heart sounds with your stethoscope.' },
     abdomen: { name: 'Bowel sounds', info: 'Listen to bowel sounds over the abdomen.' },
-    ivarm: { name: 'IV arm', info: 'Start or access IVs only in the IV arm. Your facilitator will show you which arm it is during prebrief.' },
+    ivarm: { name: 'IV port, right arm', info: 'Your manikin already has an IV port on the right arm. Use it to give IV fluids and IV medications.' },
+    ivarm2: { name: 'IV port, left arm', info: 'SimMom has a second IV port on her left arm, so she can have two IV lines.' },
   };
 
   // Features follow Laerdal's published spec sheets (checked December 2026). Pulses listed by Laerdal:
@@ -94,16 +96,17 @@ window.SIMREADY_MANIKINS = (() => {
     simman: { name: 'SimMan 3G Light', body: 'adult', who: 'Adult patient', spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'brachial', 'radial', 'ivarm', 'femoral', 'pedal'],
       notes: { head: 'Talk to your patient. A faculty member answers through a speaker in the manikin, so introduce yourself and ask questions as you would with a real patient. The pupils react to light, so check them with your penlight.' } },
     adult217: { name: 'Adult manikin', body: 'adult', who: 'Adult patient', spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'radial', 'ivarm', 'femoral', 'pedal'] },
-    simmom: { name: 'SimMom', body: 'adult', who: 'Laboring mother', spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'brachial', 'radial', 'ivarm'],
-      notes: { radial: 'Feel the radial pulse at the right wrist. SimMom has a radial pulse on the right side only.',
+    simmom: { name: 'SimMom', body: 'adult', who: 'Laboring mother', spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'brachial', 'radial', 'ivarm', 'ivarm2'],
+      notes: { ivarm: 'SimMom already has an IV port on her right arm, and a second one on her left arm. Use them to give IV fluids and IV medications.',
+        radial: 'Feel the radial pulse at the right wrist. SimMom has a radial pulse on the right side only.',
         abdomen: 'Listen over the abdomen. SimMom can play bowel sounds or the baby’s heart sounds, but not both at the same time. Your facilitator will show you how contractions and the baby’s heart rate appear on the monitor.' } },
-    simjunior: { name: 'SimJunior', body: 'child', who: 'Child patient', flip: ['brachial', 'radial', 'ivarm'], spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'brachial', 'radial', 'ivarm'],
+    simjunior: { name: 'SimJunior', body: 'child', who: 'Child patient', flip: ['brachial', 'radial'], spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'brachial', 'radial', 'ivarm'],
       notes: { head: 'Talk to your patient. A faculty member answers through a speaker in the manikin. Check the eyes with your penlight: the pupils can be set to normal, dilated or constricted.',
         brachial: 'Feel the brachial pulse on the inside of the left upper arm. SimJunior’s brachial and radial pulses are on the left side only.',
         radial: 'Feel the radial pulse at the left wrist. SimJunior’s brachial and radial pulses are on the left side only.' } },
-    simbaby: { name: 'SimBaby', body: 'infant', who: 'Infant patient', spots: ['head', 'fontanelle', 'brachial', 'lungs', 'heart', 'abdomen', 'femoral'],
+    simbaby: { name: 'SimBaby', body: 'infant', who: 'Infant patient', spots: ['head', 'fontanelle', 'brachial', 'lungs', 'heart', 'abdomen', 'femoral', 'ivarm'],
       notes: { head: 'Talk to the parents as well as caring for your baby. Faculty make the baby’s sounds from the control room. Check the eyes with your penlight.' } },
-    simnewb: { name: 'SimNewB', body: 'infant', who: 'Newborn', spots: ['head', 'umbilical', 'lungs', 'heart'],
+    simnewb: { name: 'SimNewB', body: 'infant', who: 'Newborn', spots: ['head', 'umbilical', 'lungs', 'heart', 'ivarm'],
       notes: { head: 'Talk to the parents as well as caring for the baby. Your newborn can cry, grunt and hiccup, run by faculty from the control room.' } },
   };
 
@@ -121,7 +124,7 @@ window.SIMREADY_MANIKINS = (() => {
     { ask: 'Listen to heart sounds.', id: 'heart' },
     { ask: 'Listen for bowel sounds.', id: 'abdomen' },
     { ask: 'Check a radial pulse.', id: 'radial' },
-    { ask: 'You need to access the IV. Where do you go?', id: 'ivarm' },
+    { ask: 'You need to give IV fluids. Where is the IV port?', id: 'ivarm' },
   ];
 
   // Care rules: okay or not okay? (revised CSLC manual, section 2.15, and the fiction contract)
