@@ -23,7 +23,7 @@
   // ---- The seven stops ----
   const STOPS = [
     { id: 'howsim', title: 'How simulation works', desc: 'Prebrief, scenario, debrief, and what is expected of you.', mins: 4, ready: true, render: renderHowSim },
-    { id: 'map', title: 'Find your way: suite map', desc: 'Where each simulation room, control room and the medication cabinet are.', mins: 3, ready: false, render: renderSoon },
+    { id: 'map', title: 'Find your way: suite map', desc: 'Where each simulation room, control room and the medication machine are.', mins: 3, ready: true, render: renderMap },
     { id: 'room', title: 'Room walk-through', desc: 'Explore your room: bed, monitor, pump, chart computer, suction, oxygen, sharps.', mins: 5, ready: false, render: renderSoon },
     { id: 'carts', title: 'Supply carts', desc: `Gather supplies for real scenarios from the drawn carts. Complete ${CARTS_NEEDED} scenarios.`, mins: 8, ready: true, render: renderCarts },
     { id: 'manikin', title: 'Meet your manikin', desc: 'Where to check pulses, listen to lungs and assess eyes, and what the manikin cannot do.', mins: 5, ready: false, render: renderSoon },
@@ -58,7 +58,7 @@
       <div class="complete" id="stop-complete" ${state.done[stop.id] ? '' : 'hidden'}>
         <p>✓ Stop complete</p>
         <div class="row">
-          <a class="btn" href="#/home">Back to map of stops</a>
+          <a class="btn" href="#/home">Back to your path</a>
           ${next ? `<a class="btn primary" href="#/${next.id}">Next: ${esc(next.title)} →</a>` : ''}
         </div>
       </div>`);
@@ -173,6 +173,83 @@
         if (QUIZ.every((_, j) => answers[j])) showComplete('howsim');
       });
       quiz.append(q);
+    });
+    return body;
+  }
+
+  // ---- Stop 2: Suite map (drawn from the Simulation Technician's floor sketch) ----
+  const PLACES = [
+    { id: '212', label: 'Debrief 212', x: 40, y: 20, w: 520, h: 140, kind: 'room', info: 'Debrief Room 212. Prebriefing and debriefing are held here, so this is usually where you start and finish your simulation day.' },
+    { id: '211f', label: 'Control 211-F', x: 40, y: 160, w: 180, h: 110, kind: 'control', info: 'Control room 211-F, for the OB room. Faculty run the manikin, voices and cameras from here. Students do not enter during a scenario.' },
+    { id: '211e', label: 'OB 211-E', x: 220, y: 160, w: 340, h: 110, kind: 'sim', info: 'OB simulation room 211-E. Manikins: SimMom and SimNewB.' },
+    { id: 'hall', label: 'Hallway', x: 40, y: 270, w: 520, h: 64, kind: 'hall', info: 'The main hallway. It connects every simulation room, the control rooms and the supply room.' },
+    { id: 'simserve', label: 'SimServe', x: 262, y: 274, w: 92, h: 22, kind: 'station', info: 'SimServe medication machine, in the hallway. Simulated medications are retrieved here.' },
+    { id: 'fluids', label: 'Fluids', x: 362, y: 274, w: 70, h: 22, kind: 'station', info: 'IV fluids, in the hallway next to the medication machine. For example, the 0.9% normal saline bag for a blood infusion comes from here.' },
+    { id: 'nutrition', label: 'Nutrition', x: 236, y: 308, w: 84, h: 22, kind: 'station', info: 'Nutrition station, in the hallway outside control room 211-B.' },
+    { id: '211a', label: 'Med-Surg / ICU 211-A', x: 40, y: 334, w: 190, h: 166, kind: 'sim', info: 'Medical-surgical and ICU simulation room 211-A. Manikin: SimMan 3G Light.' },
+    { id: '211b', label: 'Control 211-B', x: 230, y: 334, w: 96, h: 166, kind: 'control', info: 'Control room 211-B, shared by Med-Surg 211-A and Peds 211-C. Faculty run the manikin from here. Students do not enter during a scenario.' },
+    { id: '211d', label: 'Supply 211-D', x: 444, y: 334, w: 116, h: 64, kind: 'supply', info: 'Supply room 211-D. Storage areas are open only to faculty, staff and course instructors unless you are given permission.' },
+    { id: '211c', label: 'Peds 211-C', x: 326, y: 334, w: 234, h: 166, kind: 'sim', info: 'Pediatric simulation room 211-C. Manikins: SimJunior and SimBaby.' },
+  ];
+  function renderMap() {
+    const mine = state.room && state.room !== '217' ? PLACES.find((p) => p.id === state.room) : null;
+    const TASKS = [
+      mine ? { ask: `Your simulation is in ${mine.label}. Find your room.`, id: mine.id }
+           : { ask: 'Your simulation is in the OB room. Find it.', id: '211e' },
+      { ask: 'After the scenario, where do you go to debrief?', id: '212' },
+      { ask: 'During a Peds simulation, where are faculty running the manikin?', id: '211b' },
+      { ask: 'You need a bag of IV fluids. Where do you get it?', id: 'fluids' },
+      { ask: 'Where do you retrieve simulated medications?', id: 'simserve' },
+    ];
+    let t = 0;
+    const order = ['212', '211f', '211e', 'hall', '211a', '211b', '211c', '211d', 'nutrition', 'simserve', 'fluids'];
+    const shapes = order.map((id) => PLACES.find((p) => p.id === id)).map((p) => {
+      const small = p.kind === 'station';
+      const lines = small ? [p.label] : p.label.split(' ').reduce((a, w) => { const last = a[a.length - 1]; (last && (last + ' ' + w).length <= (p.w < 130 ? 7 : 14)) ? a[a.length - 1] = last + ' ' + w : a.push(w); return a; }, []);
+      const cx = p.id === 'hall' ? p.x + 90 : p.x + p.w / 2, cy = p.y + p.h / 2 - (lines.length - 1) * 9 + (small ? 4 : 5);
+      const here = mine && mine.id === p.id ? `<text class="you" x="${cx}" y="${p.y + p.h - 12}" text-anchor="middle">★ Your room</text>` : '';
+      return `<g class="place ${p.kind}" data-id="${p.id}" role="button" tabindex="0" aria-label="${esc(p.label)}">
+        <rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="${small ? 5 : 2}"/>
+        ${lines.map((l, i) => `<text x="${cx}" y="${cy + i * 18}" text-anchor="middle">${esc(l)}</text>`).join('')}${here}</g>`;
+    }).join('');
+    const body = h(`
+      <div class="map-layout">
+        <div class="panel map-panel">
+          <svg class="suite" viewBox="0 0 600 520" role="group" aria-label="Simulation Suite 211 floor map">
+            ${shapes}
+            <g class="doors" aria-hidden="true">
+              <path d="M40 46v30M40 112v30"/><path d="M40 285v34"/>
+            </g>
+            <g class="entry" aria-hidden="true"><path d="M8 302h26M26 294l8 8-8 8"/><text x="4" y="290">In</text></g>
+          </svg>
+          <p class="map-note">Room 217 (ICU / Surgery) is a separate room outside this suite.</p>
+        </div>
+        <div>
+          <div class="panel challenge" aria-live="polite">
+            <p class="eyebrow">Find it · <span id="t-num"></span></p>
+            <h2 id="t-ask"></h2>
+            <p id="t-fb" class="fb"></p>
+          </div>
+          <div class="panel" id="place-info"><p class="eyebrow">Explore</p><p>Select any room on the map to learn what happens there.</p></div>
+        </div>
+      </div>`);
+    const ask = body.getElementById('t-ask'), num = body.getElementById('t-num'), fb = body.getElementById('t-fb'), info = body.getElementById('place-info');
+    const showTask = () => {
+      if (t >= TASKS.length) { num.textContent = 'all found'; ask.textContent = 'You know your way around the suite.'; showComplete('map'); return; }
+      num.textContent = `${t + 1} of ${TASKS.length}`; ask.textContent = TASKS[t].ask;
+    };
+    showTask();
+    const pick = (g) => {
+      const p = PLACES.find((x) => x.id === g.dataset.id);
+      info.innerHTML = `<p class="eyebrow">Explore</p><h3>${esc(p.label)}</h3><p>${esc(p.info)}</p>`;
+      if (t >= TASKS.length) return;
+      if (p.id === TASKS[t].id) {
+        g.classList.add('found'); fb.className = 'fb ok'; fb.innerHTML = `<strong>Yes!</strong> That’s ${esc(p.label)}.`; t++; showTask();
+      } else { fb.className = 'fb no'; fb.innerHTML = `<strong>Not that one.</strong> That’s ${esc(p.label)}. Try again.`; }
+    };
+    body.querySelectorAll('.place').forEach((g) => {
+      g.addEventListener('click', () => pick(g));
+      g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(g); } });
     });
     return body;
   }

@@ -122,4 +122,31 @@ main{max-width:1040px;margin:0 auto;padding:24px 16px 40px}
 .check input{width:22px;height:22px;accent-color:var(--accent)}
 @media (max-width:560px){.tool{grid-template-columns:1fr}}
 
+/* Suite map */
+.map-layout{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;align-items:start}
+@media (max-width:820px){.map-layout{grid-template-columns:1fr}.map-layout>div:last-child{order:-1}}
+.map-panel{padding:12px}
+.suite{width:100%;height:auto;display:block}
+.suite text{font:600 13px system-ui,sans-serif;fill:var(--ink);pointer-events:none}
+.place{cursor:pointer;outline:none}
+.place rect{fill:var(--paper);stroke:var(--ink);stroke-width:2.5;transition:fill .15s}
+.place.sim rect{fill:var(--accent-soft)}
+.place.control rect{fill:var(--room)}
+.place.hall rect{fill:var(--bg);stroke-dasharray:6 5;stroke-width:1.5}
+.place.hall text{fill:var(--muted)}
+.place.supply rect{fill:var(--gold-soft)}
+.place.station rect{fill:var(--gold-soft);stroke-width:1.5}
+.place.station text{font-size:11px}
+.place:hover rect,.place:focus-visible rect{fill:var(--gold-soft);stroke:var(--gold);stroke-width:4}
+.place.found rect{stroke:var(--done);stroke-width:4}
+.suite .you{font-size:11px;fill:var(--warn)}
+.suite .doors path{stroke:var(--bg);stroke-width:6}
+.suite .entry path{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.suite .entry text{font-size:11px;fill:var(--accent)}
+.map-note{font-size:.85rem;color:var(--muted);margin:8px 4px 0}
+.eyebrow{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:4px}
+.challenge h2{font-size:1.15rem}
+.fb.ok strong{color:var(--done)} .fb.no strong{color:var(--warn)}
+
 .game-host{background:var(--paper);border:1px solid var(--edge);border-radius:var(--radius);padding:4px;box-shadow:var(--shadow)}
+@media (max-width:520px){.suite text{font-size:18px}.place.station text{font-size:15px}.suite .you{font-size:15px}}
