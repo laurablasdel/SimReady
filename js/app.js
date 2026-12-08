@@ -96,7 +96,7 @@
         const done = state.done[s.id], isNext = next && next.id === s.id;
         const cls = done ? 'done' : isNext ? 'next' : !s.ready ? 'locked' : '';
         const badge = done ? '<span class="badge done">Done</span>' : isNext ? '<span class="badge next">Up next</span>' : !s.ready ? '<span class="badge soon">Coming soon</span>' : `<span class="badge">${s.mins} min</span>`;
-        return `<li class="stop ${cls}"><a href="#/${s.id}"><span class="stop-num" aria-hidden="true">${done ? '✓' : i + 1}</span><span><span class="stop-title">${esc(s.title)}</span><p class="stop-desc">${esc(s.desc)}</p></span>${badge}</a></li>`;
+        return `<li class="stop ${cls}"><a href="#/${s.id}"><span class="stop-num" aria-hidden="true">${done ? '✓' : i + 1}</span><span><span class="stop-title"><span class="stop-icon" aria-hidden="true" style="-webkit-mask-image:url(img/icons/${s.id}.svg);mask-image:url(img/icons/${s.id}.svg)"></span>${esc(s.title)}</span><p class="stop-desc">${esc(s.desc)}</p></span>${badge}</a></li>`;
       }).join('')}</ol>`);
     frag.getElementById('pick-room').onchange = (e) => { state.room = e.target.value; save(); };
     frag.getElementById('pick-level').onchange = (e) => { state.level = e.target.value; save(); };

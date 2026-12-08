@@ -70,6 +70,9 @@ main{max-width:1040px;margin:0 auto;padding:24px 16px 40px}
 .stop.done .stop-num{background:var(--done);color:var(--accent-ink)}
 .stop.next .stop-num{background:var(--gold);color:#1d1a10}
 .stop-title{font-weight:700}
+/* Stop icons: Health Icons (healthicons.org), CC0 public domain */
+.stop-icon{display:inline-block;width:24px;height:24px;margin-right:8px;vertical-align:-6px;background:var(--accent);-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.stop.locked .stop-icon{background:var(--muted)}
 .stop-desc{color:var(--muted);font-size:.9rem;margin:0}
 .badge{font-size:.75rem;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap;background:var(--room);color:var(--muted)}
 .badge.done{background:var(--accent-soft);color:var(--done)}
