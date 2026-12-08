@@ -43,6 +43,12 @@
     document.getElementById('progress-fill').style.width = (n / STOPS.length * 100) + '%';
     document.getElementById('progress-text').textContent = `${n} of ${STOPS.length} done`;
   }
+  // Find-it challenges: after a right answer, keep the question and "Yes!" up briefly, then show the next question with a clear feedback line.
+  const FOUND_PAUSE = 1500;
+  function nextAfterPause(fb, go) {
+    const timer = setTimeout(() => { fb.textContent = ''; fb.className = 'fb'; go(); }, FOUND_PAUSE);
+    return timer;
+  }
   function markDone(id) { if (!state.done[id]) { state.done[id] = true; save(); } }
 
   function stopShell(stop, body) {
@@ -197,7 +203,6 @@
       mine ? { ask: `Your simulation is in ${mine.label}. Find your room.`, id: mine.id }
            : { ask: 'Your simulation is in the OB room. Find it.', id: '211e' },
       { ask: 'After the scenario, where do you go to debrief?', id: '212' },
-      { ask: 'During a Peds simulation, where are faculty running the manikin?', id: '211b' },
       { ask: 'You need a bag of IV fluids. Where do you get it?', id: 'fluids' },
       { ask: 'Where do you retrieve simulated medications?', id: 'simserve' },
       { ask: 'Your patient asks for something to eat. Where do you go?', id: 'nutrition' },
@@ -240,12 +245,15 @@
       num.textContent = `${t + 1} of ${TASKS.length}`; ask.textContent = TASKS[t].ask;
     };
     showTask();
+    let waiting = null;
     const pick = (g) => {
+      if (waiting) return;
       const p = PLACES.find((x) => x.id === g.dataset.id);
       info.innerHTML = `<p class="eyebrow">Explore</p><h3>${esc(p.label)}</h3><p>${esc(p.info)}</p>`;
       if (t >= TASKS.length) return;
       if (p.id === TASKS[t].id) {
-        g.classList.add('found'); fb.className = 'fb ok'; fb.innerHTML = `<strong>Yes!</strong> That’s ${esc(p.label)}.`; t++; showTask();
+        g.classList.add('found'); fb.className = 'fb ok'; fb.innerHTML = `<strong>✓ Yes!</strong> That’s ${esc(p.label)}.`;
+        waiting = nextAfterPause(fb, () => { waiting = null; t++; showTask(); });
       } else { fb.className = 'fb no'; fb.innerHTML = `<strong>Not that one.</strong> That’s ${esc(p.label)}. Try again.`; }
     };
     body.querySelectorAll('.place').forEach((g) => {
@@ -309,12 +317,14 @@
       num.textContent = `${t + 1} of ${R.tasks.length}`; ask.textContent = R.tasks[t].ask;
     };
     showTask();
+    let waiting = null;
     const pick = (g) => {
+      if (waiting) return;
       const s = R.spots.find((x) => x.id === g.dataset.id);
       g.classList.add('seen'); seen.add(s.id);
       info.innerHTML = `<p class="eyebrow">Explore · ${seen.size} of ${R.spots.length} found</p><h3>${esc(s.name)}</h3><p>${esc(s.info)}</p><p><strong>In sim:</strong> ${esc(s.todo)}</p>`;
       if (t >= R.tasks.length) return;
-      if (s.id === R.tasks[t].id) { fb.className = 'fb ok'; fb.innerHTML = `<strong>Yes!</strong> That’s the ${esc(s.name.charAt(0).toLowerCase() + s.name.slice(1))}.`; t++; showTask(); }
+      if (s.id === R.tasks[t].id) { fb.className = 'fb ok'; fb.innerHTML = `<strong>✓ Yes!</strong> That’s the ${esc(s.name.charAt(0).toLowerCase() + s.name.slice(1))}.`; waiting = nextAfterPause(fb, () => { waiting = null; t++; showTask(); }); }
       else { fb.className = 'fb no'; fb.innerHTML = `<strong>Not that one.</strong> That’s the ${esc(s.name.charAt(0).toLowerCase() + s.name.slice(1))}. Try again.`; }
     };
     body.querySelectorAll('.hot').forEach((g) => { const L = layoutOf(R.spots.find((x) => x.id === g.dataset.id)); sizeShape(g, L.s, L.r); });
@@ -479,7 +489,7 @@
     const nameEl = body.getElementById('mk-name'), svg = body.getElementById('mk-svg'), ask = body.getElementById('mk-ask'), num = body.getElementById('mk-num'), fb = body.getElementById('mk-fb'), info = body.getElementById('mk-info');
     body.getElementById('mk-labels').onchange = (e) => svg.classList.toggle('labels', e.target.checked);
     const check = () => { if (tasksDone && M.RULES.every((_, j) => ruleOk[j])) showComplete('manikin'); };
-    let tasks = [], t = 0, cur;
+    let tasks = [], t = 0, cur, waiting = null;
     function show(key) {
       cur = M.MANIKINS[key];
       const base = M.BODIES[cur.body], flip = cur.flip || [];
@@ -501,7 +511,8 @@
         const lx = L ? 44 : 256, ex = L ? 48 : 252;
         return `<g class="mk-label" data-for="${id}"><path d="M${ex} ${ly - 5}L${L ? x - r : x + r} ${y}"/><text x="${lx}" y="${ly}" text-anchor="${L ? 'end' : 'start'}">${esc(M.SPOTS[id].name)}</text></g>`;
       }).join('')}</g>`;
-      tasks = M.TASKS.filter((k) => cur.spots.includes(k.id)).slice(0, 5); t = 0; fb.textContent = '';
+      clearTimeout(waiting); waiting = null;
+      tasks = M.TASKS.filter((k) => cur.spots.includes(k.id)).slice(0, 5); t = 0; fb.textContent = ''; fb.className = 'fb';
       next();
       svg.querySelectorAll('.mk-spot').forEach((g) => {
         g.addEventListener('click', () => pick(g));
@@ -513,12 +524,13 @@
       num.textContent = (t + 1) + ' of ' + tasks.length; ask.textContent = tasks[t].ask;
     }
     function pick(g) {
+      if (waiting) return;
       const id = g.dataset.id, S = M.SPOTS[id], text = (cur.notes && cur.notes[id]) || S.info;
       g.classList.add('seen'); svg.querySelector(`.mk-label[data-for="${id}"]`).classList.add('seen');
       info.innerHTML = `<p class="eyebrow">${esc(cur.name)}</p><h3>${esc(S.name)}</h3><p>${esc(text)}</p>`;
       if (t >= tasks.length) return;
       const nm = S.name.charAt(0).toLowerCase() + S.name.slice(1);
-      if (id === tasks[t].id) { fb.className = 'fb ok'; fb.innerHTML = `<strong>Yes!</strong> That spot is for ${esc(nm)}.`; t++; next(); }
+      if (id === tasks[t].id) { fb.className = 'fb ok'; fb.innerHTML = `<strong>✓ Yes!</strong> That spot is for ${esc(nm)}.`; waiting = nextAfterPause(fb, () => { waiting = null; t++; next(); }); }
       else { fb.className = 'fb no'; fb.innerHTML = `<strong>Not that one.</strong> That spot is for ${esc(nm)}. Try again.`; }
     }
     body.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => {
