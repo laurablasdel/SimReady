@@ -481,7 +481,9 @@
     const check = () => { if (tasksDone && M.RULES.every((_, j) => ruleOk[j])) showComplete('manikin'); };
     let tasks = [], t = 0, cur;
     function show(key) {
-      cur = M.MANIKINS[key]; const B = M.BODIES[cur.body];
+      cur = M.MANIKINS[key];
+      const base = M.BODIES[cur.body], flip = cur.flip || [];
+      const B = { figure: base.figure, spots: Object.fromEntries(Object.entries(base.spots).map(([k, v]) => [k, flip.includes(k) ? [300 - v[0], v[1], v[2]] : v])) };
       nameEl.textContent = cur.name + ' · ' + cur.who;
       svg.setAttribute('aria-label', cur.name + ', front view');
       // Labels sit outside the body (left or right), spread so they never overlap, with a pointer line.

@@ -56,6 +56,8 @@ window.SIMREADY_MANIKINS = (() => {
       brachial: [R(ax - 6), sh + 40, 11],
       femoral: [c - 20, hip + 4, 9],
       pedal: [R(300 - footX), footY, 11],
+      umbilical: [c, R(waist - 4), 10],
+      fontanelle: [c, R(hy - ry * 0.72), 10],
     };
     return { figure, spots };
   }
@@ -68,37 +70,55 @@ window.SIMREADY_MANIKINS = (() => {
   // What students do at each spot. Text is shared; each manikin lists which spots it has.
   const SPOTS = {
     head: { name: 'Head and face', info: 'Talk to your patient. A faculty member answers through a speaker in the manikin, so introduce yourself and ask questions as you would with a real patient. Use your penlight to check the eyes.' },
+    fontanelle: { name: 'Fontanelle', info: 'Feel the soft spot on top of your infant’s head. It can be set to feel normal or bulging.' },
     carotid: { name: 'Carotid pulse', info: 'Feel the carotid pulse on the side of the neck. Check one side at a time.' },
     radial: { name: 'Radial pulse', info: 'Feel the radial pulse at the wrist, on the thumb side.' },
-    brachial: { name: 'Brachial pulse', info: 'For an infant, feel the brachial pulse on the inside of the upper arm.' },
+    brachial: { name: 'Brachial pulse', info: 'Feel the brachial pulse on the inside of the upper arm.' },
     femoral: { name: 'Femoral pulse', info: 'Feel the femoral pulse in the groin.' },
     pedal: { name: 'Pedal pulse', info: 'Feel the pedal pulse on the top of the foot.' },
+    umbilical: { name: 'Umbilical pulse', info: 'Feel your newborn’s pulse at the umbilical cord.' },
     lungs: { name: 'Lung sounds', info: 'Listen to lung sounds with your stethoscope, just as you would on a real patient. Watch the chest rise and fall too.' },
     heart: { name: 'Heart sounds', info: 'Listen to heart sounds with your stethoscope.' },
     abdomen: { name: 'Bowel sounds', info: 'Listen to bowel sounds over the abdomen.' },
     ivarm: { name: 'IV arm', info: 'Start or access IVs only in the IV arm. Your facilitator will show you which arm it is during prebrief.' },
   };
 
+  // Features follow Laerdal's published spec sheets (checked December 2026). Pulses listed by Laerdal:
+  //   SimMan 3G: carotid, brachial, radial, femoral, popliteal, dorsalis pedis, posterior tibial; light-sensitive pupils.
+  //   SimMom: carotid, brachial, radial (right side only); bowel sounds or fetal heart sounds, not both at once.
+  //   SimJunior: carotid, brachial and radial (left side only); interchangeable pupils.
+  //   SimBaby: brachial, femoral; fontanelle normal or bulging.
+  //   SimNewB: umbilical pulse; crying and other newborn sounds.
+  // "flip" puts a spot on the patient's left side (the viewer's right) instead of the right.
   const MANIKINS = {
-    simman: { name: 'SimMan 3G Light', body: 'adult', who: 'Adult patient', spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'radial', 'ivarm', 'femoral', 'pedal'] },
+    simman: { name: 'SimMan 3G Light', body: 'adult', who: 'Adult patient', spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'brachial', 'radial', 'ivarm', 'femoral', 'pedal'],
+      notes: { head: 'Talk to your patient. A faculty member answers through a speaker in the manikin, so introduce yourself and ask questions as you would with a real patient. The pupils react to light, so check them with your penlight.' } },
     adult217: { name: 'Adult manikin', body: 'adult', who: 'Adult patient', spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'radial', 'ivarm', 'femoral', 'pedal'] },
-    simmom: { name: 'SimMom', body: 'adult', who: 'Laboring mother', spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'radial', 'ivarm', 'femoral', 'pedal'],
-      notes: { abdomen: 'Listen to bowel sounds over the abdomen. During labor, your facilitator will show you how contractions and the baby’s heart rate appear on the monitor.' } },
-    simjunior: { name: 'SimJunior', body: 'child', who: 'Child patient', spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'radial', 'ivarm', 'femoral', 'pedal'] },
-    simbaby: { name: 'SimBaby', body: 'infant', who: 'Infant patient', spots: ['head', 'brachial', 'lungs', 'heart', 'abdomen', 'ivarm', 'femoral'] },
-    simnewb: { name: 'SimNewB', body: 'infant', who: 'Newborn', spots: ['head', 'brachial', 'lungs', 'heart', 'abdomen', 'femoral'],
-      notes: { head: 'Talk to the parents as well as caring for the baby. Your newborn can cry and make sounds, run by faculty from the control room.' } },
+    simmom: { name: 'SimMom', body: 'adult', who: 'Laboring mother', spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'brachial', 'radial', 'ivarm'],
+      notes: { radial: 'Feel the radial pulse at the right wrist. SimMom has a radial pulse on the right side only.',
+        abdomen: 'Listen over the abdomen. SimMom can play bowel sounds or the baby’s heart sounds, but not both at the same time. Your facilitator will show you how contractions and the baby’s heart rate appear on the monitor.' } },
+    simjunior: { name: 'SimJunior', body: 'child', who: 'Child patient', flip: ['brachial', 'radial', 'ivarm'], spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'brachial', 'radial', 'ivarm'],
+      notes: { head: 'Talk to your patient. A faculty member answers through a speaker in the manikin. Check the eyes with your penlight: the pupils can be set to normal, dilated or constricted.',
+        brachial: 'Feel the brachial pulse on the inside of the left upper arm. SimJunior’s brachial and radial pulses are on the left side only.',
+        radial: 'Feel the radial pulse at the left wrist. SimJunior’s brachial and radial pulses are on the left side only.' } },
+    simbaby: { name: 'SimBaby', body: 'infant', who: 'Infant patient', spots: ['head', 'fontanelle', 'brachial', 'lungs', 'heart', 'abdomen', 'femoral'],
+      notes: { head: 'Talk to the parents as well as caring for your baby. Faculty make the baby’s sounds from the control room. Check the eyes with your penlight.' } },
+    simnewb: { name: 'SimNewB', body: 'infant', who: 'Newborn', spots: ['head', 'umbilical', 'lungs', 'heart'],
+      notes: { head: 'Talk to the parents as well as caring for the baby. Your newborn can cry, grunt and hiccup, run by faculty from the control room.' } },
   };
 
   // Which manikins students meet in each room (first one is shown first).
   const BY_ROOM = { '211a': ['simman'], '211e': ['simmom', 'simnewb'], '211c': ['simjunior', 'simbaby'], '217': ['adult217'] };
 
-  // Find-it challenges: the first ones this manikin has are used.
+  // Find-it challenges: the first five this manikin has are used.
   const TASKS = [
     { ask: 'Introduce yourself to your patient. Where will the answer come from?', id: 'head' },
     { ask: 'Listen to your patient’s lung sounds.', id: 'lungs' },
+    { ask: 'Check your newborn’s pulse at the umbilical cord.', id: 'umbilical' },
+    { ask: 'Check the fontanelle on your infant patient.', id: 'fontanelle' },
     { ask: 'Check a carotid pulse.', id: 'carotid' },
-    { ask: 'Check a brachial pulse on your infant patient.', id: 'brachial' },
+    { ask: 'Check a brachial pulse.', id: 'brachial' },
+    { ask: 'Listen to heart sounds.', id: 'heart' },
     { ask: 'Listen for bowel sounds.', id: 'abdomen' },
     { ask: 'Check a radial pulse.', id: 'radial' },
     { ask: 'You need to access the IV. Where do you go?', id: 'ivarm' },
