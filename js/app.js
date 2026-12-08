@@ -179,17 +179,17 @@
 
   // ---- Stop 2: Suite map (drawn from the Simulation Technician's floor sketch) ----
   const PLACES = [
-    { id: '212', label: 'Debrief 212', x: 40, y: 20, w: 520, h: 140, kind: 'room', info: 'Debrief Room 212. Prebriefing and debriefing are held here, so this is usually where you start and finish your simulation day.' },
-    { id: '211f', label: 'Control 211-F', x: 40, y: 160, w: 180, h: 110, kind: 'control', info: 'Control room 211-F, for the OB room. Faculty run the manikin, voices and cameras from here. Students do not enter during a scenario.' },
-    { id: '211e', label: 'OB 211-E', x: 220, y: 160, w: 340, h: 110, kind: 'sim', info: 'OB simulation room 211-E. Manikins: SimMom and SimNewB.' },
-    { id: 'hall', label: 'Hallway', x: 40, y: 270, w: 520, h: 64, kind: 'hall', info: 'The main hallway. It connects every simulation room, the control rooms and the supply room.' },
-    { id: 'simserve', label: 'SimServe', x: 262, y: 274, w: 92, h: 22, kind: 'station', info: 'SimServe medication machine, in the hallway. Simulated medications are retrieved here.' },
-    { id: 'fluids', label: 'Fluids', x: 362, y: 274, w: 70, h: 22, kind: 'station', info: 'IV fluids, in the hallway next to the medication machine. For example, the 0.9% normal saline bag for a blood infusion comes from here.' },
-    { id: 'nutrition', label: 'Nutrition', x: 236, y: 308, w: 84, h: 22, kind: 'station', info: 'Nutrition station, in the hallway outside control room 211-B.' },
-    { id: '211a', label: 'Med-Surg / ICU 211-A', x: 40, y: 334, w: 190, h: 166, kind: 'sim', info: 'Medical-surgical and ICU simulation room 211-A. Manikin: SimMan 3G Light.' },
-    { id: '211b', label: 'Control 211-B', x: 230, y: 334, w: 96, h: 166, kind: 'control', info: 'Control room 211-B, shared by Med-Surg 211-A and Peds 211-C. Faculty run the manikin from here. Students do not enter during a scenario.' },
-    { id: '211d', label: 'Supply 211-D', x: 444, y: 334, w: 116, h: 64, kind: 'supply', info: 'Supply room 211-D. Storage areas are open only to faculty, staff and course instructors unless you are given permission.' },
-    { id: '211c', label: 'Peds 211-C', x: 326, y: 334, w: 234, h: 166, kind: 'sim', info: 'Pediatric simulation room 211-C. Manikins: SimJunior and SimBaby.' },
+    { id: '212', label: 'Debrief 212', x: 40, y: 20, w: 520, h: 120, kind: 'room', info: 'Debrief Room 212. Prebriefing and debriefing are held here, so this is usually where you start and finish your simulation day.' },
+    { id: '211f', label: 'Control 211-F', x: 40, y: 140, w: 150, h: 140, kind: 'control', info: 'Control room 211-F, for the OB room. Faculty run the manikin, voices and cameras from here. Students do not enter during a scenario.' },
+    { id: '211e', label: 'OB 211-E', x: 190, y: 140, w: 370, h: 140, kind: 'sim', info: 'OB simulation room 211-E. Manikins: SimMom and SimNewB.' },
+    { id: 'hall', label: 'Hallway', x: 40, y: 280, w: 430, h: 64, kind: 'hall', info: 'The main hallway. Enter from the left end. It connects every simulation room and control room, and ends at supply room 211-D.' },
+    { id: 'simserve', label: 'SimServe', x: 250, y: 284, w: 92, h: 22, kind: 'station', info: 'SimServe, the newest medication machine, in the hallway. Simulated medications are retrieved here.' },
+    { id: 'fluids', label: 'IV fluids', x: 350, y: 284, w: 84, h: 22, kind: 'station', info: 'IV fluids tower, in the hallway next to SimServe: the old Pyxis tower with shelves. It holds D5 ½ NS, 0.9% normal saline and lactated Ringer’s.' },
+    { id: 'nutrition', label: 'Nutrition', x: 236, y: 318, w: 84, h: 22, kind: 'station', info: 'Nutrition station, in the hallway outside control room 211-B. Simulated food is kept here: if your patient asks for something to eat or drink, get it here.' },
+    { id: '211d', label: 'Supply 211-D', x: 470, y: 280, w: 90, h: 64, kind: 'supply', info: 'Supply room 211-D, at the end of the hallway. Storage areas are open only to faculty, staff and course instructors unless you are given permission.' },
+    { id: '211a', label: 'Med-Surg / ICU 211-A', x: 40, y: 344, w: 190, h: 136, kind: 'sim', info: 'Medical-surgical and ICU simulation room 211-A. Manikin: SimMan 3G Light.' },
+    { id: '211b', label: 'Control 211-B', x: 230, y: 344, w: 96, h: 136, kind: 'control', info: 'Control room 211-B, shared by Med-Surg 211-A and Peds 211-C. Faculty run the manikin from here. Students do not enter during a scenario.' },
+    { id: '211c', label: 'Peds 211-C', x: 326, y: 344, w: 234, h: 136, kind: 'sim', info: 'Pediatric simulation room 211-C. Manikins: SimJunior and SimBaby.' },
   ];
   function renderMap() {
     const mine = state.room && state.room !== '217' ? PLACES.find((p) => p.id === state.room) : null;
@@ -200,6 +200,7 @@
       { ask: 'During a Peds simulation, where are faculty running the manikin?', id: '211b' },
       { ask: 'You need a bag of IV fluids. Where do you get it?', id: 'fluids' },
       { ask: 'Where do you retrieve simulated medications?', id: 'simserve' },
+      { ask: 'Your patient asks for something to eat. Where do you go?', id: 'nutrition' },
     ];
     let t = 0;
     const order = ['212', '211f', '211e', 'hall', '211a', '211b', '211c', '211d', 'nutrition', 'simserve', 'fluids'];
@@ -215,14 +216,14 @@
     const body = h(`
       <div class="map-layout">
         <div class="panel map-panel">
-          <svg class="suite" viewBox="0 0 600 520" role="group" aria-label="Simulation Suite 211 floor map">
+          <svg class="suite" viewBox="0 0 600 500" role="group" aria-label="Simulation Suite 211 floor map">
             ${shapes}
             <g class="doors" aria-hidden="true">
-              <path d="M40 46v30M40 112v30"/><path d="M40 285v34"/>
+              <path d="M40 40v28M40 92v28"/><path d="M40 295v34"/>
             </g>
-            <g class="entry" aria-hidden="true"><path d="M8 302h26M26 294l8 8-8 8"/><text x="4" y="290">In</text></g>
+            <g class="entry" aria-hidden="true"><path d="M8 312h26M26 304l8 8-8 8"/><text x="4" y="300">In</text></g>
           </svg>
-          <p class="map-note">Room 217 (ICU / Surgery) is a separate room outside this suite.</p>
+          <p class="map-note">Room 217 (ICU / Surgery) is outside this suite: go down the hallway and to the left. It’s a good walk, so allow extra time.</p>
         </div>
         <div>
           <div class="panel challenge" aria-live="polite">
