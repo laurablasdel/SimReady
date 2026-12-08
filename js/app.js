@@ -284,8 +284,13 @@
           <svg class="roomplan${(() => { const v = (R.viewBox || '0 0 600 480').split(' ').map(Number); return v[2] > v[3] ? ' wide' : ''; })()}" id="roomplan" viewBox="${R.viewBox || '0 0 600 480'}" role="group" aria-label="Room ${esc(R.name)}, seen from above">${R.shell}${spots}</svg>
           <p class="map-note">${esc(R.intro)}</p>
           ${editing ? `<div class="edit-bar" role="region" aria-label="Layout editing">
-            <p><strong>Layout edit mode.</strong> Drag items to move them. Drag the gold corner handle to resize the selected item. Use Turn 90° to rotate it. Keyboard: arrow keys move, Alt + arrow keys resize, R turns 90° (Shift + R turns a little), hold Shift for bigger steps. Changes are kept in this browser until you copy them.</p>
-            <div class="row"><button class="btn" type="button" id="rotate-item">Turn 90°</button><button class="btn" type="button" id="reset-item">Reset item</button><button class="btn primary" type="button" id="copy-layout">Copy layout</button><button class="btn" type="button" id="reset-layout">Reset to saved</button><span id="edit-status" aria-live="polite"></span></div>
+            <p><strong>Layout edit mode.</strong> Drag an item to move it. Then use the buttons to size or turn the selected item. Keyboard: arrow keys move, Alt + arrow keys resize, R turns. Changes are kept in this browser until you copy them.</p>
+            <p class="edit-picked">Selected: <strong id="edit-picked">nothing yet. Tap an item.</strong></p>
+            <div class="row edit-tools">
+              <button class="btn" type="button" data-grow="0 1.1">Wider</button><button class="btn" type="button" data-grow="0 0.909">Narrower</button>
+              <button class="btn" type="button" data-grow="1 1.1">Longer</button><button class="btn" type="button" data-grow="1 0.909">Shorter</button>
+              <button class="btn" type="button" id="rotate-item">Turn 90°</button><button class="btn" type="button" id="reset-item">Reset item</button></div>
+            <div class="row"><button class="btn primary" type="button" id="copy-layout">Copy layout</button><button class="btn" type="button" id="reset-layout">Reset to saved</button><span id="edit-status" aria-live="polite"></span></div>
             <textarea id="layout-out" rows="4" readonly hidden></textarea></div>` : ''}
         </div>
         <div>
@@ -341,22 +346,21 @@
     const status = body.getElementById('edit-status'), out = body.getElementById('layout-out');
     const lay = Object.fromEntries(R.spots.map((s) => [s.id, layoutOf(s)]));
     const store = () => { try { localStorage.setItem(LKEY, JSON.stringify(lay)); } catch {} };
-    const apply = (g) => { const L = lay[g.dataset.id]; g.setAttribute('transform', `translate(${L.m.join(' ')})`); sizeShape(g, L.s, L.r); placeHandle(); };
+    const apply = (g) => { const L = lay[g.dataset.id]; g.setAttribute('transform', `translate(${L.m.join(' ')})`); sizeShape(g, L.s, L.r); };
     const toSvg = (e) => { const pt = plan.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(plan.getScreenCTM().inverse()); };
-    const NS = 'http://www.w3.org/2000/svg';
-    const handle = document.createElementNS(NS, 'rect');
-    handle.setAttribute('class', 'size-handle'); handle.setAttribute('width', 14); handle.setAttribute('height', 14); handle.style.display = 'none';
-    plan.append(handle);
     let current = null;
-    function placeHandle() {
-      if (!current || !current.isConnected) { handle.style.display = 'none'; return; }
-      const b = current.querySelector('.shape').getBoundingClientRect(), p = toSvg({ clientX: b.right, clientY: b.bottom });
-      handle.setAttribute('x', p.x - 7); handle.setAttribute('y', p.y - 7); handle.style.display = '';
-      plan.append(handle);
-    }
-    const select = (g) => { current = g; plan.querySelectorAll('.hot.selected').forEach((x) => x.classList.remove('selected')); g.classList.add('selected'); placeHandle(); };
+    const picked = body.getElementById('edit-picked');
+    const select = (g) => { current = g; plan.querySelectorAll('.hot.selected').forEach((x) => x.classList.remove('selected')); g.classList.add('selected'); picked.textContent = name(g); };
     const name = (g) => g.getAttribute('aria-label');
     const rotate = (g, by) => { const L = lay[g.dataset.id]; L.r = (L.r + by) % 360; apply(g); store(); status.textContent = 'Turned ' + name(g) + ' to ' + L.r + '°.'; };
+    const grow = (axis, by) => {
+      if (!current) { status.textContent = 'Select an item first.'; return; }
+      const L = lay[current.dataset.id];
+      const i = Math.abs(L.r % 180) === 90 ? 1 - axis : axis; // turned sideways: swap
+      L.s[i] = Math.min(4, Math.max(0.3, +(L.s[i] * by).toFixed(2)));
+      apply(current); store(); status.textContent = 'Resized ' + name(current) + '.';
+    };
+    body.querySelectorAll('[data-grow]').forEach((b) => { b.onclick = () => { const [a, f] = b.dataset.grow.split(' '); grow(+a, +f); }; });
     body.getElementById('reset-item').onclick = () => {
       if (!current) { status.textContent = 'Select an item first.'; return; }
       const s = R.spots.find((x) => x.id === current.dataset.id);
@@ -374,10 +378,12 @@
       g.addEventListener('pointermove', (e) => {
         if (!start) return;
         const p = toSvg(e);
+        if (!start.moving && Math.hypot(p.x - start.x, p.y - start.y) < 4) return; // a tap selects without nudging
+        start.moving = true;
         lay[g.dataset.id].m = [Math.round(start.m[0] + p.x - start.x), Math.round(start.m[1] + p.y - start.y)];
         apply(g);
       });
-      const end = () => { if (!start) return; start = null; g.classList.remove('dragging'); store(); status.textContent = 'Moved ' + name(g) + '.'; };
+      const end = () => { if (!start) return; const moved = start.moving; start = null; g.classList.remove('dragging'); if (moved) { store(); status.textContent = 'Moved ' + name(g) + '.'; } };
       g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
       g.addEventListener('focus', () => select(g));
       // Arrow keys move; Alt + arrow keys resize. Shift = bigger steps.
@@ -387,29 +393,11 @@
         if (!k) return;
         e.preventDefault();
         const L = lay[g.dataset.id];
-        if (e.altKey) { const st = e.shiftKey ? 0.1 : 0.02; L.s = [Math.max(0.2, +(L.s[0] + k[0] * st).toFixed(2)), Math.max(0.2, +(L.s[1] - k[1] * st).toFixed(2))]; status.textContent = 'Resized ' + name(g) + '.'; }
+        if (e.altKey) { if (k[0]) grow(0, k[0] > 0 ? 1.1 : 1 / 1.1); else grow(1, k[1] < 0 ? 1.1 : 1 / 1.1); return; }
         else { const st = e.shiftKey ? 10 : 2; L.m = [L.m[0] + k[0] * st, L.m[1] + k[1] * st]; status.textContent = 'Moved ' + name(g) + '.'; }
         apply(g); store();
       });
     });
-    // Drag the corner handle to resize
-    let rs = null;
-    handle.addEventListener('pointerdown', (e) => {
-      if (!current) return;
-      e.preventDefault(); e.stopPropagation(); handle.setPointerCapture(e.pointerId);
-      const b = current.querySelector('.shape').getBBox();
-      rs = { p: toSvg(e), s: [...lay[current.dataset.id].s], w: b.width, h: b.height };
-    });
-    handle.addEventListener('pointermove', (e) => {
-      if (!rs) return;
-      const p = toSvg(e), L = lay[current.dataset.id];
-      let dx = p.x - rs.p.x, dy = p.y - rs.p.y;
-      if (Math.abs(L.r % 180) === 90) [dx, dy] = [dy, dx];
-      L.s = [Math.max(0.2, +((rs.w * rs.s[0] + dx) / rs.w).toFixed(2)), Math.max(0.2, +((rs.h * rs.s[1] + dy) / rs.h).toFixed(2))];
-      apply(current);
-    });
-    const rend = () => { if (!rs) return; rs = null; store(); status.textContent = 'Resized ' + name(current) + '.'; };
-    handle.addEventListener('pointerup', rend); handle.addEventListener('pointercancel', rend);
 
     body.getElementById('copy-layout').onclick = async () => {
       const changed = {};

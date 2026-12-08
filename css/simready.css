@@ -195,3 +195,5 @@ main{max-width:1040px;margin:0 auto;padding:24px 16px 40px}
 .hot .door-gap{fill:var(--room);stroke:none}
 .hot .door-swing{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4}
 .hot .door-leaf{stroke-width:4}
+.edit-picked{margin:.4rem 0}
+.edit-tools{flex-wrap:wrap;gap:.4rem;margin-bottom:.5rem}
