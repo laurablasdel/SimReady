@@ -271,7 +271,7 @@
         <div class="panel map-panel">
           <div class="row room-bar"><strong>${esc(R.name)}</strong>
             <label class="check"><input type="checkbox" id="show-labels"> Show all labels</label></div>
-          <svg class="roomplan" id="roomplan" viewBox="0 0 600 480" role="group" aria-label="Room ${esc(R.name)}, seen from above">${R.shell}${spots}</svg>
+          <svg class="roomplan" id="roomplan" viewBox="${R.viewBox || '0 0 600 480'}" role="group" aria-label="Room ${esc(R.name)}, seen from above">${R.shell}${spots}</svg>
           <p class="map-note">${esc(R.intro)}</p>
         </div>
         <div>
