@@ -307,7 +307,7 @@
             <h2 id="r-ask"></h2>
             <p id="r-fb" class="fb"></p>
           </div>
-          <div class="panel" id="spot-info"><p class="eyebrow">Explore · <span id="r-seen">0</span> of ${R.spots.length} found</p><p>Select anything in the room to see what it is and what you’ll do with it.</p></div>
+          <div class="panel" id="spot-info"><p class="eyebrow">Explore · <span id="r-seen">0</span> of ${R.spots.length} found</p><p>Point at anything in the room to see its name. Select it to learn what you’ll do with it.</p></div>
         </div>
       </div>`);
     const plan = body.getElementById('roomplan'), ask = body.getElementById('r-ask'), num = body.getElementById('r-num'), fb = body.getElementById('r-fb'), info = body.getElementById('spot-info');
@@ -480,7 +480,7 @@
         </div>
         <div>
           <div class="panel challenge" aria-live="polite"><p class="eyebrow">Find it · <span id="mk-num"></span></p><h2 id="mk-ask"></h2><p id="mk-fb" class="fb"></p></div>
-          <div class="panel" id="mk-info"><p>Select any part of the manikin to see what you can assess there.</p></div>
+          <div class="panel" id="mk-info"><p>Point at a circle to see its name. Select it to learn what you can assess there.</p></div>
         </div>
       </div>
       <h2 style="margin-top:28px">Caring for the manikin: okay or not okay?</h2>
@@ -515,6 +515,11 @@
       tasks = M.TASKS.filter((k) => cur.spots.includes(k.id)).slice(0, 5); t = 0; fb.textContent = ''; fb.className = 'fb';
       next();
       svg.querySelectorAll('.mk-spot').forEach((g) => {
+        // Show this spot's name while pointing at it or tabbing to it.
+        const lab = svg.querySelector(`.mk-label[data-for="${g.dataset.id}"]`);
+        const on = () => lab.classList.add('hover'), off = () => lab.classList.remove('hover');
+        g.addEventListener('mouseenter', on); g.addEventListener('mouseleave', off);
+        g.addEventListener('focus', on); g.addEventListener('blur', off);
         g.addEventListener('click', () => pick(g));
         g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(g); } });
       });

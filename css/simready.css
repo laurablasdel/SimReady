@@ -175,7 +175,7 @@ main{max-width:1040px;margin:0 auto;padding:24px 16px 40px}
 .hot .pump{fill:#f4f4f4}.hot .window{fill:#bfe3f2}
 .hot:hover>*:not(text),.hot:focus-visible>*:not(text){stroke:var(--gold);stroke-width:4}
 .hot-label{font:700 12px system-ui,sans-serif;fill:var(--ink);stroke:var(--paper)!important;stroke-width:4px!important;paint-order:stroke;opacity:0;pointer-events:none;transition:opacity .2s}
-.hot.seen .hot-label,.roomplan.labels .hot-label,.hot:focus-visible .hot-label{opacity:1}
+.hot.seen .hot-label,.roomplan.labels .hot-label,.hot:hover .hot-label,.hot:focus-visible .hot-label{opacity:1}
 @media (max-width:520px){.hot-label{font-size:17px}}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hot *{stroke:#0f1a1c}}
 
@@ -216,7 +216,7 @@ main{max-width:1040px;margin:0 auto;padding:24px 16px 40px}
 .mk-label{opacity:0;transition:opacity .2s;pointer-events:none}
 .mk-label text{font:700 15px system-ui,sans-serif;fill:var(--ink)}
 .mk-label path{fill:none;stroke:var(--muted);stroke-width:1.5}
-.mk-label.seen,.manikin.labels .mk-label{opacity:1}
+.mk-label.seen,.mk-label.hover,.manikin.labels .mk-label{opacity:1}
 .manikin .skin{fill:#efd2bb;stroke:#8a6b55;stroke-width:1.6}
 .manikin .shade{fill:url(#mk-shade);stroke:none;pointer-events:none}
 .manikin .gown{fill:#dfe7f5;stroke:#5a6f99;stroke-width:1.6}
