@@ -227,3 +227,22 @@ main{max-width:1040px;margin:0 auto;padding:24px 16px 40px}
 .manikin .lips{fill:none;stroke:#b46a6a;stroke-width:2.4;stroke-linecap:round}
 .manikin .crease{fill:none;stroke:#b08c72;stroke-width:1.4;stroke-linecap:round}
 .manikin .diaper{fill:#fbfbf7;stroke:#9aa3a8;stroke-width:1.6}
+
+/* Ready check */
+.ready-q{font-size:1.2rem;margin:.2em 0 .8em}
+.ready-opts{display:grid;gap:8px;margin-bottom:8px}
+.ready-opts .btn{text-align:left;justify-content:flex-start;white-space:normal}
+.ready-opts .btn:disabled{cursor:default;opacity:1}
+.ready-opts .btn.right{border-color:var(--accent);background:var(--accent-soft)}
+.ready-opts .btn.wrong{border-color:#b3261e;background:#fbe9e7}
+label.grow{flex:1;min-width:220px;display:grid;gap:4px}
+label.grow input{font:inherit;padding:10px 12px;border:1px solid var(--edge);border-radius:8px}
+.cert{text-align:center;padding:28px}
+.cert .cert-icon{width:56px;height:56px;margin:0 auto 6px;display:block}
+.cert-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0;text-align:center}
+.cert-facts dt{color:var(--muted);font-size:.85rem}
+.cert-facts dd{margin:2px 0 0;font-weight:700}
+.cert-code{font-family:ui-monospace,Consolas,monospace;font-size:1.25rem;letter-spacing:.05em}
+.cert-note{color:var(--muted);font-size:.9rem}
+.cert .row{justify-content:center}
+@media print{header,nav.crumbs,.stop-head,.complete,.no-print,footer{display:none!important}.cert{box-shadow:none;border:2px solid #000}}

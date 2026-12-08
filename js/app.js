@@ -28,7 +28,7 @@
     { id: 'carts', title: 'Supply carts', desc: `Gather supplies for real scenarios from the drawn carts. Complete ${CARTS_NEEDED} scenarios.`, mins: 8, ready: true, render: renderCarts },
     { id: 'manikin', title: 'Meet your manikin', desc: 'Where to check pulses, listen to lungs and assess eyes, and what the manikin cannot do.', mins: 6, ready: true, render: renderManikin },
     { id: 'practice', title: 'Equipment practice', desc: 'Infusion pump, Meditech charting and the medication machine.', mins: 10, ready: true, render: renderPractice },
-    { id: 'ready', title: 'Ready check', desc: 'A short challenge from every stop. Pass it to get your completion code.', mins: 5, ready: false, render: renderSoon },
+    { id: 'ready', title: 'Ready check', desc: 'A short challenge from every stop. Pass it to get your completion code.', mins: 5, ready: true, render: renderReady },
   ];
 
   // ---- Small helpers ----
@@ -568,6 +568,148 @@
       };
       list.append(el);
     });
+    return body;
+  }
+
+  // ---- Stop 7: Ready check (10 questions from every stop; 8 to pass, set by the Simulation Technician) ----
+  const READY_COUNT = 10, READY_PASS = 8;
+  const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pickN = (a, n) => shuffle(a).slice(0, n);
+  // Short code from name, date and room, so the same finish always shows the same code.
+  function readyCode(name, date, room) {
+    let x = 2166136261;
+    for (const c of `${name.trim().toLowerCase()}|${date}|${room}|simready-2027`) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; }
+    const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    let s = ''; for (let i = 0; i < 6; i++) { s += abc[x % abc.length]; x = Math.floor(x / abc.length) || (x ^ 0x5bd1e995) >>> 0; }
+    return 'SR-' + s.slice(0, 3) + '-' + s.slice(3);
+  }
+  function readyPool() {
+    const mc = (stop, q, right, wrong, why) => ({ stop, q, right, opts: shuffle([right, ...wrong]), why });
+    const pool = {
+      howsim: [
+        mc('howsim', 'Someone is actually hurt or ill during a scenario. What do you say?', '“This is not a simulation.”', ['“Pause, please.”', '“Code blue.”', '“Time out.”'], 'Anyone can stop a scenario with that phrase. Call 911 for a life-threatening emergency.'),
+        mc('howsim', 'Where does most of the learning in simulation happen?', 'In the debrief', ['In the prebrief', 'Before you arrive', 'In the hallway afterwards'], 'Right after the scenario, faculty lead a structured discussion of what happened, why, and what you would do next time.'),
+        mc('howsim', 'What do you do with a used needle?', 'Drop it straight into a red sharps container without recapping', ['Recap it, then put it on the tray', 'Leave it on the bed for faculty', 'Put it in the trash can'], 'Real needles are used in sim. Never recap.'),
+        mc('howsim', 'What happens to simulated medications after your scenario?', 'They stay in the CSLC: they are not for human use', ['You may take them home to practice', 'You give them to the next group', 'You throw them in the trash'], 'Simulated medications are labeled “for simulation use only – not for human use” and never leave the CSLC.'),
+        mc('howsim', 'Who can view the recordings of your scenario?', 'Only DON faculty and CSLC staff', ['Any nursing student', 'Your clinical site', 'Anyone with the link'], 'Recordings are viewed only by DON faculty and CSLC staff and are kept about 14 days.'),
+      ],
+      map: [
+        mc('map', 'Where do you retrieve simulated medications?', 'SimServe, in the hallway', ['Supply room 211-D', 'Control room 211-B', 'Debrief Room 212'], 'SimServe, the medication machine, is in the hallway.'),
+        mc('map', 'You need a bag of IV fluids. Where do you get it?', 'The IV fluids tower next to SimServe', ['Supply room 211-D', 'The nutrition station', 'Control room 211-F'], 'The IV fluids tower in the hallway holds D5 ½ NS, 0.9% normal saline and lactated Ringer’s.'),
+        mc('map', 'After the scenario, where do you go to debrief?', 'Debrief Room 212', ['Control room 211-B', 'Supply room 211-D', 'Stay in the simulation room'], 'Prebriefing and debriefing are held in Room 212.'),
+        mc('map', 'Your patient asks for something to eat. Where do you go?', 'The nutrition station, outside control room 211-B', ['SimServe', 'Supply room 211-D', 'Debrief Room 212'], 'Simulated food is kept at the nutrition station in the hallway.'),
+        mc('map', 'Can you go into supply room 211-D on your own?', 'Only if you are given permission', ['Yes, any time', 'Only during your scenario', 'Only after debrief'], 'Storage areas are open only to faculty, staff and course instructors unless you are given permission.'),
+      ],
+      carts: [
+        mc('carts', 'You gathered supplies you did not use. What do you do with them?', 'Return them to where they belong on the cart', ['Take them home to practice', 'Leave them on the bed', 'Throw them away'], 'Returning unused practice supplies keeps the carts ready for the next group. You practiced this in the Supply carts stop.'),
+        mc('carts', 'Which supply set is for Levels II–IV only?', 'Blood infusion', ['Peripheral IV start', 'Subcutaneous injection', 'IM injection'], 'Gathering for a blood infusion is practiced at Levels II–IV.'),
+      ],
+      practice: [
+        mc('practice', 'Where do you practice documenting an assessment before sim?', 'Meditech charting · ATU Simulation Hospital', ['The infusion pump trainer', 'The medication machine trainer', 'The whiteboard'], 'In Meditech charting you find your patient, review orders and document an assessment.'),
+        mc('practice', 'Where do you practice signing in and retrieving a medication?', 'The medication machine trainer', ['Meditech charting', 'The infusion pump trainer', 'The supply carts'], 'The medication machine trainer lets you practice signing in and retrieving a medication.'),
+      ],
+    };
+    // Room questions come from the student's own room.
+    const rooms = window.SIMREADY_ROOMS || {};
+    const R = rooms[state.room] || rooms['211a'];
+    const spots = R.spots.filter((s) => s.todo && !/door/i.test(s.id));
+    const short = (s) => s.name.split(':')[0];
+    pool.room = spots.map((s) => mc('room', `In ${R.name.split(' · ')[0]}, where do you do this? “${s.todo}”`, short(s), pickN(spots.filter((o) => o !== s && short(o) !== short(s)), 3).map(short), `That’s the ${short(s).charAt(0).toLowerCase() + short(s).slice(1)}.`));
+    // Manikin questions come from the student's own manikin(s).
+    const M = window.SIMREADY_MANIKINS;
+    const ids = M.BY_ROOM[state.room] || ['simman'];
+    pool.manikin = [];
+    ids.forEach((k) => {
+      const m = M.MANIKINS[k];
+      M.TASKS.filter((t) => m.spots.includes(t.id)).forEach((t) => {
+        const name = (id) => M.SPOTS[id].name;
+        pool.manikin.push(mc('manikin', `${m.name}: ${t.ask}`, name(t.id), pickN(m.spots.filter((x) => !x.startsWith(t.id) && !t.id.startsWith(x)), 3).map(name), (m.notes && m.notes[t.id]) || M.SPOTS[t.id].info));
+      });
+    });
+    M.RULES.forEach((r) => pool.manikin.push({ stop: 'manikin', q: `Okay or not okay? ${r.q}`, right: r.ok ? 'Okay' : 'Not okay', opts: ['Okay', 'Not okay'], why: r.why }));
+    // 2 each from How sim, map, room and manikin; 1 each from carts and practice.
+    const plan = { howsim: 2, map: 2, room: 2, carts: 1, manikin: 2, practice: 1 };
+    return shuffle(Object.entries(plan).flatMap(([k, n]) => pickN(pool[k], n)));
+  }
+  function renderReady() {
+    const left = STOPS.filter((s) => s.id !== 'ready' && !state.done[s.id]);
+    if (left.length) {
+      return h(`<div class="panel"><h2>Finish the other stops first</h2><p>The Ready check asks about every stop. You still have:</p>
+        <ul>${left.map((s) => `<li><a href="#/${s.id}">${esc(s.title)}</a></li>`).join('')}</ul></div>`);
+    }
+    const body = h(`<div id="ready-area"></div>`);
+    const area = body.getElementById('ready-area');
+    const cert = (r) => {
+      area.innerHTML = `<div class="panel cert" id="cert">
+        <span class="stop-icon cert-icon" aria-hidden="true" style="-webkit-mask-image:url(img/icons/ready.svg);mask-image:url(img/icons/ready.svg)"></span>
+        <p class="eyebrow">SimReady · ATU Clinical Simulation &amp; Learning Center</p>
+        <h2>${esc(r.name)} is ready for simulation</h2>
+        <dl class="cert-facts">
+          <div><dt>Date</dt><dd>${esc(new Date(r.date + 'T12:00').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }))}</dd></div>
+          <div><dt>Room</dt><dd>${esc(ROOMS[r.room] || 'Not chosen')}</dd></div>
+          <div><dt>Ready check</dt><dd>${r.score} of ${READY_COUNT}</dd></div>
+          <div><dt>Completion code</dt><dd class="cert-code">${esc(r.code)}</dd></div>
+        </dl>
+        <p class="cert-note">Screenshot or print this page and turn it in the way your instructor asks. Nothing is sent from SimReady.</p>
+        <div class="row no-print"><button class="btn primary" type="button" id="print">Print</button><button class="btn" type="button" id="again">Take the check again</button><a class="btn" href="#/home">Back to your path</a></div></div>`;
+      area.querySelector('#print').onclick = () => window.print();
+      area.querySelector('#again').onclick = start;
+    };
+    const askName = (score) => {
+      area.innerHTML = `<div class="panel"><h2>You passed: ${score} of ${READY_COUNT}</h2>
+        <p>Type your name as it appears on your class roster. It shows on your completion page and stays in this browser.</p>
+        <form id="name-form" class="row"><label class="grow">Your name<input id="ready-name" type="text" autocomplete="name" required maxlength="60"></label>
+        <button class="btn primary" type="submit">Show my completion code</button></form></div>`;
+      area.querySelector('#ready-name').focus();
+      area.querySelector('#name-form').onsubmit = (e) => {
+        e.preventDefault();
+        const name = area.querySelector('#ready-name').value.trim().replace(/\s+/g, ' ');
+        if (!name) return;
+        const d = new Date(), date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        state.ready = { name, date, room: state.room, score, code: readyCode(name, date, state.room) };
+        save(); markDone('ready'); updateProgress();
+        cert(state.ready);
+      };
+    };
+    function start() {
+      const qs = readyPool(); let i = 0, score = 0;
+      const show = () => {
+        const it = qs[i];
+        area.innerHTML = `<div class="panel">
+          <p class="eyebrow">Question ${i + 1} of ${qs.length} · ${esc(STOPS.find((s) => s.id === it.stop).title)}</p>
+          <h2 class="ready-q">${esc(it.q)}</h2>
+          <div class="ready-opts" role="group" aria-label="Answers">${it.opts.map((o) => `<button class="btn" type="button">${esc(o)}</button>`).join('')}</div>
+          <p class="fb" aria-live="polite"></p>
+          <div class="row"><button class="btn primary" type="button" id="ready-next" hidden>${i + 1 < qs.length ? 'Next question →' : 'See my score'}</button></div></div>`;
+        const btns = area.querySelectorAll('.ready-opts .btn'), fb = area.querySelector('.fb'), nx = area.querySelector('#ready-next');
+        btns.forEach((b) => b.onclick = () => {
+          const ok = b.textContent === it.right;
+          if (ok) score++;
+          btns.forEach((x) => { x.disabled = true; if (x.textContent === it.right) x.classList.add('right'); });
+          if (!ok) b.classList.add('wrong');
+          fb.className = 'fb ' + (ok ? 'ok' : 'no');
+          fb.innerHTML = `<strong>${ok ? 'Correct.' : 'Not quite.'}</strong> ${ok ? '' : `The answer is: ${esc(it.right)}. `}${esc(it.why)}`;
+          nx.hidden = false; nx.focus();
+        });
+        nx.onclick = () => { i++; if (i < qs.length) show(); else finish(); };
+      };
+      const finish = () => {
+        if (score >= READY_PASS) return askName(score);
+        area.innerHTML = `<div class="panel"><h2>${score} of ${READY_COUNT}: not yet</h2>
+          <p>You need ${READY_PASS} of ${READY_COUNT} to pass. Review the stops if you like, then try again. You’ll get a new set of questions.</p>
+          <div class="row"><button class="btn primary" type="button" id="retry">Try again</button><a class="btn" href="#/home">Back to your path</a></div></div>`;
+        area.querySelector('#retry').onclick = start;
+        area.querySelector('#retry').focus();
+      };
+      show();
+    }
+    const intro = () => {
+      area.innerHTML = `<div class="panel"><h2>${READY_COUNT} questions from every stop</h2>
+        <p>Answer ${READY_PASS} of ${READY_COUNT} correctly to pass. You’ll see the right answer after each question. If you don’t pass, you can try again right away with new questions.</p>
+        <div class="row"><button class="btn primary" type="button" id="go">Start the Ready check</button></div></div>`;
+      area.querySelector('#go').onclick = start;
+    };
+    if (state.ready && state.done.ready) cert(state.ready); else intro();
     return body;
   }
 
