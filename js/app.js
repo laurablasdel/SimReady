@@ -263,7 +263,16 @@
     const other = state.room && state.room !== key;
     const seen = new Set();
     let t = 0;
-    const spots = R.spots.map((s) => `<g class="hot" data-id="${s.id}" role="button" tabindex="0" aria-label="${esc(s.name)}">${s.svg}
+    // Layout edit mode (for staff): open index.html?edit=1#/room
+    const editing = new URLSearchParams(location.search).has('edit');
+    const LKEY = 'simready.layout.' + key;
+    let saved = {};
+    if (editing) { try { saved = JSON.parse(localStorage.getItem(LKEY) || '{}'); } catch {} }
+    const layoutOf = (s) => {
+      const v = saved[s.id];
+      return { m: [...((Array.isArray(v) ? v : v && v.m) || s.move || [0, 0])], s: [...((v && !Array.isArray(v) && v.s) || s.size || [1, 1])] };
+    };
+    const spots = R.spots.map((s) => `<g class="hot" data-id="${s.id}" role="button" tabindex="0" aria-label="${esc(s.name)}" transform="translate(${layoutOf(s).m.join(' ')})"><g class="shape">${s.svg}</g>
         <text class="hot-label" x="${s.label[0]}" y="${s.label[1]}" text-anchor="middle">${esc(s.name.split(':')[0].replace(' and chart computer', ''))}</text></g>`).join('');
     const body = h(`
       ${other ? `<p class="callout">The walk-through for <strong>${esc(ROOMS[state.room])}</strong> is coming soon. Explore 211-A for now. Every room has the same kinds of equipment, but always look around your own room during prebrief.</p>` : ''}
@@ -273,6 +282,10 @@
             <label class="check"><input type="checkbox" id="show-labels"> Show all labels</label></div>
           <svg class="roomplan" id="roomplan" viewBox="${R.viewBox || '0 0 600 480'}" role="group" aria-label="Room ${esc(R.name)}, seen from above">${R.shell}${spots}</svg>
           <p class="map-note">${esc(R.intro)}</p>
+          ${editing ? `<div class="edit-bar" role="region" aria-label="Layout editing">
+            <p><strong>Layout edit mode.</strong> Drag items to move them. Drag the gold corner handle to resize the selected item. Keyboard: arrow keys move, Alt + arrow keys resize, hold Shift for bigger steps. Changes are kept in this browser until you copy them.</p>
+            <div class="row"><button class="btn primary" type="button" id="copy-layout">Copy layout</button><button class="btn" type="button" id="reset-layout">Reset to saved</button><span id="edit-status" aria-live="polite"></span></div>
+            <textarea id="layout-out" rows="4" readonly hidden></textarea></div>` : ''}
         </div>
         <div>
           <div class="panel challenge" aria-live="polite">
@@ -298,12 +311,116 @@
       if (s.id === R.tasks[t].id) { fb.className = 'fb ok'; fb.innerHTML = `<strong>Yes!</strong> That’s the ${esc(s.name.charAt(0).toLowerCase() + s.name.slice(1))}.`; t++; showTask(); }
       else { fb.className = 'fb no'; fb.innerHTML = `<strong>Not that one.</strong> That’s the ${esc(s.name.charAt(0).toLowerCase() + s.name.slice(1))}. Try again.`; }
     };
+    body.querySelectorAll('.hot').forEach((g) => sizeShape(g, layoutOf(R.spots.find((x) => x.id === g.dataset.id)).s));
+    if (editing) { setupEditing(body, plan, R, LKEY, layoutOf); return body; }
     body.querySelectorAll('.hot').forEach((g) => {
       g.addEventListener('click', () => pick(g));
       g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(g); } });
     });
     return body;
   }
+
+  // Scale an item's drawing (not its label) from its top-left corner.
+  function sizeShape(g, sz) {
+    const shape = g.querySelector('.shape');
+    if (!shape.dataset.box) {
+      // Measure once, unscaled. The fragment isn't in the page yet, so use the drawing's own numbers.
+      const nums = [...shape.innerHTML.matchAll(/\b(x|y|cx|cy)="(-?[\d.]+)"/g)];
+      const xs = nums.filter((n) => n[1].endsWith('x')).map((n) => +n[2]), ys = nums.filter((n) => n[1].endsWith('y')).map((n) => +n[2]);
+      shape.dataset.box = [Math.min(...xs), Math.min(...ys)].join(' ');
+    }
+    const [ox, oy] = shape.dataset.box.split(' ').map(Number);
+    if (sz[0] === 1 && sz[1] === 1) shape.removeAttribute('transform');
+    else shape.setAttribute('transform', `translate(${ox} ${oy}) scale(${sz[0]} ${sz[1]}) translate(${-ox} ${-oy})`);
+  }
+
+  function setupEditing(body, plan, R, LKEY, layoutOf) {
+    plan.classList.add('editing', 'labels');
+    const status = body.getElementById('edit-status'), out = body.getElementById('layout-out');
+    const lay = Object.fromEntries(R.spots.map((s) => [s.id, layoutOf(s)]));
+    const store = () => { try { localStorage.setItem(LKEY, JSON.stringify(lay)); } catch {} };
+    const apply = (g) => { const L = lay[g.dataset.id]; g.setAttribute('transform', `translate(${L.m.join(' ')})`); sizeShape(g, L.s); placeHandle(); };
+    const toSvg = (e) => { const pt = plan.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(plan.getScreenCTM().inverse()); };
+    const NS = 'http://www.w3.org/2000/svg';
+    const handle = document.createElementNS(NS, 'rect');
+    handle.setAttribute('class', 'size-handle'); handle.setAttribute('width', 14); handle.setAttribute('height', 14); handle.style.display = 'none';
+    plan.append(handle);
+    let current = null;
+    function placeHandle() {
+      if (!current || !current.isConnected) { handle.style.display = 'none'; return; }
+      const b = current.querySelector('.shape').getBBox(), L = lay[current.dataset.id];
+      const [ox, oy] = current.querySelector('.shape').dataset.box.split(' ').map(Number);
+      const x2 = L.m[0] + ox + (b.x + b.width - ox) * L.s[0], y2 = L.m[1] + oy + (b.y + b.height - oy) * L.s[1];
+      handle.setAttribute('x', x2 - 7); handle.setAttribute('y', y2 - 7); handle.style.display = '';
+      plan.append(handle);
+    }
+    const select = (g) => { current = g; plan.querySelectorAll('.hot.selected').forEach((x) => x.classList.remove('selected')); g.classList.add('selected'); placeHandle(); };
+    const name = (g) => g.getAttribute('aria-label');
+    // Drag to move
+    body.querySelectorAll('.hot').forEach((g) => {
+      let start = null;
+      g.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); g.setPointerCapture(e.pointerId); g.focus(); select(g);
+        const p = toSvg(e); start = { x: p.x, y: p.y, m: [...lay[g.dataset.id].m] }; g.classList.add('dragging');
+      });
+      g.addEventListener('pointermove', (e) => {
+        if (!start) return;
+        const p = toSvg(e);
+        lay[g.dataset.id].m = [Math.round(start.m[0] + p.x - start.x), Math.round(start.m[1] + p.y - start.y)];
+        apply(g);
+      });
+      const end = () => { if (!start) return; start = null; g.classList.remove('dragging'); store(); status.textContent = 'Moved ' + name(g) + '.'; };
+      g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+      g.addEventListener('focus', () => select(g));
+      // Arrow keys move; Alt + arrow keys resize. Shift = bigger steps.
+      g.addEventListener('keydown', (e) => {
+        const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        if (!k) return;
+        e.preventDefault();
+        const L = lay[g.dataset.id];
+        if (e.altKey) { const st = e.shiftKey ? 0.1 : 0.02; L.s = [Math.max(0.2, +(L.s[0] + k[0] * st).toFixed(2)), Math.max(0.2, +(L.s[1] - k[1] * st).toFixed(2))]; status.textContent = 'Resized ' + name(g) + '.'; }
+        else { const st = e.shiftKey ? 10 : 2; L.m = [L.m[0] + k[0] * st, L.m[1] + k[1] * st]; status.textContent = 'Moved ' + name(g) + '.'; }
+        apply(g); store();
+      });
+    });
+    // Drag the corner handle to resize
+    let rs = null;
+    handle.addEventListener('pointerdown', (e) => {
+      if (!current) return;
+      e.preventDefault(); e.stopPropagation(); handle.setPointerCapture(e.pointerId);
+      const b = current.querySelector('.shape').getBBox();
+      rs = { p: toSvg(e), s: [...lay[current.dataset.id].s], w: b.width, h: b.height };
+    });
+    handle.addEventListener('pointermove', (e) => {
+      if (!rs) return;
+      const p = toSvg(e), L = lay[current.dataset.id];
+      L.s = [Math.max(0.2, +((rs.w * rs.s[0] + p.x - rs.p.x) / rs.w).toFixed(2)), Math.max(0.2, +((rs.h * rs.s[1] + p.y - rs.p.y) / rs.h).toFixed(2))];
+      apply(current);
+    });
+    const rend = () => { if (!rs) return; rs = null; store(); status.textContent = 'Resized ' + name(current) + '.'; };
+    handle.addEventListener('pointerup', rend); handle.addEventListener('pointercancel', rend);
+
+    body.getElementById('copy-layout').onclick = async () => {
+      const changed = {};
+      Object.entries(lay).forEach(([id, L]) => {
+        const c = {};
+        if (L.m[0] || L.m[1]) c.move = L.m;
+        if (L.s[0] !== 1 || L.s[1] !== 1) c.size = L.s;
+        if (Object.keys(c).length) changed[id] = c;
+      });
+      const text = 'SimReady layout ' + LKEY.split('.').pop() + ': ' + JSON.stringify(changed);
+      out.value = text; out.hidden = false; out.select();
+      try { await navigator.clipboard.writeText(text); status.textContent = 'Copied. Paste it into the chat with Claude to save it for students.'; }
+      catch { status.textContent = 'Select the text below and copy it (Ctrl+C), then paste it into the chat with Claude.'; }
+    };
+    body.getElementById('reset-layout').onclick = () => {
+      try { localStorage.removeItem(LKEY); } catch {}
+      R.spots.forEach((s) => { lay[s.id] = { m: [...(s.move || [0, 0])], s: [...(s.size || [1, 1])] }; });
+      document.querySelectorAll('#roomplan .hot').forEach(apply);
+      status.textContent = 'Back to the saved layout.'; out.hidden = true;
+    };
+  }
+
 
   // ---- Stop 4: Supply carts (211-A game) ----
   function renderCarts() {

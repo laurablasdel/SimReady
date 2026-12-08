@@ -175,3 +175,13 @@ main{max-width:1040px;margin:0 auto;padding:24px 16px 40px}
 .hot.seen .hot-label,.roomplan.labels .hot-label,.hot:focus-visible .hot-label{opacity:1}
 @media (max-width:520px){.hot-label{font-size:17px}}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hot *{stroke:#0f1a1c}}
+
+/* Layout edit mode (staff only: ?edit=1) */
+.edit-bar{margin-top:12px;padding:12px;border:2px dashed var(--gold);border-radius:10px;background:var(--gold-soft)}
+.edit-bar p{margin:0 0 8px;font-size:.9rem}
+.edit-bar textarea{width:100%;margin-top:8px;font:12px ui-monospace,monospace;border-radius:8px;border:1px solid var(--edge);padding:8px;background:var(--paper);color:var(--ink)}
+.roomplan.editing .hot{cursor:grab;touch-action:none}
+.roomplan.editing .hot.dragging{cursor:grabbing;opacity:.85}
+.hot .shape *{vector-effect:non-scaling-stroke}
+.roomplan .size-handle{fill:var(--gold);stroke:var(--ink);stroke-width:1.5;cursor:nwse-resize;touch-action:none}
+.roomplan.editing .hot.selected>.shape>*{stroke:var(--gold);stroke-width:3}
