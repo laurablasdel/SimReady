@@ -4,7 +4,7 @@
 window.SIMREADY_ROOMS = window.SIMREADY_ROOMS || {};
 window.SIMREADY_ROOMS['211a'] = {
   name: '211-A · Medical-Surgical / ICU',
-  manikin: 'SimMan 3G Light',
+  manikin: 'SimMan 3G',
   intro: 'You are standing in the doorway of 211-A, looking down at the room from above. The hallway is behind you and the bed is against the far wall.',
   viewBox: '0 0 440 520',
   // Fixed room shell (walls, floor, door swing)
@@ -34,8 +34,8 @@ window.SIMREADY_ROOMS['211a'] = {
       info: 'Monitor on the nightstand beside the head of the bed.',
       todo: 'Watch the patient’s vital signs here during the scenario.',
       svg: `<rect class="stand" x="78" y="410" width="56" height="48" rx="3"/><rect class="screen" x="86" y="418" width="40" height="26" rx="2"/><path class="trace" d="M89 432h8l3-6 4 12 3-6h16"/>` },
-    { id: 'bed', name: 'Bed and SimMan 3G Light', label: [220, 296],
-      info: 'Hospital bed with the SimMan 3G Light manikin, head toward the far wall.',
+    { id: 'bed', name: 'Bed and SimMan 3G', label: [220, 296],
+      info: 'Hospital bed with the SimMan 3G manikin, head toward the far wall.',
       todo: 'Assess and care for your patient here. You will learn where to check pulses and listen to lungs in the Meet your manikin stop.',
       svg: `<rect class="bed" x="158" y="206" width="124" height="242" rx="14"/><rect class="blanket" x="166" y="214" width="108" height="150" rx="10"/><ellipse class="pillow" cx="220" cy="424" rx="40" ry="15"/><circle class="head" cx="220" cy="416" r="17"/><ellipse class="body" cx="220" cy="340" rx="31" ry="50"/>` },
     { id: 'table', move: [-3, -11], size: [0.99, 2.36], name: 'Patient tray table', label: [356, 196],

@@ -187,7 +187,7 @@
     { id: 'fluids', label: 'IV fluids', x: 350, y: 284, w: 84, h: 22, kind: 'station', info: 'IV fluids tower, in the hallway next to SimServe: the old Pyxis tower with shelves. It holds D5 ½ NS, 0.9% normal saline and lactated Ringer’s.' },
     { id: 'nutrition', label: 'Nutrition', x: 236, y: 318, w: 84, h: 22, kind: 'station', info: 'Nutrition station, in the hallway outside control room 211-B. Simulated food is kept here: if your patient asks for something to eat or drink, get it here.' },
     { id: '211d', label: 'Supply 211-D', x: 470, y: 280, w: 90, h: 64, kind: 'supply', info: 'Supply room 211-D, at the end of the hallway. Storage areas are open only to faculty, staff and course instructors unless you are given permission.' },
-    { id: '211a', label: 'Med-Surg / ICU 211-A', x: 40, y: 344, w: 190, h: 136, kind: 'sim', info: 'Medical-surgical and ICU simulation room 211-A. Manikin: SimMan 3G Light.' },
+    { id: '211a', label: 'Med-Surg / ICU 211-A', x: 40, y: 344, w: 190, h: 136, kind: 'sim', info: 'Medical-surgical and ICU simulation room 211-A. Manikin: SimMan 3G.' },
     { id: '211b', label: 'Control 211-B', x: 230, y: 344, w: 96, h: 136, kind: 'control', info: 'Control room 211-B, shared by Med-Surg 211-A and Peds 211-C. Faculty run the manikin from here. Students do not enter during a scenario.' },
     { id: '211c', label: 'Peds 211-C', x: 326, y: 344, w: 234, h: 136, kind: 'sim', info: 'Pediatric simulation room 211-C. Manikins: SimJunior and SimBaby.' },
   ];

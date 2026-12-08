@@ -93,7 +93,7 @@ window.SIMREADY_MANIKINS = (() => {
   //   SimNewB: umbilical pulse; crying and other newborn sounds.
   // "flip" puts a spot on the patient's left side (the viewer's right) instead of the right.
   const MANIKINS = {
-    simman: { name: 'SimMan 3G Light', body: 'adult', who: 'Adult patient', spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'brachial', 'radial', 'ivarm', 'femoral', 'pedal'],
+    simman: { name: 'SimMan 3G', body: 'adult', who: 'Adult patient', spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'brachial', 'radial', 'ivarm', 'femoral', 'pedal'],
       notes: { head: 'Talk to your patient. A faculty member answers through a speaker in the manikin, so introduce yourself and ask questions as you would with a real patient. The pupils react to light, so check them with your penlight.' } },
     adult217: { name: 'Adult manikin', body: 'adult', who: 'Adult patient', spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'radial', 'ivarm', 'femoral', 'pedal'] },
     simmom: { name: 'SimMom', body: 'adult', who: 'Laboring mother', spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'brachial', 'radial', 'ivarm', 'ivarm2'],
