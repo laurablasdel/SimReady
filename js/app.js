@@ -1,0 +1,260 @@
+/* SimReady app: home screen, progress, and the seven stops. */
+(() => {
+  const view = document.getElementById('view');
+
+  // ---- Saved progress (this browser only) ----
+  const KEY = 'simready.v1';
+  const blank = { done: {}, room: '', level: '', carts: [], tools: {} };
+  let state = load();
+  function load() {
+    try { return { ...blank, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }
+    catch { return { ...blank }; }
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} updateProgress(); }
+
+  const ROOMS = {
+    '211a': '211-A · Medical-Surgical',
+    '211c': '211-C · Pediatrics',
+    '211e': '211-E · OB',
+    '217': '217 · ICU / Surgery',
+  };
+  const CARTS_NEEDED = 3;
+
+  // ---- The seven stops ----
+  const STOPS = [
+    { id: 'howsim', title: 'How simulation works', desc: 'Prebrief, scenario, debrief, and what is expected of you.', mins: 4, ready: true, render: renderHowSim },
+    { id: 'map', title: 'Find your way: suite map', desc: 'Where each simulation room, control room and the medication cabinet are.', mins: 3, ready: false, render: renderSoon },
+    { id: 'room', title: 'Room walk-through', desc: 'Explore your room: bed, monitor, pump, chart computer, suction, oxygen, sharps.', mins: 5, ready: false, render: renderSoon },
+    { id: 'carts', title: 'Supply carts', desc: `Gather supplies for real scenarios from the drawn carts. Complete ${CARTS_NEEDED} scenarios.`, mins: 8, ready: true, render: renderCarts },
+    { id: 'manikin', title: 'Meet your manikin', desc: 'Where to check pulses, listen to lungs and assess eyes, and what the manikin cannot do.', mins: 5, ready: false, render: renderSoon },
+    { id: 'practice', title: 'Equipment practice', desc: 'Infusion pump, Meditech charting and the medication machine.', mins: 10, ready: true, render: renderPractice },
+    { id: 'ready', title: 'Ready check', desc: 'A short challenge from every stop. Pass it to get your completion code.', mins: 5, ready: false, render: renderSoon },
+  ];
+
+  // ---- Small helpers ----
+  const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content; };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const icon = (d) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const doneCount = () => STOPS.filter((s) => state.done[s.id]).length;
+  const nextStop = () => STOPS.find((s) => s.ready && !state.done[s.id]);
+
+  function updateProgress() {
+    const n = doneCount();
+    document.getElementById('progress-fill').style.width = (n / STOPS.length * 100) + '%';
+    document.getElementById('progress-text').textContent = `${n} of ${STOPS.length} done`;
+  }
+  function markDone(id) { if (!state.done[id]) { state.done[id] = true; save(); } }
+
+  function stopShell(stop, body) {
+    const i = STOPS.indexOf(stop);
+    const next = STOPS[i + 1];
+    const frag = h(`
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="#/home">SimReady</a> › Stop ${i + 1} of ${STOPS.length}</nav>
+      <div class="stop-head">
+        <div><h1 id="stop-title">${esc(stop.title)}</h1><p>${esc(stop.desc)}</p></div>
+        <span class="badge">About ${stop.mins} min</span>
+      </div>
+      <div id="stop-body"></div>
+      <div class="complete" id="stop-complete" ${state.done[stop.id] ? '' : 'hidden'}>
+        <p>✓ Stop complete</p>
+        <div class="row">
+          <a class="btn" href="#/home">Back to map of stops</a>
+          ${next ? `<a class="btn primary" href="#/${next.id}">Next: ${esc(next.title)} →</a>` : ''}
+        </div>
+      </div>`);
+    frag.getElementById('stop-body').append(body);
+    return frag;
+  }
+  function showComplete(id) {
+    markDone(id);
+    const c = document.getElementById('stop-complete');
+    if (c) { c.hidden = false; c.querySelector('.btn.primary, .btn')?.focus(); }
+  }
+
+  // ---- Home ----
+  function renderHome() {
+    const next = nextStop();
+    const roomOpts = Object.entries(ROOMS).map(([k, v]) => `<option value="${k}" ${state.room === k ? 'selected' : ''}>${v}</option>`).join('');
+    const levelOpts = [0, 1, 2, 3, 4].map((l) => `<option value="${l}" ${state.level === String(l) ? 'selected' : ''}>Level ${l}</option>`).join('');
+    const frag = h(`
+      <section class="hero">
+        <div>
+          <h1>Get ready for simulation</h1>
+          <p>Walk through the CSLC before your first simulation: find your room, explore the supply carts, meet your manikin and practice with the equipment. It takes about 40 minutes, and you can stop and come back any time.</p>
+          <div class="setup">
+            <label>My simulation room<select id="pick-room"><option value="">Not sure yet</option>${roomOpts}</select></label>
+            <label>My level<select id="pick-level"><option value="">Choose…</option>${levelOpts}</select></label>
+          </div>
+          <div class="row" style="margin-top:12px">
+            ${next ? `<a class="btn primary" href="#/${next.id}">${doneCount() ? 'Continue' : 'Start'}: ${esc(next.title)} →</a>` : '<span class="badge done">All available stops complete</span>'}
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">${heroArt()}</div>
+      </section>
+      <h2>Your path</h2>
+      <ol class="path">${STOPS.map((s, i) => {
+        const done = state.done[s.id], isNext = next && next.id === s.id;
+        const cls = done ? 'done' : isNext ? 'next' : !s.ready ? 'locked' : '';
+        const badge = done ? '<span class="badge done">Done</span>' : isNext ? '<span class="badge next">Up next</span>' : !s.ready ? '<span class="badge soon">Coming soon</span>' : `<span class="badge">${s.mins} min</span>`;
+        return `<li class="stop ${cls}"><a href="#/${s.id}"><span class="stop-num" aria-hidden="true">${done ? '✓' : i + 1}</span><span><span class="stop-title">${esc(s.title)}</span><p class="stop-desc">${esc(s.desc)}</p></span>${badge}</a></li>`;
+      }).join('')}</ol>`);
+    frag.getElementById('pick-room').onchange = (e) => { state.room = e.target.value; save(); };
+    frag.getElementById('pick-level').onchange = (e) => { state.level = e.target.value; save(); };
+    return frag;
+  }
+  function heroArt() {
+    return `<svg viewBox="0 0 320 200">
+      <rect x="0" y="0" width="320" height="200" rx="14" fill="var(--room)"/>
+      <rect x="0" y="160" width="320" height="40" fill="var(--edge)" opacity=".5"/>
+      <rect x="40" y="38" width="70" height="46" rx="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+      <path d="M48 64h14l5-10 7 18 5-8h22" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="72" y="84" width="6" height="40" fill="var(--ink)"/>
+      <rect x="120" y="110" width="150" height="26" rx="8" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+      <rect x="120" y="136" width="8" height="30" fill="var(--ink)"/><rect x="262" y="136" width="8" height="30" fill="var(--ink)"/>
+      <ellipse cx="150" cy="104" rx="20" ry="14" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+      <rect x="166" y="96" width="96" height="16" rx="8" fill="var(--accent-soft)" stroke="var(--ink)" stroke-width="3"/>
+      <rect x="250" y="40" width="36" height="52" rx="5" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+      <rect x="257" y="48" width="22" height="12" fill="var(--accent-soft)"/>
+      <circle cx="268" cy="74" r="6" fill="var(--gold)"/>
+      <rect x="262" y="92" width="6" height="18" fill="var(--ink)"/>
+    </svg>`;
+  }
+
+  // ---- Stop 1: How simulation works ----
+  function renderHowSim() {
+    const QUIZ = [
+      { q: 'If my simulated patient has a medication ordered, I can just say “I gave it” without doing the safety checks.', a: false, why: 'Under the fiction contract you treat the patient as real: look up the dose, scrub the port and complete every safety check.' },
+      { q: 'It’s fine to tell a classmate in a later group what happened in my scenario.', a: false, why: 'Scenario details are confidential. Sharing them takes away other students’ chance to build their own clinical judgment, and it is an academic integrity matter.' },
+      { q: 'If someone is actually hurt or ill, I say “This is not a simulation” and the scenario stops.', a: true, why: 'Anyone can stop a scenario with that phrase. Call 911 for a life-threatening emergency.' },
+      { q: 'Simulated medications are safe to take home for extra practice.', a: false, why: 'Simulated medications are labeled “for simulation use only – not for human use” and never leave the CSLC.' },
+      { q: 'Mistakes made during a scenario are discussed in debriefing so everyone can learn from them.', a: true, why: 'Simulation is a safe place to make mistakes. Clinical errors in a scenario are learning opportunities, not integrity violations.' },
+    ];
+    const body = h(`
+      <div class="phases" role="list">
+        <div class="phase" role="listitem"><strong>1 · Prebrief</strong>Your facilitator orients you to the room, simulator and your role, explains what the manikin can and cannot do, and gives you the patient report.</div>
+        <div class="phase" role="listitem"><strong>2 · Scenario</strong>You care for the patient as a team. The facilitator may give cues, play the provider on the phone, or pause the scenario.</div>
+        <div class="phase" role="listitem"><strong>3 · Debrief</strong>Right after, faculty lead a structured discussion of what happened, why, and what you would do next time. This is where most of the learning happens.</div>
+      </div>
+      <div class="cards" style="margin-top:16px">
+        <div class="card"><h3>${icon('<path d="M9 3h6l1 3H8z"/><rect x="5" y="6" width="14" height="15" rx="2"/><path d="M9 12h6M9 16h4"/>')}Come prepared</h3><ul>
+          <li>Full DON clinical uniform and student ID badge</li>
+          <li>Stethoscope, penlight, pen and clinical references</li>
+          <li>Prep work finished: it is your “ticket to sim”</li>
+          <li>Phones and smart watches put away</li>
+          <li>On time. Late arrival may count as an absence</li></ul></div>
+        <div class="card"><h3>${icon('<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>')}The fiction contract</h3>
+          <p>Manikins can’t do everything a real patient can. Faculty make the scenario as real as possible and tell you its limits. You agree to treat the patient, family and team as real and to “pretend” as little as possible.</p></div>
+        <div class="card"><h3>${icon('<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.2 2.2 1.8 3.5 1.8s2.5-.6 3.5-1.8M9 10h.01M15 10h.01"/>')}A safe place to learn</h3>
+          <p>Everyone is assumed to be capable and to want to improve. If a scenario becomes distressing, tell a facilitator at any point. You may step out.</p></div>
+        <div class="card"><h3>${icon('<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>')}Confidentiality &amp; recording</h3>
+          <p>Keep the scenario and debriefing to yourself. Rooms have cameras and microphones; recordings are viewed only by DON faculty and CSLC staff and are kept about 14 days. Don’t take your own photos or video.</p></div>
+        <div class="card"><h3>${icon('<path d="M12 3v10M12 17v.01"/><path d="M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>')}Safety</h3><ul>
+          <li>Real emergency: say <strong>“This is not a simulation.”</strong></li>
+          <li>Real needles are used. Never recap; use the red sharps containers</li>
+          <li>Simulated medications are not for human use</li>
+          <li>Tell faculty about a latex allergy before sim</li></ul></div>
+      </div>
+      <h2 style="margin-top:28px">Quick check</h2>
+      <p>Answer all five correctly to finish this stop. You can change an answer as many times as you like.</p>
+      <div class="quiz" id="quiz"></div>`);
+    const quiz = body.getElementById('quiz');
+    const answers = {};
+    QUIZ.forEach((item, i) => {
+      const q = h(`<div class="q" id="q${i}"><p>${i + 1}. ${esc(item.q)}</p><div class="row" role="group" aria-label="Question ${i + 1}">
+        <button class="btn" type="button" data-v="true" aria-pressed="false">True</button>
+        <button class="btn" type="button" data-v="false" aria-pressed="false">False</button></div>
+        <p class="fb" aria-live="polite"></p></div>`).firstElementChild;
+      q.querySelectorAll('button').forEach((b) => b.onclick = () => {
+        const v = b.dataset.v === 'true', ok = v === item.a;
+        answers[i] = ok;
+        q.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        q.className = 'q ' + (ok ? 'right' : 'wrong');
+        q.querySelector('.fb').innerHTML = `<strong>${ok ? 'Correct.' : 'Not quite.'}</strong> ${esc(item.why)}`;
+        if (QUIZ.every((_, j) => answers[j])) showComplete('howsim');
+      });
+      quiz.append(q);
+    });
+    return body;
+  }
+
+  // ---- Stop 4: Supply carts (211-A game) ----
+  function renderCarts() {
+    const other = state.room && state.room !== '211a';
+    const body = h(`
+      ${other ? `<p class="callout">The carts for <strong>${esc(ROOMS[state.room])}</strong> are coming soon. Practice with the 211-A carts for now. Many supplies are stored the same way, but always check your own room during prebrief.</p>` : ''}
+      <p id="cart-count" aria-live="polite"></p>
+      <div class="game-host" id="game-host"><p style="padding:16px">Loading the supply carts…</p></div>`);
+    const host = body.getElementById('game-host');
+    const count = body.getElementById('cart-count');
+    const showCount = (el) => { el.textContent = `Scenarios completed: ${Math.min(state.carts.length, CARTS_NEEDED)} of ${CARTS_NEEDED}` + (state.carts.length > CARTS_NEEDED ? ` (${state.carts.length} total)` : ''); };
+    showCount(count);
+    fetch('../game/211a-supply-practice.html')
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then((html) => {
+        host.innerHTML = html;
+        // Scripts added with innerHTML do not run, so re-create them.
+        host.querySelectorAll('script').forEach((old) => { const s = document.createElement('script'); s.textContent = old.textContent; old.replaceWith(s); });
+        const fb = host.querySelector('#cart-feedback'), task = host.querySelector('#cart-task');
+        if (!fb || !task) return;
+        new MutationObserver(() => {
+          if (task.value !== 'restock' && /^Supply (retrieval|selection|collection) complete|^Supply checklist met/.test(fb.textContent) && !state.carts.includes(task.value)) {
+            state.carts.push(task.value); save(); showCount(document.getElementById('cart-count'));
+            if (state.carts.length >= CARTS_NEEDED) showComplete('carts');
+          }
+        }).observe(fb, { childList: true, characterData: true, subtree: true });
+      })
+      .catch(() => { host.innerHTML = '<p style="padding:16px">The supply carts could not be loaded. Please refresh the page.</p>'; });
+    return body;
+  }
+
+  // ---- Stop 6: Equipment practice ----
+  function renderPractice() {
+    const lvl = state.level === '' ? null : Number(state.level);
+    const pumpTip = lvl === null ? 'Choose your level on the home screen to see which pump activity fits you.'
+      : lvl <= 1 ? 'Level ' + lvl + ': practice a primary infusion with simple IV fluids.'
+      : lvl <= 3 ? 'Level ' + lvl + ': practice a primary infusion with a secondary infusion' + (lvl >= 2 ? ', and blood-infusion setup.' : '.')
+      : 'Level 4: practice primary and secondary infusions and blood-infusion setup.';
+    const TOOLS = [
+      { id: 'pump', name: 'IV infusion pump', url: 'https://laurajobe.github.io/IV-INFUSION-PUMPS/', note: pumpTip },
+      { id: 'chart', name: 'Meditech charting · ATU Simulation Hospital', url: 'https://laurajobe.github.io/ATU-Meditech-Simulation-Hospital/', note: 'Find your patient, review orders and document an assessment.' },
+      { id: 'med', name: 'Medication machine', url: 'https://laurajobe.github.io/Medication-Machine/', note: 'Practice signing in and retrieving a medication.' },
+    ];
+    const body = h(`<p>Each tool opens in a new tab. When you have practiced with it, tick the box.</p><div class="tool-list" id="tools"></div>`);
+    const list = body.getElementById('tools');
+    TOOLS.forEach((t) => {
+      const el = h(`<div class="panel tool"><div><h3>${esc(t.name)}</h3><p class="levels">${esc(t.note)}</p>
+        <label class="check"><input type="checkbox" ${state.tools[t.id] ? 'checked' : ''}> I practiced with this tool</label></div>
+        <a class="btn primary" href="${t.url}" target="_blank" rel="noopener">Open ${esc(t.name.split(' ·')[0])} ↗</a></div>`).firstElementChild;
+      el.querySelector('input').onchange = (e) => {
+        state.tools[t.id] = e.target.checked; save();
+        if (TOOLS.every((x) => state.tools[x.id])) showComplete('practice');
+      };
+      list.append(el);
+    });
+    return body;
+  }
+
+  // ---- Stops still being built ----
+  function renderSoon(stop) {
+    return h(`<div class="panel soon-art">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="var(--room)"/><path d="M38 78l16-30 10 18 8-12 12 24z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/><circle cx="80" cy="42" r="7" fill="var(--gold)"/></svg>
+      <h2>Coming soon</h2>
+      <p>This stop is being built. Continue with the other stops for now.</p>
+      <a class="btn primary" href="#/home">Back to your path</a></div>`);
+  }
+
+  // ---- Router ----
+  function route() {
+    const id = (location.hash.replace(/^#\/?/, '') || 'home').split('/')[0];
+    const stop = STOPS.find((s) => s.id === id);
+    view.replaceChildren(stop ? stopShell(stop, stop.render(stop)) : renderHome());
+    document.title = (stop ? stop.title + ' · ' : '') + 'SimReady · CSLC';
+    window.scrollTo(0, 0);
+    (view.querySelector('h1') || view).setAttribute('tabindex', '-1');
+    if (route.ran) (view.querySelector('h1') || view).focus();
+    route.ran = true;
+    updateProgress();
+  }
+  window.addEventListener('hashchange', route);
+  route();
+})();
