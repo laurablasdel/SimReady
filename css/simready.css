@@ -185,3 +185,6 @@ main{max-width:1040px;margin:0 auto;padding:24px 16px 40px}
 .hot .shape *{vector-effect:non-scaling-stroke}
 .roomplan .size-handle{fill:var(--gold);stroke:var(--ink);stroke-width:1.5;cursor:nwse-resize;touch-action:none}
 .roomplan.editing .hot.selected>.shape>*{stroke:var(--gold);stroke-width:3}
+.hot .cabinet{fill:#b8955f}.hot .phone{fill:#3b4a4d}.hot .ball{fill:#f2d94e;stroke:none}
+.hot .warmer{fill:#e9eef0}.hot .warmer-bed{fill:#fff}
+.roomplan .ext-window{fill:#bfe3f2;stroke:var(--ink);stroke-width:1.5}

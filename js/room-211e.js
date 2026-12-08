@@ -1,0 +1,86 @@
+/* Room 211-E (OB / Labor and delivery) walk-through data.
+   Top-down drawing, door at the top (hallway side), outside windows on the far wall.
+   First draft from the Simulation Technician's December 2026 suite walk-through video (about 1:48–2:57).
+   Use edit mode (index.html?edit=1#/room with 211-E picked on the home screen) to drag items into place. */
+window.SIMREADY_ROOMS = window.SIMREADY_ROOMS || {};
+window.SIMREADY_ROOMS['211e'] = {
+  name: '211-E · OB / Labor and delivery',
+  manikin: 'SimMom',
+  intro: 'You are standing in the doorway of 211-E, looking down at the room from above. The hallway is behind you, the labor bed is under the outside windows, and the control room window is on your left.',
+  viewBox: '0 0 600 400',
+  // Fixed room shell (walls, floor, door swing, outside windows)
+  shell: `
+    <rect class="floor" x="20" y="20" width="560" height="340" rx="4"/>
+    <path class="wall" d="M20 20H40M110 20H580V360H20V20"/>
+    <path class="door-swing" d="M110 20A70 70 0 0 1 40 90"/><path class="door-leaf" d="M40 20V90"/>
+    <text class="room-note" x="75" y="14" text-anchor="middle">Door to hallway</text>
+    <rect class="ext-window" x="150" y="354" width="190" height="8"/>
+    <text class="room-note" x="245" y="388" text-anchor="middle">Outside windows</text>`,
+  spots: [
+    { id: 'gloves', name: 'Glove dispenser', label: [96, 118],
+      info: 'Boxes of clean gloves on the wall above the supply cabinet, just inside the door.',
+      todo: 'Perform hand hygiene and put on gloves before you touch the patient or equipment.',
+      svg: `<rect class="wallbox" x="22" y="104" width="14" height="16"/><rect class="wallbox" x="22" y="122" width="14" height="16"/><rect class="wallbox" x="22" y="140" width="14" height="16"/>` },
+    { id: 'supply', name: 'Supply cabinet', label: [100, 198],
+      info: 'Wood cabinet with a counter top and the room phone. The shelves inside hold linens, gowns, underpads and other OB supplies.',
+      todo: 'Open the doors to find linens and bedside supplies.',
+      svg: `<rect class="cabinet" x="38" y="100" width="46" height="110" rx="3"/><path class="bins" d="M38 155h46"/><rect class="phone" x="58" y="112" width="14" height="10" rx="2"/>` },
+    { id: 'sharps', name: 'Sharps container', label: [94, 236],
+      info: 'Red sharps container beside the supply cabinet.',
+      todo: 'Real needles are used. Never recap: drop used sharps straight in here.',
+      svg: `<rect class="sharps" x="26" y="216" width="22" height="30" rx="3"/>` },
+    { id: 'ball', name: 'Peanut ball', label: [70, 300],
+      info: 'Yellow peanut-shaped birthing ball.',
+      todo: 'Use it to help your laboring patient change position.',
+      svg: `<circle class="ball" cx="56" cy="300" r="14"/><circle class="ball" cx="82" cy="300" r="14"/><rect class="ball" x="56" y="292" width="26" height="16"/>` },
+    { id: 'warmer', name: 'Infant warmer', label: [128, 260],
+      info: 'Radiant infant warmer in the corner by the windows, with the SimNewB newborn manikin.',
+      todo: 'Receive and warm the newborn here after delivery.',
+      svg: `<rect class="warmer" x="104" y="278" width="52" height="66" rx="6"/><rect class="warmer-bed" x="110" y="296" width="40" height="40" rx="4"/><circle class="head" cx="130" cy="306" r="7"/><ellipse class="body" cx="130" cy="322" rx="9" ry="11"/>` },
+    { id: 'computer', name: 'Chart computer', label: [171, 176],
+      info: 'Computer workstation on wheels near the head of the bed. This is where you chart in Meditech.',
+      todo: 'Document your assessments, medications and care here.',
+      svg: `<rect class="stand" x="150" y="184" width="42" height="28" rx="3"/><rect class="screen" x="155" y="186" width="32" height="8" rx="2"/>` },
+    { id: 'monitor', name: 'Patient monitor', label: [190, 290],
+      info: 'Monitor on a ceiling arm near the head of the bed.',
+      todo: 'Watch your patient’s vital signs here during the scenario.',
+      svg: `<rect class="screen" x="196" y="300" width="30" height="20" rx="2"/><path class="trace" d="M199 311h6l3-5 4 10 3-5h10"/>` },
+    { id: 'bed', name: 'Labor bed and SimMom', label: [262, 196],
+      info: 'Labor and delivery bed with the SimMom manikin, head toward the outside windows.',
+      todo: 'Assess and care for your laboring patient here.',
+      svg: `<rect class="bed" x="232" y="150" width="96" height="196" rx="12"/><rect class="blanket" x="238" y="158" width="84" height="110" rx="8"/><ellipse class="pillow" cx="280" cy="326" rx="32" ry="12"/><circle class="head" cx="280" cy="318" r="14"/><ellipse class="body" cx="280" cy="250" rx="26" ry="42"/>` },
+    { id: 'table', name: 'Patient tray table', label: [280, 112],
+      info: 'Rolling patient tray table at the foot of the bed.',
+      todo: 'Set up your supplies here at the bedside.',
+      svg: `<rect class="table" x="224" y="126" width="112" height="16" rx="4"/>` },
+    { id: 'nightstand', name: 'Nightstand and fetal monitor', label: [362, 284],
+      info: 'Nightstand beside the bed with a monitor on top.',
+      todo: 'Check the monitor on the nightstand during your assessment.',
+      svg: `<rect class="stand" x="340" y="290" width="44" height="44" rx="3"/><rect class="screen" x="346" y="296" width="32" height="18" rx="2"/>` },
+    { id: 'pump', name: 'IV pole and infusion pump', label: [412, 262],
+      info: 'IV pole with the infusion pump, beside the nightstand.',
+      todo: 'Hang fluids and program infusions here. Practice in the Equipment practice stop.',
+      svg: `<circle class="pole" cx="412" cy="310" r="15"/><rect class="pump" x="398" y="276" width="28" height="24" rx="4"/><circle class="pole-dot" cx="412" cy="310" r="4"/>` },
+    { id: 'whiteboard', name: 'Whiteboard', label: [476, 338],
+      info: 'Whiteboard on the far wall, with the clock above it.',
+      todo: 'Check it during prebrief for any information your facilitator has posted.',
+      svg: `<rect class="board" x="420" y="350" width="110" height="8"/>` },
+    { id: 'medcart', name: 'Medication cart', label: [536, 252],
+      info: 'Medication cart with labeled drawers and bins, in the corner under the control room window. Hand sanitizer sits on top.',
+      todo: 'Get syringes, needles, alcohol prep pads, flushes and IV start supplies here.',
+      svg: `<rect class="cart med" x="518" y="262" width="58" height="72" rx="4"/><path class="drawers" d="M518 280h58M518 296h58M518 314h58"/>` },
+    { id: 'window', name: 'Observation window', label: [516, 140],
+      info: 'One-way window into control room 211-F. Faculty watch and run the manikin from the other side. Cameras and microphones in the room record the scenario.',
+      todo: 'Act as you would in clinical. Faculty can see and hear you, even when you can’t see them.',
+      svg: `<rect class="window" x="572" y="60" width="10" height="190"/>` },
+  ],
+  tasks: [
+    { ask: 'Before you touch the patient, you need clean gloves. Where are they?', id: 'gloves' },
+    { ask: 'Your baby has just been born. Where do you take the newborn to keep them warm?', id: 'warmer' },
+    { ask: 'You need clean linens. Where do you look?', id: 'supply' },
+    { ask: 'You just gave a medication. Where do you document it?', id: 'computer' },
+    { ask: 'You have a used needle. Where does it go?', id: 'sharps' },
+    { ask: 'Your patient wants to change position during labor. What can help?', id: 'ball' },
+    { ask: 'Where are faculty watching the scenario from?', id: 'window' },
+  ],
+};
