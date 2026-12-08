@@ -24,7 +24,7 @@
   const STOPS = [
     { id: 'howsim', title: 'How simulation works', desc: 'Prebrief, scenario, debrief, and what is expected of you.', mins: 4, ready: true, render: renderHowSim },
     { id: 'map', title: 'Find your way: suite map', desc: 'Where each simulation room, control room and the medication machine are.', mins: 3, ready: true, render: renderMap },
-    { id: 'room', title: 'Room walk-through', desc: 'Explore your room: bed, monitor, pump, chart computer, suction, oxygen, sharps.', mins: 5, ready: false, render: renderSoon },
+    { id: 'room', title: 'Room walk-through', desc: 'Explore your room: bed, monitor, pump, chart computer, suction, oxygen, sharps.', mins: 5, ready: true, render: renderRoom },
     { id: 'carts', title: 'Supply carts', desc: `Gather supplies for real scenarios from the drawn carts. Complete ${CARTS_NEEDED} scenarios.`, mins: 8, ready: true, render: renderCarts },
     { id: 'manikin', title: 'Meet your manikin', desc: 'Where to check pulses, listen to lungs and assess eyes, and what the manikin cannot do.', mins: 5, ready: false, render: renderSoon },
     { id: 'practice', title: 'Equipment practice', desc: 'Infusion pump, Meditech charting and the medication machine.', mins: 10, ready: true, render: renderPractice },
@@ -249,6 +249,56 @@
       } else { fb.className = 'fb no'; fb.innerHTML = `<strong>Not that one.</strong> That’s ${esc(p.label)}. Try again.`; }
     };
     body.querySelectorAll('.place').forEach((g) => {
+      g.addEventListener('click', () => pick(g));
+      g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(g); } });
+    });
+    return body;
+  }
+
+  // ---- Stop 3: Room walk-through (room data lives in js/room-*.js) ----
+  function renderRoom() {
+    const rooms = window.SIMREADY_ROOMS || {};
+    const key = rooms[state.room] ? state.room : '211a';
+    const R = rooms[key];
+    const other = state.room && state.room !== key;
+    const seen = new Set();
+    let t = 0;
+    const spots = R.spots.map((s) => `<g class="hot" data-id="${s.id}" role="button" tabindex="0" aria-label="${esc(s.name)}">${s.svg}
+        <text class="hot-label" x="${s.label[0]}" y="${s.label[1]}" text-anchor="middle">${esc(s.name.split(':')[0].replace(' and chart computer', ''))}</text></g>`).join('');
+    const body = h(`
+      ${other ? `<p class="callout">The walk-through for <strong>${esc(ROOMS[state.room])}</strong> is coming soon. Explore 211-A for now. Every room has the same kinds of equipment, but always look around your own room during prebrief.</p>` : ''}
+      <div class="map-layout">
+        <div class="panel map-panel">
+          <div class="row room-bar"><strong>${esc(R.name)}</strong>
+            <label class="check"><input type="checkbox" id="show-labels"> Show all labels</label></div>
+          <svg class="roomplan" id="roomplan" viewBox="0 0 600 480" role="group" aria-label="Room ${esc(R.name)}, seen from above">${R.shell}${spots}</svg>
+          <p class="map-note">${esc(R.intro)}</p>
+        </div>
+        <div>
+          <div class="panel challenge" aria-live="polite">
+            <p class="eyebrow">Find it · <span id="r-num"></span></p>
+            <h2 id="r-ask"></h2>
+            <p id="r-fb" class="fb"></p>
+          </div>
+          <div class="panel" id="spot-info"><p class="eyebrow">Explore · <span id="r-seen">0</span> of ${R.spots.length} found</p><p>Select anything in the room to see what it is and what you’ll do with it.</p></div>
+        </div>
+      </div>`);
+    const plan = body.getElementById('roomplan'), ask = body.getElementById('r-ask'), num = body.getElementById('r-num'), fb = body.getElementById('r-fb'), info = body.getElementById('spot-info');
+    body.getElementById('show-labels').onchange = (e) => plan.classList.toggle('labels', e.target.checked);
+    const showTask = () => {
+      if (t >= R.tasks.length) { num.textContent = 'all found'; ask.textContent = 'You know your way around the room.'; showComplete('room'); return; }
+      num.textContent = `${t + 1} of ${R.tasks.length}`; ask.textContent = R.tasks[t].ask;
+    };
+    showTask();
+    const pick = (g) => {
+      const s = R.spots.find((x) => x.id === g.dataset.id);
+      g.classList.add('seen'); seen.add(s.id);
+      info.innerHTML = `<p class="eyebrow">Explore · ${seen.size} of ${R.spots.length} found</p><h3>${esc(s.name)}</h3><p>${esc(s.info)}</p><p><strong>In sim:</strong> ${esc(s.todo)}</p>`;
+      if (t >= R.tasks.length) return;
+      if (s.id === R.tasks[t].id) { fb.className = 'fb ok'; fb.innerHTML = `<strong>Yes!</strong> That’s the ${esc(s.name.charAt(0).toLowerCase() + s.name.slice(1))}.`; t++; showTask(); }
+      else { fb.className = 'fb no'; fb.innerHTML = `<strong>Not that one.</strong> That’s the ${esc(s.name.charAt(0).toLowerCase() + s.name.slice(1))}. Try again.`; }
+    };
+    body.querySelectorAll('.hot').forEach((g) => {
       g.addEventListener('click', () => pick(g));
       g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(g); } });
     });

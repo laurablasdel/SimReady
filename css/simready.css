@@ -150,3 +150,27 @@ main{max-width:1040px;margin:0 auto;padding:24px 16px 40px}
 
 .game-host{background:var(--paper);border:1px solid var(--edge);border-radius:var(--radius);padding:4px;box-shadow:var(--shadow)}
 @media (max-width:520px){.suite text{font-size:18px}.place.station text{font-size:15px}.suite .you{font-size:15px}}
+
+/* Room walk-through */
+.room-bar{justify-content:space-between;padding:0 4px 6px}
+.roomplan{width:100%;height:auto;display:block}
+.roomplan .floor{fill:var(--room)}
+.roomplan .wall{fill:none;stroke:var(--ink);stroke-width:6;stroke-linecap:square}
+.roomplan .door-swing{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4}
+.roomplan .door-leaf{stroke:var(--ink);stroke-width:4}
+.roomplan .room-note{font:600 11px system-ui,sans-serif;fill:var(--muted)}
+.hot{cursor:pointer;outline:none}
+.hot *{stroke:var(--ink);stroke-width:2}
+.hot .wallbox{fill:#9cc3e6}.hot .cart.white{fill:#fafafa}.hot .bins{fill:none;stroke-width:1.2}
+.hot .tub{fill:#e2a6ae}.hot .cart.med{fill:#e9e0bd}.hot .drawers{fill:none;stroke-width:1.2}
+.hot .screen{fill:#3b4a4d}.hot .trace{fill:none;stroke:#7fe0a4;stroke-width:1.5}
+.hot .board{fill:#fff}.hot .stand{fill:#b08a5a}.hot .bed{fill:#d9dee0}.hot .blanket{fill:#7a8fc7}
+.hot .pillow{fill:#fff}.hot .head{fill:#e8c9a8}.hot .body{fill:#c9d6ef}.hot .table{fill:#cdbf9e}
+.hot .headwall{fill:#cfd6d8}.hot .o2{fill:#4caf6a}.hot .suction{fill:#e6eef0}
+.hot .sharps{fill:#d64541}.hot .pole{fill:none;stroke-dasharray:3 3}.hot .pole-dot{fill:var(--ink)}
+.hot .pump{fill:#f4f4f4}.hot .window{fill:#bfe3f2}
+.hot:hover>*:not(text),.hot:focus-visible>*:not(text){stroke:var(--gold);stroke-width:4}
+.hot-label{font:700 12px system-ui,sans-serif;fill:var(--ink);stroke:var(--paper)!important;stroke-width:4px!important;paint-order:stroke;opacity:0;pointer-events:none;transition:opacity .2s}
+.hot.seen .hot-label,.roomplan.labels .hot-label,.hot:focus-visible .hot-label{opacity:1}
+@media (max-width:520px){.hot-label{font-size:17px}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hot *{stroke:#0f1a1c}}
