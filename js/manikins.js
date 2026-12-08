@@ -3,47 +3,66 @@
    DRAFT: what each manikin can do still needs the Simulation Technician's confirmation.
    Care rules come from the revised CSLC Policies and Procedures Manual, section 2.15. */
 window.SIMREADY_MANIKINS = (() => {
-  // Body shapes, by size. Coordinates are in a 300 x 480 box.
+  // Body shapes, drawn from a few measurements so adult, child and infant share one style.
+  // Coordinates are in a 300 x 480 box. Smooth outlines, molded face and a printed gown,
+  // in the plain skin tone of a high-fidelity manikin.
+  function body(p) {
+    const c = 150, { hy, rx, ry, sh, half, waist, hip, armEnd, legEnd, limb, neck, diaper } = p;
+    const R = (n) => Math.round(n * 10) / 10;
+    const mirror = (d) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${R(300 - x)} ${y}`);
+    // Torso (shoulders, waist, hips)
+    const torso = `M${c - half} ${sh} Q${c} ${sh - 14} ${c + half} ${sh} Q${c + half + 14} ${sh + 4} ${c + half + 12} ${sh + 30} L${c + half + 4} ${waist} Q${c + half} ${R((waist + hip) / 2)} ${c + half + 8} ${hip} Q${c} ${hip + 18} ${c - half - 8} ${hip} Q${c - half} ${R((waist + hip) / 2)} ${c - half - 4} ${waist} L${c - half - 12} ${sh + 30} Q${c - half - 14} ${sh + 4} ${c - half} ${sh}Z`;
+    // Patient's right arm (viewer's left), tapered from shoulder to wrist; mirrored for the left
+    const ax = c - half - 12;
+    const arm = `M${ax + 8} ${sh + 2} Q${ax - 12} ${sh + 4} ${ax - 14} ${sh + 30} L${ax - 18} ${armEnd} Q${ax - 18 + limb / 2} ${armEnd + 4} ${ax - 18 + limb} ${armEnd} L${ax + 8} ${sh + 46} Z`;
+    const handX = ax - 18 + limb / 2, handY = armEnd + 14;
+    // Patient's right leg; mirrored for the left
+    const leg = `M${c - half + 2} ${hip - 10} Q${c - half - 2} ${R((hip + legEnd) / 2)} ${c - half + 10} ${legEnd} L${c - 10} ${legEnd} Q${c - 6} ${R((hip + legEnd) / 2)} ${c - 2} ${hip + 6} Z`;
+    const footX = R((c - half + 10 + c - 10) / 2), footY = legEnd + 10;
+    const neckD = neck ? `M${c - neck} ${hy + ry - 6} L${c - neck} ${sh - 4} Q${c} ${sh + 2} ${c + neck} ${sh - 4} L${c + neck} ${hy + ry - 6} Z` : '';
+    const ey = hy - ry * 0.08, ex = rx * 0.38, er = rx * 0.13;
+    const figure = `
+      <defs><linearGradient id="mk-shade" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".10"/><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>
+        <pattern id="mk-print" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.6" fill="#7f95c4"/><circle cx="11" cy="11" r="1.6" fill="#7f95c4"/></pattern></defs>
+      <path class="skin" d="${leg}"/><path class="skin" d="${mirror(leg)}"/>
+      <ellipse class="skin" cx="${footX}" cy="${footY}" rx="${limb * 0.55}" ry="${limb * 0.42}"/><ellipse class="skin" cx="${300 - footX}" cy="${footY}" rx="${limb * 0.55}" ry="${limb * 0.42}"/>
+      <path class="skin" d="${arm}"/><path class="skin" d="${mirror(arm)}"/>
+      <ellipse class="skin" cx="${handX}" cy="${handY}" rx="${limb * 0.5}" ry="${limb * 0.75}"/><ellipse class="skin" cx="${300 - handX}" cy="${handY}" rx="${limb * 0.5}" ry="${limb * 0.75}"/>
+      <ellipse class="skin" cx="${R(handX + limb * 0.45)}" cy="${R(handY - limb * 0.25)}" rx="${R(limb * 0.16)}" ry="${R(limb * 0.32)}" transform="rotate(-25 ${R(handX + limb * 0.45)} ${R(handY - limb * 0.25)})"/>
+      <ellipse class="skin" cx="${R(300 - handX - limb * 0.45)}" cy="${R(handY - limb * 0.25)}" rx="${R(limb * 0.16)}" ry="${R(limb * 0.32)}" transform="rotate(25 ${R(300 - handX - limb * 0.45)} ${R(handY - limb * 0.25)})"/>
+      <path class="crease" d="M${R(footX - limb * 0.35)} ${R((hip + legEnd) / 2 + 12)} q${R(limb * 0.35)} 5 ${R(limb * 0.7)} 0M${R(300 - footX - limb * 0.35)} ${R((hip + legEnd) / 2 + 12)} q${R(limb * 0.35)} 5 ${R(limb * 0.7)} 0"/>
+      ${neckD ? `<path class="skin" d="${neckD}"/>` : ''}
+      ${diaper ? `<path class="skin" d="${torso}"/><path class="crease" d="M${c - half * 0.5} ${sh + 20} q${half * 0.25} 6 ${half * 0.45} 0M${c + half * 0.05} ${sh + 20} q${half * 0.25} 6 ${half * 0.45} 0"/><circle class="crease" cx="${c}" cy="${R(waist - 6)}" r="2.5"/>
+        <path class="diaper" d="M${c - half - 6} ${R(waist + 8)} Q${c} ${R(waist + 2)} ${c + half + 6} ${R(waist + 8)} L${c + half + 8} ${hip} Q${c} ${hip + 22} ${c - half - 8} ${hip} Z"/>`
+      : `<path class="gown" d="${torso}"/><path class="gown-print" d="${torso}"/>
+      <path class="gown-line" d="M${c - half * 0.45} ${sh - 6} Q${c} ${sh + 16} ${c + half * 0.45} ${sh - 6}"/>
+      <path class="gown-line" d="M${c - half - 12} ${sh + 30} Q${c - half + 2} ${sh + 26} ${c - half + 2} ${sh + 8}M${c + half + 12} ${sh + 30} Q${c + half - 2} ${sh + 26} ${c + half - 2} ${sh + 8}"/>`}
+      <ellipse class="skin" cx="${c - rx - 2}" cy="${hy}" rx="${rx * 0.16}" ry="${ry * 0.24}"/><ellipse class="skin" cx="${c + rx + 2}" cy="${hy}" rx="${rx * 0.16}" ry="${ry * 0.24}"/>
+      <ellipse class="skin" cx="${c}" cy="${hy}" rx="${rx}" ry="${ry}"/><ellipse class="shade" cx="${c}" cy="${hy}" rx="${rx}" ry="${ry}"/>
+      <path class="brow" d="M${c - ex - er * 1.6} ${R(ey - er * 2.4)} Q${c - ex} ${R(ey - er * 3.2)} ${c - ex + er * 1.6} ${R(ey - er * 2.4)}M${c + ex - er * 1.6} ${R(ey - er * 2.4)} Q${c + ex} ${R(ey - er * 3.2)} ${c + ex + er * 1.6} ${R(ey - er * 2.4)}"/>
+      <ellipse class="eye" cx="${c - ex}" cy="${R(ey)}" rx="${R(er * 1.5)}" ry="${R(er)}"/><ellipse class="eye" cx="${c + ex}" cy="${R(ey)}" rx="${R(er * 1.5)}" ry="${R(er)}"/>
+      <circle class="iris" cx="${c - ex}" cy="${R(ey)}" r="${R(er * 0.7)}"/><circle class="iris" cx="${c + ex}" cy="${R(ey)}" r="${R(er * 0.7)}"/>
+      <path class="nose" d="M${c} ${R(ey + er)} Q${c - er * 1.3} ${R(hy + ry * 0.28)} ${c} ${R(hy + ry * 0.3)}"/>
+      <path class="lips" d="M${R(c - rx * 0.28)} ${R(hy + ry * 0.5)} Q${c} ${R(hy + ry * 0.62)} ${R(c + rx * 0.28)} ${R(hy + ry * 0.5)}"/>
+      <path class="shade" d="${torso}"/>`;
+    const spots = {
+      head: [c, hy, Math.round(rx * 0.9)],
+      carotid: [c - (neck || 10) + 2, R(neck ? (hy + ry + sh) / 2 : sh - 6), 8],
+      lungs: [R(c - half * 0.48), sh + 36, Math.round(half * 0.34)],
+      heart: [R(c + half * 0.42), sh + 54, Math.round(half * 0.26)],
+      abdomen: [c, R((waist + hip) / 2 - 4), Math.round(half * 0.42)],
+      radial: [R(handX), armEnd - 6, 11],
+      ivarm: [R(300 - handX + 2), R((sh + armEnd) / 2 + 18), 13],
+      brachial: [R(ax - 6), sh + 40, 11],
+      femoral: [c - 20, hip + 4, 9],
+      pedal: [R(300 - footX), footY, 11],
+    };
+    return { figure, spots };
+  }
   const BODIES = {
-    adult: {
-      figure: `<circle class="skin" cx="150" cy="58" r="32"/><rect class="skin" x="138" y="86" width="24" height="22"/>
-        <rect class="gown" x="95" y="104" width="110" height="172" rx="30"/>
-        <rect class="skin" x="58" y="112" width="34" height="172" rx="16"/><rect class="skin" x="208" y="112" width="34" height="172" rx="16"/>
-        <circle class="skin" cx="75" cy="298" r="14"/><circle class="skin" cx="225" cy="298" r="14"/>
-        <rect class="skin" x="103" y="266" width="42" height="180" rx="18"/><rect class="skin" x="155" y="266" width="42" height="180" rx="18"/>
-        <ellipse class="skin" cx="124" cy="456" rx="20" ry="11"/><ellipse class="skin" cx="176" cy="456" rx="20" ry="11"/>
-        <circle class="feature" cx="139" cy="52" r="4"/><circle class="feature" cx="161" cy="52" r="4"/><path class="feature-line" d="M140 72q10 6 20 0"/>`,
-      spots: {
-        head: [150, 58, 30], carotid: [134, 98, 10], lungs: [122, 150, 20], heart: [172, 166, 16],
-        abdomen: [150, 232, 26], radial: [75, 284, 12], ivarm: [225, 222, 16], femoral: [126, 278, 10], pedal: [176, 452, 12],
-      },
-    },
-    child: {
-      figure: `<circle class="skin" cx="150" cy="66" r="40"/><rect class="skin" x="138" y="102" width="24" height="16"/>
-        <rect class="gown" x="100" y="114" width="100" height="150" rx="28"/>
-        <rect class="skin" x="66" y="122" width="30" height="148" rx="14"/><rect class="skin" x="204" y="122" width="30" height="148" rx="14"/>
-        <circle class="skin" cx="81" cy="282" r="13"/><circle class="skin" cx="219" cy="282" r="13"/>
-        <rect class="skin" x="106" y="256" width="40" height="160" rx="18"/><rect class="skin" x="154" y="256" width="40" height="160" rx="18"/>
-        <ellipse class="skin" cx="126" cy="426" rx="19" ry="10"/><ellipse class="skin" cx="174" cy="426" rx="19" ry="10"/>
-        <circle class="feature" cx="136" cy="60" r="5"/><circle class="feature" cx="164" cy="60" r="5"/><path class="feature-line" d="M138 84q12 7 24 0"/>`,
-      spots: {
-        head: [150, 66, 36], carotid: [135, 112, 10], lungs: [126, 156, 18], heart: [170, 170, 15],
-        abdomen: [150, 228, 24], radial: [81, 268, 12], ivarm: [219, 212, 15], femoral: [128, 266, 10], pedal: [174, 422, 12],
-      },
-    },
-    infant: {
-      figure: `<circle class="skin" cx="150" cy="84" r="50"/>
-        <rect class="gown" x="104" y="128" width="92" height="132" rx="30"/>
-        <rect class="skin" x="70" y="138" width="30" height="96" rx="14"/><rect class="skin" x="200" y="138" width="30" height="96" rx="14"/>
-        <circle class="skin" cx="85" cy="244" r="13"/><circle class="skin" cx="215" cy="244" r="13"/>
-        <rect class="skin" x="110" y="250" width="36" height="104" rx="16"/><rect class="skin" x="154" y="250" width="36" height="104" rx="16"/>
-        <ellipse class="skin" cx="128" cy="362" rx="17" ry="10"/><ellipse class="skin" cx="172" cy="362" rx="17" ry="10"/>
-        <circle class="feature" cx="134" cy="80" r="5"/><circle class="feature" cx="166" cy="80" r="5"/><path class="feature-line" d="M140 106q10 6 20 0"/>`,
-      spots: {
-        head: [150, 84, 44], brachial: [85, 170, 12], lungs: [128, 162, 17], heart: [168, 176, 14],
-        abdomen: [150, 222, 22], ivarm: [215, 200, 14], femoral: [130, 258, 10],
-      },
-    },
+    adult: body({ hy: 58, rx: 28, ry: 34, sh: 114, half: 54, waist: 212, hip: 278, armEnd: 286, legEnd: 440, limb: 22, neck: 12 }),
+    child: body({ hy: 66, rx: 34, ry: 40, sh: 126, half: 48, waist: 210, hip: 264, armEnd: 270, legEnd: 414, limb: 20, neck: 10 }),
+    infant: body({ hy: 86, rx: 46, ry: 50, sh: 146, half: 46, waist: 214, hip: 256, armEnd: 238, legEnd: 350, limb: 26, neck: 0, diaper: true }),
   };
 
   // What students do at each spot. Text is shared; each manikin lists which spots it has.
