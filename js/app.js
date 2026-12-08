@@ -26,7 +26,7 @@
     { id: 'map', title: 'Find your way: suite map', desc: 'Where each simulation room, control room and the medication machine are.', mins: 3, ready: true, render: renderMap },
     { id: 'room', title: 'Room walk-through', desc: 'Explore your room: bed, monitor, pump, chart computer, suction, oxygen, sharps.', mins: 5, ready: true, render: renderRoom },
     { id: 'carts', title: 'Supply carts', desc: `Gather supplies for real scenarios from the drawn carts. Complete ${CARTS_NEEDED} scenarios.`, mins: 8, ready: true, render: renderCarts },
-    { id: 'manikin', title: 'Meet your manikin', desc: 'Where to check pulses, listen to lungs and assess eyes, and what the manikin cannot do.', mins: 5, ready: false, render: renderSoon },
+    { id: 'manikin', title: 'Meet your manikin', desc: 'Where to check pulses, listen to lungs and assess eyes, and what the manikin cannot do.', mins: 6, ready: true, render: renderManikin },
     { id: 'practice', title: 'Equipment practice', desc: 'Infusion pump, Meditech charting and the medication machine.', mins: 10, ready: true, render: renderPractice },
     { id: 'ready', title: 'Ready check', desc: 'A short challenge from every stop. Pass it to get your completion code.', mins: 5, ready: false, render: renderSoon },
   ];
@@ -453,6 +453,96 @@
   }
 
   // ---- Stop 6: Equipment practice ----
+  // ---- Stop 5: Meet your manikin (data in js/manikins.js) ----
+  function renderManikin() {
+    const M = window.SIMREADY_MANIKINS;
+    const ids = M.BY_ROOM[state.room] || ['simman'];
+    let found = {}, ruleOk = {}, tasksDone = false;
+    const body = h(`
+      <p class="callout">${state.room ? `In <strong>${esc(ROOMS[state.room])}</strong> you’ll care for ` : 'Your manikin depends on your room. Here is '}${ids.map((k) => `<strong>${esc(M.MANIKINS[k].name)}</strong>`).join(' and ')}.
+        ${state.room ? '' : 'Pick your room on the home screen to meet yours.'}</p>
+      ${ids.length > 1 ? `<div class="row tabs" role="group" aria-label="Choose a manikin">${ids.map((k, i) => `<button class="btn" type="button" data-m="${k}" aria-pressed="${i === 0}">${esc(M.MANIKINS[k].name)}</button>`).join('')}</div>` : ''}
+      <div class="map-layout">
+        <div class="panel map-panel">
+          <div class="row room-bar"><strong id="mk-name"></strong><label class="check"><input type="checkbox" id="mk-labels"> Show all labels</label></div>
+          <svg class="manikin" id="mk-svg" viewBox="-90 0 480 480" role="group"></svg>
+          <p class="map-note">Front view. Your patient’s right side is on your left.</p>
+        </div>
+        <div>
+          <div class="panel challenge" aria-live="polite"><p class="eyebrow">Find it · <span id="mk-num"></span></p><h2 id="mk-ask"></h2><p id="mk-fb" class="fb"></p></div>
+          <div class="panel" id="mk-info"><p>Select any part of the manikin to see what you can assess there.</p></div>
+        </div>
+      </div>
+      <h2 style="margin-top:28px">Caring for the manikin: okay or not okay?</h2>
+      <p>Answer all ${M.RULES.length} correctly to finish this stop, along with the find-it challenges.</p>
+      <div class="quiz" id="mk-rules"></div>`);
+    const nameEl = body.getElementById('mk-name'), svg = body.getElementById('mk-svg'), ask = body.getElementById('mk-ask'), num = body.getElementById('mk-num'), fb = body.getElementById('mk-fb'), info = body.getElementById('mk-info');
+    body.getElementById('mk-labels').onchange = (e) => svg.classList.toggle('labels', e.target.checked);
+    const check = () => { if (tasksDone && M.RULES.every((_, j) => ruleOk[j])) showComplete('manikin'); };
+    let tasks = [], t = 0, cur;
+    function show(key) {
+      cur = M.MANIKINS[key]; const B = M.BODIES[cur.body];
+      nameEl.textContent = cur.name + ' · ' + cur.who;
+      svg.setAttribute('aria-label', cur.name + ', front view');
+      // Labels sit outside the body (left or right), spread so they never overlap, with a pointer line.
+      const place = {};
+      ['L', 'R'].forEach((side) => {
+        const list = cur.spots.filter((id) => (B.spots[id][0] < 150) === (side === 'L')).sort((a, b) => B.spots[a][1] - B.spots[b][1]);
+        let last = -99;
+        list.forEach((id) => { const y = Math.max(B.spots[id][1], last + 24); place[id] = [side, y]; last = y; });
+      });
+      svg.innerHTML = `<g class="figure">${B.figure}</g>` + cur.spots.map((id) => {
+        const [x, y, r] = B.spots[id];
+        return `<g class="mk-spot" data-id="${id}" role="button" tabindex="0" aria-label="${esc(M.SPOTS[id].name)}"><circle cx="${x}" cy="${y}" r="${r}"/></g>`;
+      }).join('') + `<g class="mk-labels" aria-hidden="true">${cur.spots.map((id) => {
+        const [x, y, r] = B.spots[id], [side, ly] = place[id], L = side === 'L';
+        const lx = L ? 44 : 256, ex = L ? 48 : 252;
+        return `<g class="mk-label" data-for="${id}"><path d="M${ex} ${ly - 5}L${L ? x - r : x + r} ${y}"/><text x="${lx}" y="${ly}" text-anchor="${L ? 'end' : 'start'}">${esc(M.SPOTS[id].name)}</text></g>`;
+      }).join('')}</g>`;
+      tasks = M.TASKS.filter((k) => cur.spots.includes(k.id)).slice(0, 5); t = 0; fb.textContent = '';
+      next();
+      svg.querySelectorAll('.mk-spot').forEach((g) => {
+        g.addEventListener('click', () => pick(g));
+        g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(g); } });
+      });
+    }
+    function next() {
+      if (t >= tasks.length) { num.textContent = 'all found'; ask.textContent = 'You know your way around ' + cur.name + '.'; tasksDone = true; check(); return; }
+      num.textContent = (t + 1) + ' of ' + tasks.length; ask.textContent = tasks[t].ask;
+    }
+    function pick(g) {
+      const id = g.dataset.id, S = M.SPOTS[id], text = (cur.notes && cur.notes[id]) || S.info;
+      g.classList.add('seen'); svg.querySelector(`.mk-label[data-for="${id}"]`).classList.add('seen');
+      info.innerHTML = `<p class="eyebrow">${esc(cur.name)}</p><h3>${esc(S.name)}</h3><p>${esc(text)}</p>`;
+      if (t >= tasks.length) return;
+      const nm = S.name.charAt(0).toLowerCase() + S.name.slice(1);
+      if (id === tasks[t].id) { fb.className = 'fb ok'; fb.innerHTML = `<strong>Yes!</strong> That spot is for ${esc(nm)}.`; t++; next(); }
+      else { fb.className = 'fb no'; fb.innerHTML = `<strong>Not that one.</strong> That spot is for ${esc(nm)}. Try again.`; }
+    }
+    body.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => {
+      document.querySelectorAll('[data-m]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      show(b.dataset.m);
+    });
+    const rules = body.getElementById('mk-rules');
+    M.RULES.forEach((item, i) => {
+      const q = h(`<div class="q"><p>${i + 1}. ${esc(item.q)}</p><div class="row" role="group" aria-label="Question ${i + 1}">
+        <button class="btn" type="button" data-v="true" aria-pressed="false">Okay</button>
+        <button class="btn" type="button" data-v="false" aria-pressed="false">Not okay</button></div>
+        <p class="fb" aria-live="polite"></p></div>`).firstElementChild;
+      q.querySelectorAll('button').forEach((b) => b.onclick = () => {
+        const good = (b.dataset.v === 'true') === item.ok;
+        ruleOk[i] = good;
+        q.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        q.className = 'q ' + (good ? 'right' : 'wrong');
+        q.querySelector('.fb').innerHTML = `<strong>${good ? 'Correct.' : 'Not quite.'}</strong> ${esc(item.why)}`;
+        check();
+      });
+      rules.append(q);
+    });
+    show(ids[0]);
+    return body;
+  }
+
   function renderPractice() {
     const lvl = state.level === '' ? null : Number(state.level);
     const pumpTip = lvl === null ? 'Choose your level on the home screen to see which pump activity fits you.'
