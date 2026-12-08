@@ -246,3 +246,8 @@ label.grow input{font:inherit;padding:10px 12px;border:1px solid var(--edge);bor
 .cert-note{color:var(--muted);font-size:.9rem}
 .cert .row{justify-content:center}
 @media print{header,nav.crumbs,.stop-head,.complete,.no-print,footer{display:none!important}.cert{box-shadow:none;border:2px solid #000}}
+/* Staff code checker */
+.checker{display:grid;gap:12px;max-width:520px}
+.checker label{display:grid;gap:4px;font-weight:600}
+.checker input,.checker select{font:inherit;font-weight:400;padding:10px 12px;border:1px solid var(--edge);border-radius:8px}
+#ck-code{font-family:ui-monospace,Consolas,monospace;text-transform:uppercase}

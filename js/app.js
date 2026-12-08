@@ -713,6 +713,37 @@
     return body;
   }
 
+  // ---- Staff code checker: open index.html?check=1 (not linked for students; nothing is saved or sent) ----
+  function renderChecker() {
+    const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const roomOpts = Object.entries(ROOMS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+    const frag = h(`
+      <div class="stop-head"><div><h1>Check a completion code</h1>
+        <p>Staff only. Enter what is on the student’s completion page. Nothing here is saved or sent.</p></div></div>
+      <form class="panel checker" id="checker" autocomplete="off">
+        <label>Student name<input id="ck-name" type="text" required maxlength="60"></label>
+        <label>Date on the page<input id="ck-date" type="date" value="${today}" required></label>
+        <label>Room<select id="ck-room">${roomOpts}<option value="">Not chosen</option></select></label>
+        <label>Completion code<input id="ck-code" type="text" required maxlength="12" placeholder="SR-XXX-XXX"></label>
+        <div class="row"><button class="btn primary" type="submit">Check code</button><button class="btn" type="reset">Clear</button></div>
+        <p id="ck-result" class="fb" aria-live="polite"></p>
+      </form>
+      <p class="map-note">This catches made-up or copied codes. It cannot stop someone who works out the code formula from the SimReady files.</p>`);
+    const f = frag.getElementById('checker'), out = frag.getElementById('ck-result');
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      const name = f.querySelector('#ck-name').value.trim().replace(/\s+/g, ' ');
+      const code = f.querySelector('#ck-code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const want = readyCode(name, f.querySelector('#ck-date').value, f.querySelector('#ck-room').value).replace(/-/g, '');
+      const ok = code === want;
+      out.className = 'fb ' + (ok ? 'ok' : 'no');
+      out.innerHTML = ok ? '<strong>✓ Code matches.</strong> This code fits that name, date and room.'
+        : '<strong>✗ Code does not match.</strong> Check the spelling of the name, the date and the room. If they are right, the code was not made for this student.';
+    };
+    f.onreset = () => { out.textContent = ''; out.className = 'fb'; };
+    return frag;
+  }
+
   // ---- Stops still being built ----
   function renderSoon(stop) {
     return h(`<div class="panel soon-art">
@@ -726,6 +757,7 @@
   function route() {
     const id = (location.hash.replace(/^#\/?/, '') || 'home').split('/')[0];
     const stop = STOPS.find((s) => s.id === id);
+    if (new URLSearchParams(location.search).has('check')) { view.replaceChildren(renderChecker()); document.title = 'Check a completion code · SimReady'; return; }
     view.replaceChildren(stop ? stopShell(stop, stop.render(stop)) : renderHome());
     document.title = (stop ? stop.title + ' · ' : '') + 'SimReady · CSLC';
     window.scrollTo(0, 0);
