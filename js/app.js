@@ -532,9 +532,12 @@
       ${ids.length > 1 ? `<div class="row tabs" role="group" aria-label="Choose a manikin">${ids.map((k, i) => `<button class="btn" type="button" data-m="${k}" aria-pressed="${i === 0}">${esc(M.MANIKINS[k].name)}</button>`).join('')}</div>` : ''}
       <div class="map-layout">
         <div class="panel map-panel">
+          <div class="view-tabs tabs" id="mk-view" role="group" aria-label="Manikin view" hidden><button class="btn" type="button" data-v="photo" aria-pressed="true">Photo</button><button class="btn" type="button" data-v="drawing" aria-pressed="false">Drawing</button></div>
           <div class="row room-bar"><strong id="mk-name"></strong><label class="check"><input type="checkbox" id="mk-labels"> Show all labels</label></div>
+          <div class="mk-photo" id="mk-photo" role="group" hidden><img id="mk-img" alt=""></div>
           <svg class="manikin" id="mk-svg" viewBox="-90 0 480 480" role="group"></svg>
-          <p class="map-note">Front view. Your patient’s right side is on your left.</p>
+          <p class="map-note" id="mk-photo-note" hidden>Photo from above, head on the left. Your patient’s right side is toward the bottom.</p>
+          <p class="map-note" id="mk-draw-note">Front view. Your patient’s right side is on your left.</p>
         </div>
         <div>
           <div class="panel challenge" aria-live="polite"><p class="eyebrow">Find it · <span id="mk-num"></span></p><h2 id="mk-ask"></h2><p id="mk-fb" class="fb"></p></div>
@@ -545,11 +548,21 @@
       <p>Answer all ${M.RULES.length} correctly to finish this stop, along with the find-it challenges.</p>
       <div class="quiz" id="mk-rules"></div>`);
     const nameEl = body.getElementById('mk-name'), svg = body.getElementById('mk-svg'), ask = body.getElementById('mk-ask'), num = body.getElementById('mk-num'), fb = body.getElementById('mk-fb'), info = body.getElementById('mk-info');
-    body.getElementById('mk-labels').onchange = (e) => svg.classList.toggle('labels', e.target.checked);
+    const photoBox = body.getElementById('mk-photo'), photoImg = body.getElementById('mk-img'), viewTabs = body.getElementById('mk-view');
+    const photoNote = body.getElementById('mk-photo-note'), drawNote = body.getElementById('mk-draw-note');
+    let mkView = 'photo';
+    body.getElementById('mk-labels').onchange = (e) => { svg.classList.toggle('labels', e.target.checked); photoBox.classList.toggle('labels', e.target.checked); };
+    const setMkView = (v) => {
+      mkView = v;
+      const usePhoto = v === 'photo' && !!M.PHOTOS[cur.key];
+      viewTabs.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === (usePhoto ? 'photo' : 'drawing'))));
+      photoBox.hidden = photoNote.hidden = !usePhoto; drawNote.hidden = usePhoto; svg.toggleAttribute('hidden', usePhoto);
+    };
+    viewTabs.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => setMkView(b.dataset.v); });
     const check = () => { if (tasksDone && M.RULES.every((_, j) => ruleOk[j])) showComplete('manikin'); };
     let tasks = [], t = 0, cur, waiting = null;
     function show(key) {
-      cur = M.MANIKINS[key];
+      cur = Object.assign({ key }, M.MANIKINS[key]);
       const base = M.BODIES[cur.body], flip = cur.flip || [];
       const B = { figure: base.figure, spots: Object.fromEntries(Object.entries(base.spots).map(([k, v]) => [k, flip.includes(k) ? [300 - v[0], v[1], v[2]] : v])) };
       nameEl.textContent = cur.name + ' · ' + cur.who;
@@ -581,6 +594,24 @@
         g.addEventListener('click', () => pick(g));
         g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(g); } });
       });
+      // Photo view: the same spots as buttons placed on the photo.
+      const ph = M.PHOTOS[key];
+      viewTabs.hidden = !ph;
+      photoBox.querySelectorAll('.mk-pin').forEach((n) => n.remove());
+      if (ph) {
+        photoImg.src = ph.src; photoImg.alt = cur.name + ', photographed from above';
+        photoBox.setAttribute('aria-label', cur.name + ', photo from above');
+        cur.spots.filter((id) => ph.spots[id]).forEach((id) => {
+          const [x, y, lab] = ph.spots[id];
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'mk-pin' + (lab ? ' lab-' + lab : ''); b.dataset.id = id; b.style.left = x + '%'; b.style.top = y + '%';
+          b.setAttribute('aria-label', M.SPOTS[id].name);
+          b.innerHTML = `<span class="pano-label">${esc(M.SPOTS[id].name)}</span>`;
+          b.onclick = () => pick(svg.querySelector(`.mk-spot[data-id="${id}"]`));
+          photoBox.appendChild(b);
+        });
+      }
+      setMkView(mkView);
     }
     function next() {
       if (t >= tasks.length) { num.textContent = 'all found'; ask.textContent = 'You know your way around ' + cur.name + '.'; tasksDone = true; check(); return; }
@@ -590,6 +621,7 @@
       if (waiting) return;
       const id = g.dataset.id, S = M.SPOTS[id], text = (cur.notes && cur.notes[id]) || S.info;
       g.classList.add('seen'); svg.querySelector(`.mk-label[data-for="${id}"]`).classList.add('seen');
+      photoBox.querySelectorAll(`.mk-pin[data-id="${id}"]`).forEach((n) => n.classList.add('seen'));
       info.innerHTML = `<p class="eyebrow">${esc(cur.name)}</p><h3>${esc(S.name)}</h3><p>${esc(text)}</p>`;
       if (t >= tasks.length) return;
       const nm = lowerFirst(S.name);
