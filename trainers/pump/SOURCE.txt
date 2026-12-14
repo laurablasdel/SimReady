@@ -1,0 +1,6 @@
+IV Pump Practice Lab, copied into SimReady from github.com/LauraJobe/IV-INFUSION-PUMPS at commit f2f9da5 (2026-10-14).
+Only index.html, css/, js/ and icons/ are copied. The install (web app manifest) lines were removed from index.html;
+sw.js is not copied, so the pump does not install a separate offline cache inside SimReady.
+To update: copy those folders again from the trainer's repository.
+SimReady locks the trainer to the modular two-channel pump (window.IVP_CONFIG = { device: "mod" } in index.html), the pump the CSLC uses.
+SimReady change in js/app.js (newPracticeOrder): when IVP_CONFIG.practiceBank is "level1", practice orders come from LEVEL1_BANK (used for SimReady Levels 0 and 1).

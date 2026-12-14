@@ -795,15 +795,47 @@
       : lvl <= 3 ? 'Level ' + lvl + ': practice a primary infusion with a secondary infusion' + (lvl >= 2 ? ', and blood-infusion setup.' : '.')
       : 'Level 4: practice primary and secondary infusions and blood-infusion setup.';
     const TOOLS = [
-      { id: 'pump', name: 'IV infusion pump', url: 'https://laurajobe.github.io/IV-INFUSION-PUMPS/', note: pumpTip },
       { id: 'chart', name: 'Meditech charting · ATU Simulation Hospital', url: 'https://laurajobe.github.io/ATU-Meditech-Simulation-Hospital/', note: 'Find your patient, review orders and document an assessment.' },
       { id: 'med', name: 'Medication machine', url: 'https://laurajobe.github.io/Medication-Machine/', note: 'Practice signing in and retrieving a medication.' },
     ];
     // Room 217 students practice the SimCab Rx inside SimReady (rebuilt from the ATU SimCab Rx orientation video).
     const needsSimcab = myRooms().includes('217');
-    const allDone = () => TOOLS.every((x) => state.tools[x.id]) && (!needsSimcab || state.tools.simcab);
-    const body = h(`<div id="simcab-slot"></div><p>Each tool below opens in a new tab. When you have practiced with it, tick the box.</p><div class="tool-list" id="tools"></div>`);
+    const allDone = () => TOOLS.every((x) => state.tools[x.id]) && state.tools.pump && (!needsSimcab || state.tools.simcab);
+    const body = h(`<div id="pump-slot"></div><div id="simcab-slot"></div><p>Each tool below opens in a new tab. When you have practiced with it, tick the box.</p><div class="tool-list" id="tools"></div>`);
     const list = body.getElementById('tools');
+    // IV pump: the IV Pump Practice Lab runs inside SimReady (copied to trainers/pump). It reports each graded
+    // practice order with an "ivp-result" event; the first correctly programmed order checks the pump off.
+    {
+      const pumpPanel = h(`<section class="panel pump-panel" aria-labelledby="pump-h">
+          <div class="row"><div style="flex:1;min-width:220px"><h3 id="pump-h">IV infusion pump</h3>
+          <p class="levels">${esc(pumpTip)}</p>
+          <p class="levels">This is the two-channel modular pump used in the Simulation &amp; Learning Center: Channel A on the left, Channel B on the right. Program a practice order; one order programmed correctly checks this off.</p>
+          <p class="levels" id="pump-status" aria-live="polite">${state.tools.pump ? '✓ Pump practice complete.' : 'Not done yet.'}</p></div>
+          <div class="row"><button class="btn primary" id="pump-start">${state.tools.pump ? 'Practice again' : 'Open the pump'}</button>
+          <button class="btn" id="pump-full" hidden>Full screen</button></div></div>
+          <div id="pump-mount"></div></section>`).firstElementChild;
+      const mountPump = () => {
+        const fr = document.createElement('iframe');
+        fr.src = 'trainers/pump/index.html?level=' + encodeURIComponent(state.level) + '#practice'; fr.title = 'IV pump practice'; fr.className = 'pump-frame'; fr.allow = 'autoplay; fullscreen';
+        fr.addEventListener('load', () => {
+          try {
+            fr.contentWindow.addEventListener('ivp-result', (ev) => {
+              const d = ev.detail || {};
+              pumpPanel.querySelector('#pump-status').textContent = `${d.correct} of ${d.total} orders programmed correctly${d.ok ? '.' : '. Check the feedback in the pump and try the next order.'}`;
+              if (d.ok && !state.tools.pump) {
+                state.tools.pump = true; save();
+                pumpPanel.querySelector('#pump-status').textContent = '✓ Pump practice complete. You can keep practicing.';
+                if (allDone()) showComplete('practice');
+              }
+            });
+          } catch (e) { /* only works when served from the same site */ }
+        });
+        pumpPanel.querySelector('#pump-mount').replaceChildren(fr);
+        const full = pumpPanel.querySelector('#pump-full'); full.hidden = !fr.requestFullscreen; full.onclick = () => fr.requestFullscreen();
+      };
+      pumpPanel.querySelector('#pump-start').onclick = (e) => { e.target.hidden = true; mountPump(); };
+      body.getElementById('pump-slot').append(pumpPanel);
+    }
     if (needsSimcab) {
       const slot = body.getElementById('simcab-slot');
       const panel = h(`<section class="panel simcab-panel" aria-labelledby="scx-h"><div class="row">
