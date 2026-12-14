@@ -45,6 +45,28 @@
   }
   // Find-it challenges: after a right answer, keep the question and "Yes!" up briefly, then show the next question with a clear feedback line.
   const FOUND_PAUSE = 1500;
+  // 360° photo view (Pannellum). Items are clickable spots placed by [yaw, pitch].
+  let openPanos = [];
+  function makePano(el, P, names, onPick) {
+    if (!window.pannellum) { el.innerHTML = '<p class="pano-fail">The 360° photo could not load. Use the Map view.</p>'; return null; }
+    const v = window.pannellum.viewer(el, {
+      type: 'equirectangular', panorama: P.src, autoLoad: true, compass: false, showFullscreenCtrl: true,
+      yaw: P.yaw || 0, pitch: -8, hfov: 100, minHfov: 50, maxHfov: 110,
+      minPitch: P.minPitch ?? -55, maxPitch: 60, mouseZoom: false,
+      hotSpots: Object.entries(P.spots).map(([id, [yaw, pitch, lab]]) => ({
+        yaw, pitch, cssClass: 'pano-hot' + (lab ? ' lab-' + lab : ''),
+        createTooltipFunc: (div) => {
+          div.dataset.id = id; div.setAttribute('role', 'button'); div.tabIndex = 0; div.setAttribute('aria-label', names[id]);
+          const label = document.createElement('span'); label.className = 'pano-label'; label.textContent = names[id]; div.appendChild(label);
+          div.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onPick(id); } });
+        },
+        clickHandlerFunc: () => onPick(id),
+      })),
+    });
+    openPanos.push(v);
+    return v;
+  }
+
   function nextAfterPause(fb, go) {
     const timer = setTimeout(() => { fb.textContent = ''; fb.className = 'fb'; go(); }, FOUND_PAUSE);
     return timer;
@@ -190,7 +212,7 @@
     { id: '211e', label: 'OB 211-E', x: 190, y: 140, w: 370, h: 140, kind: 'sim', info: 'OB simulation room 211-E. Manikins: SimMom and SimNewB.' },
     { id: 'hall', label: 'Hallway', x: 40, y: 280, w: 430, h: 64, kind: 'hall', info: 'The main hallway. Enter from the left end. It connects every simulation room and control room, and ends at supply room 211-D.' },
     { id: 'simserve', label: 'SimServe', x: 250, y: 284, w: 92, h: 22, kind: 'station', info: 'SimServe, the newest medication machine, in the hallway. Simulated medications are retrieved here.' },
-    { id: 'fluids', label: 'IV fluids', x: 350, y: 284, w: 84, h: 22, kind: 'station', info: 'IV fluids tower, in the hallway next to SimServe: the old Pyxis tower with shelves. It holds D5 ½ NS, 0.9% normal saline and lactated Ringer’s.' },
+    { id: 'fluids', label: 'IV fluids', x: 350, y: 284, w: 84, h: 22, kind: 'station', photo: 'img/rooms/fluids-cabinet.jpg', photoCaption: 'Medication and fluids cabinet (hallway)', info: 'IV fluids tower, in the hallway next to SimServe: the old Pyxis tower with shelves. It holds D5 ½ NS, 0.9% normal saline and lactated Ringer’s.' },
     { id: 'nutrition', label: 'Nutrition', x: 236, y: 318, w: 84, h: 22, kind: 'station', info: 'Nutrition station, in the hallway outside control room 211-B. Simulated food is kept here: if your patient asks for something to eat or drink, get it here.' },
     { id: '211d', label: 'Supply 211-D', x: 470, y: 280, w: 90, h: 64, kind: 'supply', info: 'Supply room 211-D, at the end of the hallway. Storage areas are open only to faculty, staff and course instructors unless you are given permission.' },
     { id: '211a', label: 'Med-Surg / ICU 211-A', x: 40, y: 344, w: 190, h: 136, kind: 'sim', info: 'Medical-surgical and ICU simulation room 211-A. Manikin: SimMan 3G.' },
@@ -229,6 +251,8 @@
             <g class="entry" aria-hidden="true"><path d="M8 312h26M26 304l8 8-8 8"/><text x="4" y="300">In</text></g>
           </svg>
           <p class="map-note">Room 217 (ICU / Surgery) is outside this suite: go down the hallway and to the left. It’s a good walk, so allow extra time.</p>
+          <button class="btn" type="button" id="hall-btn" aria-expanded="false" aria-controls="hall-pano">Look around the hallway (360° photo)</button>
+          <div class="pano pano-hall" id="hall-pano" hidden></div>
         </div>
         <div>
           <div class="panel challenge" aria-live="polite">
@@ -249,12 +273,20 @@
     const pick = (g) => {
       if (waiting) return;
       const p = PLACES.find((x) => x.id === g.dataset.id);
-      info.innerHTML = `<p class="eyebrow">Explore</p><h3>${esc(p.label)}</h3><p>${esc(p.info)}</p>`;
+      info.innerHTML = `<p class="eyebrow">Explore</p><h3>${esc(p.label)}</h3><p>${esc(p.info)}</p>${p.photo ? `<figure class="place-photo"><img src="${p.photo}" alt="${esc(p.photoCaption)}: tall cabinet with labeled bins of IV fluids"><figcaption>${esc(p.photoCaption)}</figcaption></figure>` : ''}`;
       if (t >= TASKS.length) return;
       if (p.id === TASKS[t].id) {
         g.classList.add('found'); fb.className = 'fb ok'; fb.innerHTML = `<strong>✓ Yes!</strong> That’s ${esc(p.label)}.`;
         waiting = nextAfterPause(fb, () => { waiting = null; t++; showTask(); });
       } else { fb.className = 'fb no'; fb.innerHTML = `<strong>Not that one.</strong> That’s ${esc(p.label)}. Try again.`; }
+    };
+    const suite = body.querySelector('svg.suite'), hallBtn = body.getElementById('hall-btn'), hallPano = body.getElementById('hall-pano');
+    let hallView = null;
+    hallBtn.onclick = () => {
+      const open = hallPano.hidden; hallPano.hidden = !open; hallBtn.setAttribute('aria-expanded', open);
+      hallBtn.textContent = open ? 'Hide the hallway photo' : 'Look around the hallway (360° photo)';
+      if (open && !hallView) hallView = makePano(hallPano, { src: 'img/rooms/hallway.jpg', yaw: 0, minPitch: -50, spots: { '211f': [-92.3, -15.8], '211a': [90, -15.8], nutrition: [27, -32.6] } },
+        Object.fromEntries(PLACES.map((p) => [p.id, p.label])), (id) => pick(suite.querySelector(`.place[data-id="${id}"]`)));
     };
     body.querySelectorAll('.place').forEach((g) => {
       g.addEventListener('click', () => pick(g));
@@ -273,6 +305,8 @@
     let t = 0;
     // Layout edit mode (for staff): open index.html?edit=1#/room
     const editing = new URLSearchParams(location.search).has('edit');
+    const usePhoto = !!R.photo && !editing;
+    let viewMode = usePhoto ? 'photo' : 'map';
     const LKEY = 'simready.layout.' + key;
     let saved = {};
     if (editing) { try { saved = JSON.parse(localStorage.getItem(LKEY) || '{}'); } catch {} }
@@ -287,10 +321,12 @@
       ${other ? `<p class="callout">The walk-through for <strong>${esc(ROOMS[state.room])}</strong> is coming soon. Explore 211-A for now. Every room has the same kinds of equipment, but always look around your own room during prebrief.</p>` : ''}
       <div class="map-layout">
         <div class="panel map-panel">
+          ${usePhoto ? `<div class="view-tabs tabs" role="group" aria-label="Room view"><button class="btn" type="button" data-view="photo" aria-pressed="true">Photo</button><button class="btn" type="button" data-view="map" aria-pressed="false">Map</button></div>` : ''}
           <div class="row room-bar"><strong>${esc(R.name)}</strong>
             <label class="check"><input type="checkbox" id="show-labels"> Show all labels</label></div>
           <svg class="roomplan${(() => { const v = (R.viewBox || '0 0 600 480').split(' ').map(Number); return v[2] > v[3] ? ' wide' : ''; })()}" id="roomplan" viewBox="${R.viewBox || '0 0 600 480'}" role="group" aria-label="Room ${esc(R.name)}, seen from above">${R.shell}${spots}</svg>
-          <p class="map-note">${esc(R.intro)}</p>
+          ${usePhoto ? `<div class="pano" id="room-pano"></div><p class="map-note" id="photo-note">Drag to look around the room. Select a circle to learn about that item.</p>` : ''}
+          <p class="map-note" id="map-note">${esc(R.intro)}</p>
           ${editing ? `<div class="edit-bar" role="region" aria-label="Layout editing">
             <p><strong>Layout edit mode.</strong> Drag an item to move it. Then use the buttons to size or turn the selected item. Keyboard: arrow keys move, Alt + arrow keys resize, R turns. Changes are kept in this browser until you copy them.</p>
             <p class="edit-picked">Selected: <strong id="edit-picked">nothing yet. Tap an item.</strong></p>
@@ -306,13 +342,17 @@
             <p class="eyebrow">Find it · <span id="r-num"></span></p>
             <h2 id="r-ask"></h2>
             <p id="r-fb" class="fb"></p>
+            <p id="r-hint" class="hint" hidden>Hard to see in the photo? Switch to <strong>Map</strong>.</p>
           </div>
           <div class="panel" id="spot-info"><p class="eyebrow">Explore · <span id="r-seen">0</span> of ${R.spots.length} found</p><p>Point at anything in the room to see its name. Select it to learn what you’ll do with it.</p></div>
         </div>
       </div>`);
     const plan = body.getElementById('roomplan'), ask = body.getElementById('r-ask'), num = body.getElementById('r-num'), fb = body.getElementById('r-fb'), info = body.getElementById('spot-info');
-    body.getElementById('show-labels').onchange = (e) => plan.classList.toggle('labels', e.target.checked);
+    const panoEl = body.getElementById('room-pano'), hint = body.getElementById('r-hint');
+    body.getElementById('show-labels').onchange = (e) => { plan.classList.toggle('labels', e.target.checked); if (panoEl) panoEl.classList.toggle('labels', e.target.checked); };
+    const updateHint = () => { hint.hidden = !(viewMode === 'photo' && t < R.tasks.length && !R.photo.spots[R.tasks[t].id]); };
     const showTask = () => {
+      updateHint();
       if (t >= R.tasks.length) { num.textContent = 'all found'; ask.textContent = 'You know your way around the room.'; showComplete('room'); return; }
       num.textContent = `${t + 1} of ${R.tasks.length}`; ask.textContent = R.tasks[t].ask;
     };
@@ -321,7 +361,7 @@
     const pick = (g) => {
       if (waiting) return;
       const s = R.spots.find((x) => x.id === g.dataset.id);
-      g.classList.add('seen'); seen.add(s.id);
+      [plan, panoEl].forEach((c) => c && c.querySelectorAll(`[data-id="${s.id}"]`).forEach((n) => n.classList.add('seen'))); seen.add(s.id);
       info.innerHTML = `<p class="eyebrow">Explore · ${seen.size} of ${R.spots.length} found</p><h3>${esc(s.name)}</h3><p>${esc(s.info)}</p><p><strong>In sim:</strong> ${esc(s.todo)}</p>`;
       if (t >= R.tasks.length) return;
       if (s.id === R.tasks[t].id) { fb.className = 'fb ok'; fb.innerHTML = `<strong>✓ Yes!</strong> That’s the ${esc(s.name.charAt(0).toLowerCase() + s.name.slice(1))}.`; waiting = nextAfterPause(fb, () => { waiting = null; t++; showTask(); }); }
@@ -329,6 +369,21 @@
     };
     body.querySelectorAll('.hot').forEach((g) => { const L = layoutOf(R.spots.find((x) => x.id === g.dataset.id)); sizeShape(g, L.s, L.r); });
     if (editing) { setupEditing(body, plan, R, LKEY, layoutOf); return body; }
+    if (usePhoto) {
+      const names = Object.fromEntries(R.spots.map((s) => [s.id, s.name.split(':')[0].replace(' and chart computer', '')]));
+      const mapNote = body.getElementById('map-note'), photoNote = body.getElementById('photo-note'), tabs = body.querySelectorAll('.view-tabs .btn');
+      let pano = null;
+      const setView = (v) => {
+        viewMode = v;
+        tabs.forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === v));
+        panoEl.hidden = photoNote.hidden = v !== 'photo'; mapNote.hidden = v === 'photo'; plan.toggleAttribute('hidden', v === 'photo');
+        if (v === 'photo' && !pano) pano = makePano(panoEl, R.photo, names, (id) => pick({ dataset: { id } }));
+        updateHint();
+      };
+      tabs.forEach((b) => { b.onclick = () => setView(b.dataset.view); });
+      mapNote.hidden = true; plan.setAttribute('hidden', '');
+      setTimeout(() => setView('photo'), 0);
+    }
     body.querySelectorAll('.hot').forEach((g) => {
       g.addEventListener('click', () => pick(g));
       g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(g); } });
@@ -775,6 +830,7 @@
     const id = (location.hash.replace(/^#\/?/, '') || 'home').split('/')[0];
     const stop = STOPS.find((s) => s.id === id);
     if (new URLSearchParams(location.search).has('check')) { view.replaceChildren(renderChecker()); document.title = 'Check a completion code · SimReady'; return; }
+    openPanos.forEach((v) => { try { v.destroy(); } catch {} }); openPanos = [];
     view.replaceChildren(stop ? stopShell(stop, stop.render(stop)) : renderHome());
     document.title = (stop ? stop.title + ' · ' : '') + 'SimReady · CSLC';
     window.scrollTo(0, 0);

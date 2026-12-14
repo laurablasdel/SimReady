@@ -68,3 +68,20 @@ window.SIMREADY_ROOMS['211c'] = {
     { ask: 'Where are faculty watching the scenario from?', id: 'window' },
   ],
 };
+
+// 360° photo (Insta360 ONE RS, December 14, 2026). Spot positions are [yaw, pitch] in degrees: yaw 0 is the photo's center, pitch 0 is eye level.
+window.SIMREADY_ROOMS['211c'].photo = {
+  src: 'img/rooms/211c.jpg', yaw: 0, minPitch: -50,
+  spots: {
+    bed: [-162, -36],
+    gloves: [-135, -10],
+    whiteboard: [-83.3, -11.3],
+    headwall: [-22.5, -5.6],
+    monitor: [1.1, -1.1],
+    crib: [-2.3, -36],
+    window: [36, -9],
+    medcart: [78.8, -39],
+    shelf: [110, -17],
+    door: [148.5, -15.8]
+  }
+};
