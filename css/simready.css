@@ -36,7 +36,7 @@ body[data-tone="night"] :focus-visible,.topbar :focus-visible,.shift :focus-visi
 .mono{font-family:var(--mono)}
 .kicker,.eyebrow{display:block;font:700 .74rem/1.3 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--green);margin:0 0 6px}
 body[data-tone="night"] .kicker,body[data-tone="night"] .eyebrow{color:var(--beacon)}
-.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sr-only{position:absolute;left:0;top:0;margin:-1px;padding:0;border:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 
 /* ---------- Top bar (night) ---------- */
@@ -486,3 +486,87 @@ label.grow input{font:inherit;font-weight:400;padding:10px 12px;border:1px solid
   .topbar,.shift ol{padding-left:max(24px,calc((100% - 1500px)/2));padding-right:max(24px,calc((100% - 1500px)/2))}
   .pano{height:640px}
 }
+
+/* ---- SimCab Rx walkthrough (Room 217). Device screens use the cabinet's own blues so they look like the real machine. ---- */
+.scx{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:start}
+.scx-steps{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.92rem}
+.scx-steps li{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:6px;color:var(--muted)}
+.scx-steps li span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line-strong);font:600 .75rem var(--mono)}
+.scx-steps li.now{background:var(--now-soft);color:var(--ink);font-weight:600}
+.scx-steps li.now span{border-color:var(--now-ring);color:var(--now)}
+.scx-steps li.done{color:var(--green)}
+.scx-steps li.done span{background:var(--green);border-color:var(--green);color:#fff;font-size:0}
+.scx-steps li.done span::after{content:"✓";font-size:.8rem}
+.scx-device{background:#22272b;border-radius:14px;padding:12px 12px 0;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.scx-screen{background:#f4f8fb;color:#1d2b36;border-radius:6px;min-height:380px;font:14px/1.45 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+.scx-screen:focus{outline:none}
+.scx-blue{background:linear-gradient(#1aa3f0,#0f86d9);display:grid;place-items:center}
+.scx-metal{background:#e8ecef}
+.scx-coach{margin:0;padding:12px 6px 14px;color:#eef5f2;font-size:.95rem;min-height:3.2em}
+.scx-coach.good{color:#8fe0b8}.scx-coach.bad{color:#ffc4a8}
+.scx-login{display:grid;gap:10px;justify-items:center;padding:24px;text-align:center}
+.scx-brand{color:#e8f6ff;font-weight:600;letter-spacing:.04em;margin:0}
+.scx-card{background:#1565c0;color:#fff;border-radius:6px;padding:18px 22px;display:grid;gap:10px;min-width:260px;max-width:380px;text-align:left}
+.scx-card h3{margin:0;text-align:center;font:600 1.05rem "Segoe UI",sans-serif;letter-spacing:.06em}
+.scx-card label{display:grid;gap:2px;font-size:.85rem}
+.scx-card input{padding:6px 8px;border:0;border-radius:3px;font:inherit;color:#1d2b36}
+.scx-btn{font:600 .9rem "Segoe UI",sans-serif;background:#0d47a1;color:#fff;border:0;border-radius:4px;padding:9px 16px;cursor:pointer;min-height:40px}
+.scx-btn:hover{background:#0a3a85}
+.scx-btn.green{background:#1e8e5a}.scx-btn.green:hover{background:#177449}
+.scx-btn.ghost{background:#fff;color:#0d47a1;border:1.5px solid #0d47a1}
+.scx-next{margin-top:14px}
+.scx-app{display:grid;grid-template-columns:120px 1fr;min-height:380px}
+.scx-side{background:#0d47a1;display:grid;align-content:start;padding:8px 0}
+.scx-side span{color:#cfe3ff;padding:7px 12px;font-size:.85rem}
+.scx-side span.on{background:#1aa3f0;color:#fff;font-weight:600}
+.scx-main{padding:14px 16px;overflow:auto}
+.scx-main h3{font:600 1.25rem "Segoe UI",sans-serif;color:#0d47a1;margin:8px 0}
+.scx-hint{background:#fff8d6;border:1px solid #e9d98a;padding:6px 10px;border-radius:4px;font-size:.88rem}
+.scx-list{display:grid;gap:6px;max-width:420px}
+.scx-row{text-align:left;background:#fff;border:1px solid #b9cfe4;border-left:4px solid #1aa3f0;border-radius:4px;padding:8px 10px;font:inherit;cursor:pointer;color:inherit}
+.scx-row:hover{background:#eaf4fd}
+.scx-banner{display:flex;flex-wrap:wrap;gap:4px 14px;background:#fff3b0;border:1px solid #e6d56a;padding:8px 10px;border-radius:4px;font-size:.85rem}
+.scx-allergy{color:#a31a12;font-weight:700}
+.scx-order{background:#fff;border:1px solid #b9cfe4;border-radius:4px;padding:10px 12px;max-width:560px}
+.scx-order p{margin:0 0 8px}
+.scx-field{display:grid;gap:2px;max-width:320px;font-size:.85rem;margin-bottom:10px}
+.scx-field select,.scx-form input,.scx-form select{padding:6px 8px;border:1px solid #9fb6cc;border-radius:3px;font:inherit;background:#fff;color:inherit}
+.scx-table{border-collapse:collapse;width:100%;max-width:560px;font-size:.85rem;background:#fff}
+.scx-table th{background:#0d47a1;color:#fff;text-align:left;padding:5px 8px}
+.scx-table td{border-bottom:1px solid #dde6ee;padding:5px 8px}
+.scx-table tr.hit td{background:#d6f0e2;font-weight:600}
+.scx-drawer-wrap{padding:14px;display:grid;grid-template-columns:minmax(200px,300px) 1fr;gap:14px;align-items:start}
+.scx-drawer-head{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;background:#0d47a1;color:#fff;padding:8px 12px;border-radius:4px}
+.scx-drawer{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#fff;border:6px solid #cfd6dc;border-radius:6px;padding:6px}
+.scx-pocket{height:48px;background:linear-gradient(#f9fbfc,#e3e9ee);border:1.5px solid #b6c1ca;border-radius:3px;cursor:pointer;display:grid;place-items:center}
+.scx-pocket span{background:#fff;border:1px solid #333;padding:0 6px;font:700 .9rem Georgia,serif;color:#111}
+.scx-pocket:hover{border-color:#0d47a1}
+.scx-pocket.open{background:#d6f0e2;border-color:#1e8e5a;box-shadow:inset 0 0 0 2px #1e8e5a}
+.scx-photo{margin:0}
+.scx-photo img{width:100%;border-radius:4px;display:block}
+.scx-photo figcaption{font-size:.8rem;color:#52606b;margin-top:4px}
+.scx-qty{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.scx-qty p{margin:0 8px 0 0;font-weight:600}
+.scx-dialog{background:#fff;border:1px solid #b9cfe4;border-radius:6px;padding:14px 16px;max-width:460px;margin-top:14px}
+.scx-scan{list-style:none;padding:0;margin:8px 0 12px;display:grid;gap:6px}
+.scx-scan li{padding-left:26px;position:relative}
+.scx-scan li::before{content:"";position:absolute;left:0;top:3px;width:16px;height:16px;border:1.5px solid #9fb6cc;border-radius:3px}
+.scx-scan li.ok::before{content:"✓";background:#1e8e5a;border-color:#1e8e5a;color:#fff;font-size:.75rem;text-align:center;line-height:16px}
+.scx-form{display:grid;gap:8px;max-width:460px}
+.scx-form h3{margin:0}
+.scx-form label{display:grid;gap:2px;font-size:.85rem}
+.scx-form fieldset{border:1px solid #b9cfe4;border-radius:4px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.85rem}
+.scx-form fieldset label{display:flex;gap:4px;align-items:center}
+.scx-form .scx-btn{justify-self:start}
+.simcab-panel{margin-bottom:14px}
+.simcab-panel .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media (max-width:760px){
+  .scx{grid-template-columns:1fr}
+  .scx-steps{grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto;padding-bottom:4px}
+  .scx-steps li:not(.now){font-size:0;gap:0}
+  .scx-app{grid-template-columns:1fr}
+  .scx-side{display:none}
+  .scx-drawer-wrap{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){.scx *{transition:none!important}}
+.shift ol{position:relative}

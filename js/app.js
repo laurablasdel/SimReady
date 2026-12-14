@@ -799,15 +799,37 @@
       { id: 'chart', name: 'Meditech charting · ATU Simulation Hospital', url: 'https://laurajobe.github.io/ATU-Meditech-Simulation-Hospital/', note: 'Find your patient, review orders and document an assessment.' },
       { id: 'med', name: 'Medication machine', url: 'https://laurajobe.github.io/Medication-Machine/', note: 'Practice signing in and retrieving a medication.' },
     ];
-    const body = h(`<p>Each tool opens in a new tab. When you have practiced with it, tick the box.</p><div class="tool-list" id="tools"></div>`);
+    // Room 217 students practice the SimCab Rx inside SimReady (rebuilt from the ATU SimCab Rx orientation video).
+    const needsSimcab = myRooms().includes('217');
+    const allDone = () => TOOLS.every((x) => state.tools[x.id]) && (!needsSimcab || state.tools.simcab);
+    const body = h(`<div id="simcab-slot"></div><p>Each tool below opens in a new tab. When you have practiced with it, tick the box.</p><div class="tool-list" id="tools"></div>`);
     const list = body.getElementById('tools');
+    if (needsSimcab) {
+      const slot = body.getElementById('simcab-slot');
+      const panel = h(`<section class="panel simcab-panel" aria-labelledby="scx-h"><div class="row">
+          <img src="img/simcab/cabinet.jpg" alt="The SimCab Rx medication cart in Room 217, with its monitor on top and numbered drawers below." width="120" height="167" style="border-radius:6px">
+          <div style="flex:1;min-width:220px"><h3 id="scx-h">SimCab Rx · Room 217</h3>
+          <p class="levels">In 217 you get medications from the SimCab Rx in the room. Walk through one dose, start to finish.</p>
+          <p class="levels" id="scx-status">${state.tools.simcab ? '✓ Walkthrough complete.' : 'About 4 minutes.'}</p>
+          <button class="btn primary" id="scx-start">${state.tools.simcab ? 'Practice again' : 'Start SimCab Rx practice'}</button></div></div>
+          <div id="scx-mount"></div></section>`).firstElementChild;
+      panel.querySelector('#scx-start').onclick = (e) => {
+        e.target.hidden = true;
+        window.SimCab.mount(panel.querySelector('#scx-mount'), { onDone: () => {
+          state.tools.simcab = true; save();
+          panel.querySelector('#scx-status').textContent = '✓ Walkthrough complete.';
+          if (allDone()) showComplete('practice');
+        } });
+      };
+      slot.append(panel);
+    }
     TOOLS.forEach((t) => {
       const el = h(`<div class="panel tool"><div><h3>${esc(t.name)}</h3><p class="levels">${esc(t.note)}</p>
         <label class="check"><input type="checkbox" ${state.tools[t.id] ? 'checked' : ''}> I practiced with this tool</label></div>
         <a class="btn primary" href="${t.url}" target="_blank" rel="noopener">Open ${esc(t.name.split(' ·')[0])} ↗</a></div>`).firstElementChild;
       el.querySelector('input').onchange = (e) => {
         state.tools[t.id] = e.target.checked; save();
-        if (TOOLS.every((x) => state.tools[x.id])) showComplete('practice');
+        if (allDone()) showComplete('practice');
       };
       list.append(el);
     });
