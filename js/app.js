@@ -67,6 +67,9 @@
     return v;
   }
 
+  // Lowercase the first letter for use mid-sentence, but keep abbreviations such as "IV" as they are.
+  const lowerFirst = (t) => /^[A-Z]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1);
+
   function nextAfterPause(fb, go) {
     const timer = setTimeout(() => { fb.textContent = ''; fb.className = 'fb'; go(); }, FOUND_PAUSE);
     return timer;
@@ -364,8 +367,8 @@
       [plan, panoEl].forEach((c) => c && c.querySelectorAll(`[data-id="${s.id}"]`).forEach((n) => n.classList.add('seen'))); seen.add(s.id);
       info.innerHTML = `<p class="eyebrow">Explore · ${seen.size} of ${R.spots.length} found</p><h3>${esc(s.name)}</h3><p>${esc(s.info)}</p><p><strong>In sim:</strong> ${esc(s.todo)}</p>`;
       if (t >= R.tasks.length) return;
-      if (s.id === R.tasks[t].id) { fb.className = 'fb ok'; fb.innerHTML = `<strong>✓ Yes!</strong> That’s the ${esc(s.name.charAt(0).toLowerCase() + s.name.slice(1))}.`; waiting = nextAfterPause(fb, () => { waiting = null; t++; showTask(); }); }
-      else { fb.className = 'fb no'; fb.innerHTML = `<strong>Not that one.</strong> That’s the ${esc(s.name.charAt(0).toLowerCase() + s.name.slice(1))}. Try again.`; }
+      if (s.id === R.tasks[t].id) { fb.className = 'fb ok'; fb.innerHTML = `<strong>✓ Yes!</strong> That’s the ${esc(lowerFirst(s.name))}.`; waiting = nextAfterPause(fb, () => { waiting = null; t++; showTask(); }); }
+      else { fb.className = 'fb no'; fb.innerHTML = `<strong>Not that one.</strong> That’s the ${esc(lowerFirst(s.name))}. Try again.`; }
     };
     body.querySelectorAll('.hot').forEach((g) => { const L = layoutOf(R.spots.find((x) => x.id === g.dataset.id)); sizeShape(g, L.s, L.r); });
     if (editing) { setupEditing(body, plan, R, LKEY, layoutOf); return body; }
@@ -589,7 +592,7 @@
       g.classList.add('seen'); svg.querySelector(`.mk-label[data-for="${id}"]`).classList.add('seen');
       info.innerHTML = `<p class="eyebrow">${esc(cur.name)}</p><h3>${esc(S.name)}</h3><p>${esc(text)}</p>`;
       if (t >= tasks.length) return;
-      const nm = S.name.charAt(0).toLowerCase() + S.name.slice(1);
+      const nm = lowerFirst(S.name);
       if (id === tasks[t].id) { fb.className = 'fb ok'; fb.innerHTML = `<strong>✓ Yes!</strong> That spot is for ${esc(nm)}.`; waiting = nextAfterPause(fb, () => { waiting = null; t++; next(); }); }
       else { fb.className = 'fb no'; fb.innerHTML = `<strong>Not that one.</strong> That spot is for ${esc(nm)}. Try again.`; }
     }
@@ -686,7 +689,7 @@
     const R = rooms[state.room] || rooms['211a'];
     const spots = R.spots.filter((s) => s.todo && !/door/i.test(s.id));
     const short = (s) => s.name.split(':')[0];
-    pool.room = spots.map((s) => mc('room', `In ${R.name.split(' · ')[0]}, where do you do this? “${s.todo}”`, short(s), pickN(spots.filter((o) => o !== s && short(o) !== short(s)), 3).map(short), `That’s the ${short(s).charAt(0).toLowerCase() + short(s).slice(1)}.`));
+    pool.room = spots.map((s) => mc('room', `In ${R.name.split(' · ')[0]}, where do you do this? “${s.todo}”`, short(s), pickN(spots.filter((o) => o !== s && short(o) !== short(s)), 3).map(short), `That’s the ${lowerFirst(short(s))}.`));
     // Manikin questions come from the student's own manikin(s).
     const M = window.SIMREADY_MANIKINS;
     const ids = M.BY_ROOM[state.room] || ['simman'];
