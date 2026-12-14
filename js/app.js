@@ -1,48 +1,124 @@
-/* SimReady app: home screen, progress, and the seven stops. */
+/* SimReady app: the shift (home, timeline) and its stops. */
 (() => {
   const view = document.getElementById('view');
 
   // ---- Saved progress (this browser only) ----
   const KEY = 'simready.v1';
-  const blank = { done: {}, room: '', level: '', carts: [], tools: {} };
+  const blank = { done: {}, room: '', level: '', carts: [], tools: {}, rooms: {}, mks: {} };
   let state = load();
   function load() {
-    try { return { ...blank, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }
+    try { const s = { ...blank, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; s.rooms = s.rooms || {}; s.mks = s.mks || {}; return s; }
     catch { return { ...blank }; }
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} updateProgress(); }
 
+  // ---- Rooms by level (set by the Simulation Technician, Dec 2026) ----
   const ROOMS = {
-    '211a': '211-A · Medical-Surgical',
-    '211c': '211-C · Pediatrics',
+    '211a': '211-A · Medical-Surgical / ICU',
     '211e': '211-E · OB',
+    '211c': '211-C · Pediatrics',
     '217': '217 · ICU / Surgery',
+    all: 'All four rooms: 211-A, 211-E, 211-C and 217',
   };
+  const ROOM_ORDER = ['211a', '211e', '211c', '217'];
+  const LEVEL_ROOMS = { 0: ['211a'], 1: ['211a'], 2: ROOM_ORDER, 3: ['211a'], 4: ROOM_ORDER };
+  const levelNum = () => (state.level === '' || state.level == null ? null : Number(state.level));
+  const myRooms = () => LEVEL_ROOMS[levelNum()] || ['211a'];
+  const multiRoom = () => myRooms().length > 1;
+  const codeRoom = () => (multiRoom() ? 'all' : '211a');
+  const shortRoom = (k) => (ROOMS[k] || '').split(' · ')[0];
+  // Level 2 (and Level 4 browsing): the first room and manikin are explored in full, the others as a quick look.
+  const QUICK_ROOM = { '211e': ['warmer', 'supply', 'computer'], '211c': ['door', 'headwall', 'monitor'], '217': ['computer', 'vent', 'chart'] };
+  const QUICK_MK = { simmom: ['ivarm', 'abdomen'], simnewb: ['umbilical', 'heart'], simjunior: ['brachial', 'lungs'], simbaby: ['fontanelle', 'brachial'], adult217: ['carotid', 'ivarm'] };
+  const myManikins = () => myRooms().flatMap((r) => (window.SIMREADY_MANIKINS.BY_ROOM[r] || []).map((m) => ({ key: m, room: r })));
+  if (levelNum() !== null && state.room !== codeRoom()) { state.room = codeRoom(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
+  function setLevel(l) { state.level = l === '' ? '' : String(l); if (l !== '') state.room = codeRoom(); save(); }
+
   const CARTS_NEEDED = 3;
 
-  // ---- The seven stops ----
+  // ---- The shift: nine stops ----
   const STOPS = [
-    { id: 'howsim', title: 'How simulation works', desc: 'Prebrief, scenario, debrief, and what is expected of you.', mins: 4, ready: true, render: renderHowSim },
-    { id: 'map', title: 'Find your way: suite map', desc: 'Where each simulation room, control room and the medication machine are.', mins: 3, ready: true, render: renderMap },
-    { id: 'room', title: 'Room walk-through', desc: 'Explore your room: bed, monitor, pump, chart computer, suction, oxygen, sharps.', mins: 5, ready: true, render: renderRoom },
-    { id: 'carts', title: 'Supply carts', desc: `Gather supplies for real scenarios from the drawn carts. Complete ${CARTS_NEEDED} scenarios.`, mins: 8, ready: true, render: renderCarts },
-    { id: 'manikin', title: 'Meet your manikin', desc: 'Where to check pulses, listen to lungs and assess eyes, and what the manikin cannot do.', mins: 6, ready: true, render: renderManikin },
-    { id: 'practice', title: 'Equipment practice', desc: 'Infusion pump, Meditech charting and the medication machine.', mins: 10, ready: true, render: renderPractice },
-    { id: 'ready', title: 'Ready check', desc: 'A short challenge from every stop. Pass it to get your completion code.', mins: 5, ready: true, render: renderReady },
+    { id: 'howsim', time: '0700', short: 'Huddle', title: 'Huddle', kicker: 'What sim day looks like', mins: 4, tone: 'paper',
+      objective: 'Know how a simulation runs, what to bring and how to stay safe.', why: 'Arrive prepared, and know that anyone can stop everything with “This is not a simulation.”', render: renderHowSim },
+    { id: 'map', time: '0715', short: 'Find your unit', title: 'Find your unit', kicker: 'Simulation Suite 211', mins: 3, tone: 'paper',
+      objective: 'Find your room, the medication machine, IV fluids and the debrief room.', why: 'No time lost looking for your room or supplies on sim day.', render: renderMap },
+    { id: 'room', time: '0730', short: 'Room check', title: 'Room safety check', kicker: 'Before you touch the patient', mins: 5, tone: 'night',
+      objective: 'Locate gloves, sharps, oxygen and suction, the monitor and the pump in your room.', why: 'Patient safety starts before you touch the patient.', render: renderRoom },
+    { id: 'carts', time: '0745', short: 'Gather supplies', title: 'Gather supplies', kicker: 'The supply carts', mins: 8, tone: 'paper',
+      objective: `Gather complete supply sets from the real carts for ${CARTS_NEEDED} procedures.`, why: 'Fewer trips out of the room in the middle of a scenario.', render: renderCarts },
+    { id: 'manikin', time: '0800', short: 'Assess', title: 'Assess your patient', kicker: 'Meet your manikin', mins: 6, tone: 'night',
+      objective: 'Find the pulse and assessment points, and learn what the manikin can and can’t do.', why: 'Assess the manikin like a real patient, without damaging it.', render: renderManikin },
+    { id: 'patientid', time: '0805', short: 'Patient ID', title: 'Patient ID check', kicker: 'Before every medication', mins: 3, tone: 'paper',
+      objective: 'Match two patient identifiers on the wristband to the MAR.', why: 'It’s one of the first things faculty watch for at the bedside.', render: renderPatientId },
+    { id: 'practice', time: '0815', short: 'Equipment', title: 'Equipment practice', kicker: 'Pump, chart and medication machine', mins: 10, tone: 'paper',
+      objective: 'Practice the IV pump, charting and the medication machine.', why: 'Your hands are free to focus on the patient.', render: renderPractice },
+    { id: 'sbar', time: '0825', short: 'SBAR call', title: 'SBAR call', kicker: 'Calling the provider', mins: 4, tone: 'paper',
+      objective: 'Report a change in your patient’s condition using SBAR.', why: 'Clear, confident communication during the scenario.', render: renderSbar },
+    { id: 'ready', time: '0830', short: 'Hand-off', title: 'Hand-off: Ready check', kicker: 'End of shift', mins: 5, tone: 'paper',
+      objective: '10 questions from every stop. Pass to get your shift report and completion code.', why: 'Your proof of completion for faculty.', render: renderReady },
   ];
+  const stopMins = (s) => (s.id === 'room' && multiRoom() ? 11 : s.id === 'manikin' && multiRoom() ? 10 : s.mins);
 
   // ---- Small helpers ----
   const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content; };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const icon = (d) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const doneCount = () => STOPS.filter((s) => state.done[s.id]).length;
-  const nextStop = () => STOPS.find((s) => s.ready && !state.done[s.id]);
+  const othersDone = () => STOPS.every((s) => s.id === 'ready' || state.done[s.id]);
+  const nextStop = () => STOPS.find((s) => !state.done[s.id]);
+  const minsLeft = () => STOPS.filter((s) => !state.done[s.id]).reduce((a, s) => a + stopMins(s), 0);
+  const stopStatus = (s, nx) => (state.done[s.id] ? 'done' : s.id === 'ready' && !othersDone() ? 'locked' : nx && nx.id === s.id ? 'now' : '');
+  // Full address, because url() inside a CSS variable resolves against the stylesheet's folder.
+  const iconUrl = (id) => new URL(`img/icons/${id}.svg`, location.href).href;
 
   function updateProgress() {
-    const n = doneCount();
-    document.getElementById('progress-fill').style.width = (n / STOPS.length * 100) + '%';
-    document.getElementById('progress-text').textContent = `${n} of ${STOPS.length} done`;
+    const n = doneCount(), nx = nextStop();
+    const st = document.getElementById('progress-text');
+    if (st) st.innerHTML = nx ? `<b>${nx.time}</b> · ${n} of ${STOPS.length} done` : `Shift complete · ${n} of ${STOPS.length}`;
+    renderShift();
   }
+  // The shift timeline under the top bar: where am I, what's done, what's next.
+  let currentId = 'home';
+  function renderShift() {
+    const nav = document.getElementById('shift');
+    if (!nav) return;
+    const nx = nextStop();
+    nav.innerHTML = `<ol style="--n:${STOPS.length}">${STOPS.map((s) => {
+      const st = stopStatus(s, nx), here = s.id === currentId;
+      const sr = st === 'done' ? ', done' : st === 'locked' ? ', opens when the other stops are done' : st === 'now' ? ', up next' : '';
+      return `<li class="${st}"><a href="#/${s.id}"${here ? ' aria-current="page"' : ''}><span class="tm">${s.time}${st === 'now' ? ' · Now' : ''}</span><b>${esc(s.short)}</b><span class="sr-only">${sr}</span></a></li>`;
+    }).join('')}</ol>`;
+    const ol = nav.firstElementChild, li = nav.querySelector('[aria-current]')?.parentElement || nav.querySelector('li.now');
+    if (li && ol.scrollWidth > ol.clientWidth) ol.scrollLeft = li.offsetLeft - 24;
+  }
+
+  // Point a box at part of a 360° room photo (equirectangular image used as a background).
+  const COVER = { '211a': [152, -12, 3.4], '211e': [-20, -10, 3.4], '211c': [0, -10, 3.4], '217': [-20, -10, 3.4] };
+  function aimPhotos(root = document) {
+    root.querySelectorAll('[data-pano-src]').forEach((el) => {
+      const C = el.offsetWidth, Ch = el.offsetHeight;
+      if (!C) return;
+      const W = Math.max(C * +el.dataset.zoom, Ch * 2.2), H = W / 2;
+      el.style.backgroundImage = `url(${el.dataset.panoSrc})`;
+      el.style.backgroundSize = `${W}px ${H}px`;
+      el.style.backgroundPosition = `${C / 2 - (0.5 + +el.dataset.yaw / 360) * W}px ${Ch / 2 - (0.5 - +el.dataset.pitch / 180) * H}px`;
+    });
+  }
+  const roomPhoto = (key, cls, zoomBoost = 1) => {
+    const R = (window.SIMREADY_ROOMS || {})[key];
+    const [yaw, pitch, zoom] = COVER[key] || [0, -10, 3.4];
+    return R && R.photo ? `<div class="${cls}" role="img" aria-label="Photo of room ${esc(shortRoom(key))}" data-pano-src="${R.photo.src}" data-yaw="${yaw}" data-pitch="${pitch}" data-zoom="${zoom * zoomBoost}"></div>` : '';
+  };
+  addEventListener('resize', () => aimPhotos());
+
+  // Touch screens have no hover: the first tap shows an item's name, the second tap selects it.
+  const noHover = matchMedia('(hover: none)');
+  function peekFirst(el, scope) {
+    if (!noHover.matches || el.classList.contains('peek')) return false;
+    (scope || document).querySelectorAll('.peek').forEach((n) => n.classList.remove('peek'));
+    el.classList.add('peek');
+    return true;
+  }
+
   // Find-it challenges: after a right answer, keep the question and "Yes!" up briefly, then show the next question with a clear feedback line.
   const FOUND_PAUSE = 1500;
   // 360° photo view (Pannellum). Items are clickable spots placed by [yaw, pitch].
@@ -53,14 +129,14 @@
       type: 'equirectangular', panorama: P.src, autoLoad: true, compass: false, showFullscreenCtrl: true,
       yaw: P.yaw || 0, pitch: -8, hfov: 100, minHfov: 50, maxHfov: 110,
       minPitch: P.minPitch ?? -55, maxPitch: 60, mouseZoom: false,
-      hotSpots: Object.entries(P.spots).map(([id, [yaw, pitch, lab]]) => ({
+      hotSpots: Object.entries(P.spots).filter(([id]) => names[id]).map(([id, [yaw, pitch, lab]]) => ({
         yaw, pitch, cssClass: 'pano-hot' + (lab ? ' lab-' + lab : ''),
         createTooltipFunc: (div) => {
           div.dataset.id = id; div.setAttribute('role', 'button'); div.tabIndex = 0; div.setAttribute('aria-label', names[id]);
           const label = document.createElement('span'); label.className = 'pano-label'; label.textContent = names[id]; div.appendChild(label);
           div.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onPick(id); } });
         },
-        clickHandlerFunc: () => onPick(id),
+        clickHandlerFunc: () => { const d = el.querySelector(`.pano-hot[data-id="${id}"]`); if (d && peekFirst(d, el)) return; onPick(id); },
       })),
     });
     openPanos.push(v);
@@ -71,8 +147,7 @@
   const lowerFirst = (t) => /^[A-Z]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1);
 
   function nextAfterPause(fb, go) {
-    const timer = setTimeout(() => { fb.textContent = ''; fb.className = 'fb'; go(); }, FOUND_PAUSE);
-    return timer;
+    return setTimeout(() => { fb.textContent = ''; fb.className = 'fb'; go(); }, FOUND_PAUSE);
   }
   function markDone(id) { if (!state.done[id]) { state.done[id] = true; save(); } }
 
@@ -80,18 +155,16 @@
     const i = STOPS.indexOf(stop);
     const next = STOPS[i + 1];
     const frag = h(`
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="#/home">SimReady</a> › Stop ${i + 1} of ${STOPS.length}</nav>
-      <div class="stop-head">
-        <div><h1 id="stop-title">${esc(stop.title)}</h1><p>${esc(stop.desc)}</p></div>
-        <span class="badge">About ${stop.mins} min</span>
-      </div>
+      <header class="opener">
+        <span class="tm" aria-hidden="true">${stop.time}</span>
+        <div><span class="kicker"><span class="sr-only">Shift time ${stop.time}. </span>${esc(stop.kicker)}</span><h1 id="stop-title">${esc(stop.title)}</h1>
+          <p>${esc(stop.objective)}</p><p class="why"><b>Why it matters:</b> ${esc(stop.why)}</p></div>
+        <span class="meta">Stop ${i + 1} of ${STOPS.length}<br>About ${stopMins(stop)} min</span>
+      </header>
       <div id="stop-body"></div>
-      <div class="complete" id="stop-complete" ${state.done[stop.id] ? '' : 'hidden'}>
-        <p>✓ Stop complete</p>
-        <div class="row">
-          <a class="btn" href="#/home">Back to your path</a>
-          ${next ? `<a class="btn primary" href="#/${next.id}">Next: ${esc(next.title)} →</a>` : ''}
-        </div>
+      <div class="complete" id="stop-complete" role="status" ${state.done[stop.id] ? '' : 'hidden'}>
+        <p><span class="seal" aria-hidden="true">✓</span><span>${esc(stop.short)} is checked off<small>${next ? `Next on your shift: ${next.time} · ${esc(next.title)}` : 'Your shift is complete.'}</small></span></p>
+        <div class="row"><a class="btn" href="#/home">Your shift</a>${next ? `<a class="btn primary" href="#/${next.id}">Next: ${esc(next.title)} →</a>` : ''}</div>
       </div>`);
     frag.getElementById('stop-body').append(body);
     return frag;
@@ -99,59 +172,57 @@
   function showComplete(id) {
     markDone(id);
     const c = document.getElementById('stop-complete');
-    if (c) { c.hidden = false; c.querySelector('.btn.primary, .btn')?.focus(); }
+    if (c && c.hidden) { c.hidden = false; (c.querySelector('.btn.primary') || c.querySelector('.btn'))?.focus({ preventScroll: true }); c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   }
 
-  // ---- Home ----
+  // ---- Home: the shift report ----
   function renderHome() {
-    const next = nextStop();
-    const roomOpts = Object.entries(ROOMS).map(([k, v]) => `<option value="${k}" ${state.room === k ? 'selected' : ''}>${v}</option>`).join('');
-    const levelOpts = [0, 1, 2, 3, 4].map((l) => `<option value="${l}" ${state.level === String(l) ? 'selected' : ''}>Level ${l}</option>`).join('');
+    const lvl = levelNum(), nx = nextStop(), n = doneCount(), rooms = myRooms();
+    const M = window.SIMREADY_MANIKINS;
+    const patients = myManikins().map((m) => M.MANIKINS[m.key].name);
+    const all = n === STOPS.length;
+    const roomText = lvl === null ? 'Choose your level' : multiRoom() ? 'All four rooms' : `Room ${shortRoom(rooms[0])}`;
+    const goals = `<div class="goals"><span class="kicker">By the end of this shift you can</span><ul>
+      <li><b>Find</b> your room, the medication machine and supplies</li>
+      <li><b>Locate</b> safety equipment before patient contact</li>
+      <li><b>Gather</b> supplies and <b>check</b> your patient’s ID</li>
+      <li><b>Assess</b> the manikin and know its limits</li>
+      <li><b>Call</b> the provider with SBAR and <b>hand off</b> with your completion code</li></ul></div>`;
+    const picker = `<form class="levelpick-form"><fieldset class="levelpick"><legend>Choose your level to start your shift</legend><div class="opts">
+      ${[0, 1, 2, 3, 4].map((l) => `<label><input type="radio" name="lvl" value="${l}" ${state.level === String(l) ? 'checked' : ''}><span>Level ${l}<small>${l === 2 ? 'All rooms' : l === 4 ? 'No sim yet' : '211-A'}</small></span></label>`).join('')}
+      </div></fieldset></form>
+      <p class="note">Your level decides which rooms and manikins you’ll get to know. You can change it later.</p>`;
+    const report = lvl === null ? picker : `
+      <div class="band"><span class="bc" aria-hidden="true"></span><span><b>STUDENT NURSE</b> · Level ${lvl} · ${esc(roomText)}</span><button type="button" id="change-level">Change level</button></div>
+      ${lvl === 4 ? '<p class="notice">Level 4 doesn’t have an active simulation right now. Everything here is optional: explore any room you like.</p>' : ''}
+      <dl class="report">
+        <dt>Unit</dt><dd>${multiRoom() ? 'Simulation Suite 211 and Room 217' : esc(ROOMS[rooms[0]])}</dd>
+        <dt>${patients.length > 1 ? 'Patients' : 'Patient'}</dt><dd>${esc(patients.join(', '))}</dd>
+        <dt>${all ? 'Status' : 'Now'}</dt><dd>${all ? 'Shift complete' : `<span class="mono">${nx.time}</span> ${esc(nx.title)}`}</dd>
+        <dt>Time left</dt><dd>${all ? 'None' : `About ${minsLeft()} minutes`}</dd>
+      </dl>
+      ${all ? '<a class="btn primary" href="#/ready">See your shift report →</a>' : `<a class="btn primary" href="#/${nx.id}">${n ? 'Continue' : 'Start'}: ${esc(nx.title)} →</a>`}`;
     const frag = h(`
-      <section class="hero">
-        <div>
-          <h1>Get ready for simulation</h1>
-          <p>Walk through the CSLC before your first simulation: find your room, explore the supply carts, meet your manikin and practice with the equipment. It takes about 40 minutes, and you can stop and come back any time.</p>
-          <div class="setup">
-            <label>My simulation room<select id="pick-room"><option value="">Not sure yet</option>${roomOpts}</select></label>
-            <label>My level<select id="pick-level"><option value="">Choose…</option>${levelOpts}</select></label>
-          </div>
-          <div class="row" style="margin-top:12px">
-            ${next ? `<a class="btn primary" href="#/${next.id}">${doneCount() ? 'Continue' : 'Start'}: ${esc(next.title)} →</a>` : '<span class="badge done">All available stops complete</span>'}
-          </div>
-        </div>
-        <div class="hero-art" aria-hidden="true">${heroArt()}</div>
+      <section class="home-hero" aria-labelledby="home-title">
+        <div class="cover">${roomPhoto(rooms[0], 'photo')}
+          <div class="t"><span class="eyebrow">${n ? 'Welcome back' : 'Welcome'}${lvl === null ? '' : ' · ' + esc(roomText)}</span>
+            <h1 id="home-title">${all ? 'You’re ready for simulation.' : n ? 'Pick up where you left off.' : 'Your first shift in the CSLC.'}</h1>
+            <p>${STOPS.length} stops, about ${STOPS.reduce((a, s) => a + stopMins(s), 0)} minutes. Walk your real room, gather from the real carts and meet your patient before sim day. You can stop and come back any time.</p></div></div>
+        <div class="side">${report}${goals}</div>
       </section>
-      <h2>Your path</h2>
-      <ol class="path">${STOPS.map((s, i) => {
-        const done = state.done[s.id], isNext = next && next.id === s.id;
-        const cls = done ? 'done' : isNext ? 'next' : !s.ready ? 'locked' : '';
-        const badge = done ? '<span class="badge done">Done</span>' : isNext ? '<span class="badge next">Up next</span>' : !s.ready ? '<span class="badge soon">Coming soon</span>' : `<span class="badge">${s.mins} min</span>`;
-        return `<li class="stop ${cls}"><a href="#/${s.id}"><span class="stop-num" aria-hidden="true">${done ? '✓' : i + 1}</span><span><span class="stop-title"><span class="stop-icon" aria-hidden="true" style="-webkit-mask-image:url(img/icons/${s.id}.svg);mask-image:url(img/icons/${s.id}.svg)"></span>${esc(s.title)}</span><p class="stop-desc">${esc(s.desc)}</p></span>${badge}</a></li>`;
+      <div class="schedule-head"><h2>Your shift</h2><p>${n} of ${STOPS.length} done</p></div>
+      <ol class="schedule">${STOPS.map((s) => {
+        const st = stopStatus(s, nx);
+        const label = st === 'done' ? '✓ Done' : st === 'now' ? 'Up next' : st === 'locked' ? 'Opens last' : `${stopMins(s)} min`;
+        return `<li class="${st}"><a href="#/${s.id}"><span class="tm">${s.time}</span><span class="ic" aria-hidden="true" style="--m:url(${iconUrl(s.id)})"></span><span><b>${esc(s.title)}</b><small>${esc(s.objective)}</small></span><span class="st">${label}</span></a></li>`;
       }).join('')}</ol>`);
-    frag.getElementById('pick-room').onchange = (e) => { state.room = e.target.value; save(); };
-    frag.getElementById('pick-level').onchange = (e) => { state.level = e.target.value; save(); };
+    frag.querySelectorAll('input[name="lvl"]').forEach((r) => { r.onchange = () => { setLevel(r.value); route(); document.getElementById('home-title')?.focus(); }; });
+    const ch = frag.getElementById('change-level');
+    if (ch) ch.onclick = () => { setLevel(''); route(); document.querySelector('input[name="lvl"]')?.focus(); };
     return frag;
   }
-  function heroArt() {
-    return `<svg viewBox="0 0 320 200">
-      <rect x="0" y="0" width="320" height="200" rx="14" fill="var(--room)"/>
-      <rect x="0" y="160" width="320" height="40" fill="var(--edge)" opacity=".5"/>
-      <rect x="40" y="38" width="70" height="46" rx="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
-      <path d="M48 64h14l5-10 7 18 5-8h22" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="72" y="84" width="6" height="40" fill="var(--ink)"/>
-      <rect x="120" y="110" width="150" height="26" rx="8" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
-      <rect x="120" y="136" width="8" height="30" fill="var(--ink)"/><rect x="262" y="136" width="8" height="30" fill="var(--ink)"/>
-      <ellipse cx="150" cy="104" rx="20" ry="14" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
-      <rect x="166" y="96" width="96" height="16" rx="8" fill="var(--accent-soft)" stroke="var(--ink)" stroke-width="3"/>
-      <rect x="250" y="40" width="36" height="52" rx="5" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
-      <rect x="257" y="48" width="22" height="12" fill="var(--accent-soft)"/>
-      <circle cx="268" cy="74" r="6" fill="var(--gold)"/>
-      <rect x="262" y="92" width="6" height="18" fill="var(--ink)"/>
-    </svg>`;
-  }
 
-  // ---- Stop 1: How simulation works ----
+  // ---- 0700 Huddle (How simulation works) ----
   function renderHowSim() {
     const QUIZ = [
       { q: 'If my simulated patient has a medication ordered, I can just say “I gave it” without doing the safety checks.', a: false, why: 'Under the fiction contract you treat the patient as real: look up the dose, scrub the port and complete every safety check.' },
@@ -161,32 +232,37 @@
       { q: 'Mistakes made during a scenario are discussed in debriefing so everyone can learn from them.', a: true, why: 'Simulation is a safe place to make mistakes. Clinical errors in a scenario are learning opportunities, not integrity violations.' },
     ];
     const body = h(`
-      <div class="phases" role="list">
-        <div class="phase" role="listitem"><strong>1 · Prebrief</strong>Your facilitator orients you to the room, simulator and your role, explains what the manikin can and cannot do, and gives you the patient report.</div>
-        <div class="phase" role="listitem"><strong>2 · Scenario</strong>You care for the patient as a team. The facilitator may give cues, play the provider on the phone, or pause the scenario.</div>
-        <div class="phase" role="listitem"><strong>3 · Debrief</strong>Right after, faculty lead a structured discussion of what happened, why, and what you would do next time. This is where most of the learning happens.</div>
+      <div class="hud">
+        <div>
+          <h2>Every simulation runs in three parts</h2>
+          <div class="phases" role="list">
+            <div class="ph" role="listitem"><div class="bar" style="background:var(--gold)"></div><span class="n">Part 1</span><b>Prebrief</b><p>Your facilitator orients you to the room, simulator and your role, explains what the manikin can and cannot do, and gives you the patient report.</p></div>
+            <div class="ph" role="listitem"><div class="bar" style="background:var(--green)"></div><span class="n">Part 2</span><b>Scenario</b><p>You care for the patient as a team. The facilitator may give cues, play the provider on the phone, or pause the scenario.</p></div>
+            <div class="ph" role="listitem"><div class="bar" style="background:var(--ink)"></div><span class="n">Part 3</span><b>Debrief</b><p>Right after, faculty lead a structured talk about what happened, why, and what you would do next time. Most of the learning happens here.</p></div>
+          </div>
+          <p class="len">Each part can last up to 90 minutes, depending on your level.</p>
+          <blockquote class="pull">“Treat the patient, family and team as real, and pretend as little as possible.”
+            <small>The fiction contract. Manikins can’t do everything a real patient can, so faculty make the scenario as real as they can and tell you its limits.</small></blockquote>
+          <div class="bring"><span class="kicker">Your ticket to sim</span>
+            <ul>
+              <li><b>Uniform</b>Full DON clinical uniform</li>
+              <li><b>ID badge</b>Your student ID badge</li>
+              <li><b>Stethoscope</b>Plus penlight and pen</li>
+              <li><b>References</b>Your clinical references</li>
+              <li><b>Prep work</b>Finished before you arrive</li>
+              <li><b>Phone away</b>Phones and smart watches put away</li>
+              <li><b>On time</b>Late arrival may count as an absence</li>
+            </ul></div>
+        </div>
+        <aside class="calls" aria-label="Safety rules">
+          <div class="call red"><b>Real emergency?</b><p class="say">“This is not a simulation.”</p><p>Anyone can say it, and the scenario stops. Call 911 for a life-threatening emergency.</p></div>
+          <div class="call red"><b>Real needles, simulated medications</b><p>Real needles are used. Never recap: use the red sharps containers. Simulated medications are not for human use. Tell faculty about a latex allergy before sim.</p></div>
+          <div class="call green"><b>A safe place to learn</b><p>Everyone is assumed to be capable and to want to improve. If a scenario becomes distressing, tell a facilitator. You may step out at any time.</p></div>
+          <div class="call ink"><b>Confidential and recorded</b><p>Keep the scenario and debriefing to yourself. Rooms have cameras and microphones; recordings are seen only by DON faculty and CSLC staff and kept about 14 days. Don’t take your own photos or video.</p></div>
+        </aside>
       </div>
-      <div class="cards" style="margin-top:16px">
-        <div class="card"><h3>${icon('<path d="M9 3h6l1 3H8z"/><rect x="5" y="6" width="14" height="15" rx="2"/><path d="M9 12h6M9 16h4"/>')}Come prepared</h3><ul>
-          <li>Full DON clinical uniform and student ID badge</li>
-          <li>Stethoscope, penlight, pen and clinical references</li>
-          <li>Prep work finished: it is your “ticket to sim”</li>
-          <li>Phones and smart watches put away</li>
-          <li>On time. Late arrival may count as an absence</li></ul></div>
-        <div class="card"><h3>${icon('<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>')}The fiction contract</h3>
-          <p>Manikins can’t do everything a real patient can. Faculty make the scenario as real as possible and tell you its limits. You agree to treat the patient, family and team as real and to “pretend” as little as possible.</p></div>
-        <div class="card"><h3>${icon('<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.2 2.2 1.8 3.5 1.8s2.5-.6 3.5-1.8M9 10h.01M15 10h.01"/>')}A safe place to learn</h3>
-          <p>Everyone is assumed to be capable and to want to improve. If a scenario becomes distressing, tell a facilitator at any point. You may step out.</p></div>
-        <div class="card"><h3>${icon('<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>')}Confidentiality &amp; recording</h3>
-          <p>Keep the scenario and debriefing to yourself. Rooms have cameras and microphones; recordings are viewed only by DON faculty and CSLC staff and are kept about 14 days. Don’t take your own photos or video.</p></div>
-        <div class="card"><h3>${icon('<path d="M12 3v10M12 17v.01"/><path d="M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>')}Safety</h3><ul>
-          <li>Real emergency: say <strong>“This is not a simulation.”</strong></li>
-          <li>Real needles are used. Never recap; use the red sharps containers</li>
-          <li>Simulated medications are not for human use</li>
-          <li>Tell faculty about a latex allergy before sim</li></ul></div>
-      </div>
-      <h2 style="margin-top:28px">Quick check</h2>
-      <p>Answer all five correctly to finish this stop. You can change an answer as many times as you like.</p>
+      <div class="section-title"><h2>Huddle check</h2></div>
+      <p>Answer all five correctly to check off the huddle. You can change an answer as many times as you like.</p>
       <div class="quiz" id="quiz"></div>`);
     const quiz = body.getElementById('quiz');
     const answers = {};
@@ -223,10 +299,9 @@
     { id: '211c', label: 'Peds 211-C', x: 326, y: 344, w: 234, h: 136, kind: 'sim', info: 'Pediatric simulation room 211-C. Manikins: SimJunior and SimBaby.' },
   ];
   function renderMap() {
-    const mine = state.room && state.room !== '217' ? PLACES.find((p) => p.id === state.room) : null;
+    const mine = PLACES.find((p) => p.id === myRooms()[0]);
     const TASKS = [
-      mine ? { ask: `Your simulation is in ${mine.label}. Find your room.`, id: mine.id }
-           : { ask: 'Your simulation is in the OB room. Find it.', id: '211e' },
+      { ask: multiRoom() ? `Your shift starts in ${mine.label}. Find it.` : `Your simulation is in ${mine.label}. Find your room.`, id: mine.id },
       { ask: 'After the scenario, where do you go to debrief?', id: '212' },
       { ask: 'You need a bag of IV fluids. Where do you get it?', id: 'fluids' },
       { ask: 'Where do you retrieve simulated medications?', id: 'simserve' },
@@ -253,7 +328,7 @@
             </g>
             <g class="entry" aria-hidden="true"><path d="M8 312h26M26 304l8 8-8 8"/><text x="4" y="300">In</text></g>
           </svg>
-          <p class="map-note">Room 217 (ICU / Surgery) is outside this suite: go down the hallway and to the left. It’s a good walk, so allow extra time.</p>
+          <p class="map-note">${multiRoom() ? '<strong>You’ll also visit Room 217.</strong> ' : ''}Room 217 (ICU / Surgery) is outside this suite: go down the hallway and to the left. It’s a good walk, so allow extra time.</p>
           <button class="btn" type="button" id="hall-btn" aria-expanded="false" aria-controls="hall-pano">Look around the hallway (360° photo)</button>
           <div class="pano pano-hall" id="hall-pano" hidden></div>
         </div>
@@ -298,12 +373,41 @@
     return body;
   }
 
-  // ---- Stop 3: Room walk-through (room data lives in js/room-*.js) ----
+  // ---- 0730 Room safety check (room data lives in js/room-*.js) ----
+  // Levels 0, 1, 3: 211-A in full. Level 2 (and Level 4 browsing): 211-A in full, then a quick look at 211-E, 211-C and 217.
   function renderRoom() {
+    const rooms = myRooms();
+    if (rooms.length === 1) return renderOneRoom(rooms[0], 'full', () => { showComplete('room'); });
+    const wrap = h(`<ol class="stepper" aria-label="Rooms on your shift"></ol><div id="room-one"></div>`);
+    const step = wrap.querySelector('.stepper'), host = wrap.getElementById('room-one');
+    let cur = rooms.find((k) => !state.rooms[k]) || rooms[0];
+    const draw = () => {
+      step.innerHTML = rooms.map((k, i) => `<li class="${state.rooms[k] ? 'done' : ''}"><button type="button" data-k="${k}" aria-current="${k === cur}">${esc(shortRoom(k))}<small>${state.rooms[k] ? '✓ Checked' : i === 0 ? 'Full check' : 'Quick look · 3 items'}</small></button></li>`).join('');
+      step.querySelectorAll('button').forEach((b) => { b.onclick = () => { cur = b.dataset.k; show(); step.querySelector(`[data-k="${cur}"]`)?.focus(); }; });
+    };
+    const show = () => {
+      openPanos.forEach((v) => { try { v.destroy(); } catch {} }); openPanos = [];
+      draw();
+      host.replaceChildren(renderOneRoom(cur, cur === rooms[0] ? 'full' : 'quick', () => {
+        state.rooms[cur] = true; save(); draw();
+        const nk = rooms.find((k) => !state.rooms[k]);
+        if (!nk) { showComplete('room'); return null; }
+        return { label: `Next room: ${shortRoom(nk)} →`, go: () => { cur = nk; show(); step.scrollIntoView({ block: 'start', behavior: 'smooth' }); } };
+      }));
+    };
+    show();
+    return wrap;
+  }
+  // A small "you are here" map of the suite for the room stage.
+  function miniMap(key) {
+    if (key === '217') return '<p class="mini">Room 217 is outside Suite 211: down the hallway and to the left.</p>';
+    const rects = PLACES.filter((p) => p.kind !== 'station').map((p) => `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="${p.id === key ? '#3fb58a' : p.kind === 'hall' ? 'none' : '#163437'}" stroke="#5c8e8a" stroke-width="6"/>`).join('');
+    return `<div class="mini"><svg viewBox="30 10 540 480" aria-hidden="true">${rects}</svg><span>You are here: <strong>${esc(shortRoom(key))}</strong> in Simulation Suite 211.</span></div>`;
+  }
+  function renderOneRoom(key, mode, onDone) {
     const rooms = window.SIMREADY_ROOMS || {};
-    const key = rooms[state.room] ? state.room : '211a';
     const R = rooms[key];
-    const other = state.room && state.room !== key;
+    const TASKS = mode === 'quick' ? R.tasks.filter((x) => QUICK_ROOM[key].includes(x.id)) : R.tasks;
     const seen = new Set();
     let t = 0;
     // Layout edit mode (for staff): open index.html?edit=1#/room
@@ -321,7 +425,7 @@
     const spots = R.spots.map((s) => `<g class="hot${s.always ? ' always' : ''}" data-id="${s.id}" role="button" tabindex="0" aria-label="${esc(s.name)}" transform="translate(${layoutOf(s).m.join(' ')})"><g class="rot"><g class="shape">${s.svg}</g></g>
         <text class="hot-label" x="${s.label[0]}" y="${s.label[1]}" text-anchor="middle">${esc(s.name.split(':')[0].replace(' and chart computer', ''))}</text></g>`).join('');
     const body = h(`
-      ${other ? `<p class="callout">The walk-through for <strong>${esc(ROOMS[state.room])}</strong> is coming soon. Explore 211-A for now. Every room has the same kinds of equipment, but always look around your own room during prebrief.</p>` : ''}
+      ${mode === 'quick' ? `<p class="callout"><strong>Quick look.</strong> You did the full safety check in ${esc(shortRoom(myRooms()[0]))}. Here, find ${TASKS.length} things that are different about ${esc(shortRoom(key))}.</p>` : ''}
       <div class="map-layout">
         <div class="panel map-panel">
           ${usePhoto ? `<div class="view-tabs tabs" role="group" aria-label="Room view"><button class="btn" type="button" data-view="photo" aria-pressed="true">Photo</button><button class="btn" type="button" data-view="map" aria-pressed="false">Map</button></div>` : ''}
@@ -341,23 +445,40 @@
             <textarea id="layout-out" rows="4" readonly hidden></textarea></div>` : ''}
         </div>
         <div>
-          <div class="panel challenge" aria-live="polite">
-            <p class="eyebrow">Find it · <span id="r-num"></span></p>
+          <div class="panel challenge">
+            <div aria-live="polite"><p class="eyebrow">Find it · <span id="r-num"></span></p>
             <h2 id="r-ask"></h2>
-            <p id="r-fb" class="fb"></p>
+            <p id="r-fb" class="fb"></p></div>
             <p id="r-hint" class="hint" hidden>Hard to see in the photo? Switch to <strong>Map</strong>.</p>
+            <div id="r-next"></div>
+            <ol class="chklist" id="r-list" aria-label="Safety check progress"></ol>
           </div>
-          <div class="panel" id="spot-info"><p class="eyebrow">Explore · <span id="r-seen">0</span> of ${R.spots.length} found</p><p>Point at anything in the room to see its name. Select it to learn what you’ll do with it.</p></div>
+          <div class="panel" id="spot-info"><p class="eyebrow">Explore · <span id="r-seen">0</span> of ${R.spots.length} found</p><p>Point at anything in the room to see its name${'ontouchstart' in window ? ' (on a touch screen, tap once)' : ''}. Select it to learn what you’ll do with it.</p></div>
+          <div class="panel">${miniMap(key)}</div>
         </div>
       </div>`);
     const plan = body.getElementById('roomplan'), ask = body.getElementById('r-ask'), num = body.getElementById('r-num'), fb = body.getElementById('r-fb'), info = body.getElementById('spot-info');
     const panoEl = body.getElementById('room-pano'), hint = body.getElementById('r-hint');
     body.getElementById('show-labels').onchange = (e) => { plan.classList.toggle('labels', e.target.checked); if (panoEl) panoEl.classList.toggle('labels', e.target.checked); };
-    const updateHint = () => { hint.hidden = !(viewMode === 'photo' && t < R.tasks.length && !R.photo.spots[R.tasks[t].id]); };
+    const list = body.getElementById('r-list'), nextBox = body.getElementById('r-next');
+    const shortName = (id) => R.spots.find((x) => x.id === id).name.split(':')[0].replace(' and chart computer', '');
+    const updateHint = () => { hint.hidden = !(viewMode === 'photo' && t < TASKS.length && R.photo && !R.photo.spots[TASKS[t].id]); };
+    let finished = false;
     const showTask = () => {
       updateHint();
-      if (t >= R.tasks.length) { num.textContent = 'all found'; ask.textContent = 'You know your way around the room.'; showComplete('room'); return; }
-      num.textContent = `${t + 1} of ${R.tasks.length}`; ask.textContent = R.tasks[t].ask;
+      list.innerHTML = TASKS.map((x, i) => i < t ? `<li class="done"><span class="box" aria-hidden="true">✓</span>${esc(shortName(x.id))}<span class="sr-only">, found</span></li>`
+        : i === t ? `<li class="now"><span class="box" aria-hidden="true"></span>Item ${i + 1}: answer the question above<span class="tag" aria-hidden="true">NOW</span></li>`
+        : `<li><span class="box" aria-hidden="true"></span>Item ${i + 1}</li>`).join('');
+      if (t >= TASKS.length) {
+        num.textContent = 'all found'; ask.textContent = mode === 'quick' ? `${shortRoom(key)} is checked.` : 'You know your way around the room.';
+        if (!finished) {
+          finished = true;
+          const nx = onDone();
+          if (nx) { nextBox.innerHTML = `<button class="btn primary" type="button">${esc(nx.label)}</button>`; nextBox.firstChild.onclick = nx.go; nextBox.firstChild.focus({ preventScroll: true }); }
+        }
+        return;
+      }
+      num.textContent = `${t + 1} of ${TASKS.length}`; ask.textContent = TASKS[t].ask;
     };
     showTask();
     let waiting = null;
@@ -366,8 +487,8 @@
       const s = R.spots.find((x) => x.id === g.dataset.id);
       [plan, panoEl].forEach((c) => c && c.querySelectorAll(`[data-id="${s.id}"]`).forEach((n) => n.classList.add('seen'))); seen.add(s.id);
       info.innerHTML = `<p class="eyebrow">Explore · ${seen.size} of ${R.spots.length} found</p><h3>${esc(s.name)}</h3><p>${esc(s.info)}</p><p><strong>In sim:</strong> ${esc(s.todo)}</p>`;
-      if (t >= R.tasks.length) return;
-      if (s.id === R.tasks[t].id) { fb.className = 'fb ok'; fb.innerHTML = `<strong>✓ Yes!</strong> That’s the ${esc(lowerFirst(s.name))}.`; waiting = nextAfterPause(fb, () => { waiting = null; t++; showTask(); }); }
+      if (t >= TASKS.length) return;
+      if (s.id === TASKS[t].id) { fb.className = 'fb ok'; fb.innerHTML = `<strong>✓ Yes!</strong> That’s the ${esc(lowerFirst(s.name))}.`; waiting = nextAfterPause(fb, () => { waiting = null; t++; showTask(); }); }
       else { fb.className = 'fb no'; fb.innerHTML = `<strong>Not that one.</strong> That’s the ${esc(lowerFirst(s.name))}. Try again.`; }
     };
     body.querySelectorAll('.hot').forEach((g) => { const L = layoutOf(R.spots.find((x) => x.id === g.dataset.id)); sizeShape(g, L.s, L.r); });
@@ -388,7 +509,7 @@
       setTimeout(() => setView('photo'), 0);
     }
     body.querySelectorAll('.hot').forEach((g) => {
-      g.addEventListener('click', () => pick(g));
+      g.addEventListener('click', () => { if (peekFirst(g, plan)) return; pick(g); });
       g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(g); } });
     });
     return body;
@@ -492,14 +613,14 @@
 
   // ---- Stop 4: Supply carts (211-A game) ----
   function renderCarts() {
-    const other = state.room && state.room !== '211a';
+    const other = multiRoom();
     const body = h(`
-      ${other ? `<p class="callout">The carts for <strong>${esc(ROOMS[state.room])}</strong> are coming soon. Practice with the 211-A carts for now. Many supplies are stored the same way, but always check your own room during prebrief.</p>` : ''}
-      <p id="cart-count" aria-live="polite"></p>
+      ${other ? `<p class="callout">The carts for 211-E, 211-C and 217 are being added. Practice with the 211-A carts for now, and always check each room’s own carts during prebrief.</p>` : ''}
+      <p id="cart-count" class="count" aria-live="polite"></p>
       <div class="game-host" id="game-host"><p style="padding:16px">Loading the supply carts…</p></div>`);
     const host = body.getElementById('game-host');
     const count = body.getElementById('cart-count');
-    const showCount = (el) => { el.textContent = `Scenarios completed: ${Math.min(state.carts.length, CARTS_NEEDED)} of ${CARTS_NEEDED}` + (state.carts.length > CARTS_NEEDED ? ` (${state.carts.length} total)` : ''); };
+    const showCount = (el) => { el.innerHTML = `Procedures gathered: <b>${Math.min(state.carts.length, CARTS_NEEDED)} of ${CARTS_NEEDED}</b>` + (state.carts.length > CARTS_NEEDED ? ` (${state.carts.length} total)` : ''); };
     showCount(count);
     fetch('game/211a-supply-practice.html')
       .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
@@ -520,16 +641,19 @@
     return body;
   }
 
-  // ---- Stop 6: Equipment practice ----
-  // ---- Stop 5: Meet your manikin (data in js/manikins.js) ----
+  // ---- 0800 Assess your patient (Meet your manikin; data in js/manikins.js) ----
+  // Level 2 (and Level 4 browsing): full exploration of the first manikin, then 2 key spots on each of the others.
   function renderManikin() {
     const M = window.SIMREADY_MANIKINS;
-    const ids = M.BY_ROOM[state.room] || ['simman'];
-    let found = {}, ruleOk = {}, tasksDone = false;
+    const list = myManikins(), ids = list.map((m) => m.key), roomOf = Object.fromEntries(list.map((m) => [m.key, m.room]));
+    const isQuick = (k) => ids.length > 1 && k !== ids[0];
+    let ruleOk = {};
+    const allMkDone = () => ids.every((k) => state.mks[k]);
     const body = h(`
-      <p class="callout">${state.room ? `In <strong>${esc(ROOMS[state.room])}</strong> you’ll care for ` : 'Your manikin depends on your room. Here is '}${ids.map((k) => `<strong>${esc(M.MANIKINS[k].name)}</strong>`).join(' and ')}.
-        ${state.room ? '' : 'Pick your room on the home screen to meet yours.'}</p>
-      ${ids.length > 1 ? `<div class="row tabs" role="group" aria-label="Choose a manikin">${ids.map((k, i) => `<button class="btn" type="button" data-m="${k}" aria-pressed="${i === 0}">${esc(M.MANIKINS[k].name)}</button>`).join('')}</div>` : ''}
+      <p class="callout">${ids.length > 1
+        ? `On your shift you’ll meet <strong>${ids.length} manikins</strong>. Explore <strong>${esc(M.MANIKINS[ids[0]].name)}</strong> in full, then find 2 key spots on each of the others.`
+        : `In <strong>${esc(ROOMS[ids.length ? roomOf[ids[0]] : '211a'])}</strong> you’ll care for <strong>${esc(M.MANIKINS[ids[0]].name)}</strong>.`}</p>
+      ${ids.length > 1 ? `<ol class="stepper" id="mk-steps" aria-label="Manikins on your shift"></ol>` : ''}
       <div class="map-layout">
         <div class="panel map-panel">
           <div class="view-tabs tabs" id="mk-view" role="group" aria-label="Manikin view" hidden><button class="btn" type="button" data-v="photo" aria-pressed="true">Photo</button><button class="btn" type="button" data-v="drawing" aria-pressed="false">Drawing</button></div>
@@ -540,12 +664,12 @@
           <p class="map-note" id="mk-draw-note">Front view. Your patient’s right side is on your left.</p>
         </div>
         <div>
-          <div class="panel challenge" aria-live="polite"><p class="eyebrow">Find it · <span id="mk-num"></span></p><h2 id="mk-ask"></h2><p id="mk-fb" class="fb"></p></div>
+          <div class="panel challenge"><div aria-live="polite"><p class="eyebrow">Find it · <span id="mk-num"></span></p><h2 id="mk-ask"></h2><p id="mk-fb" class="fb"></p></div><div id="mk-next"></div></div>
           <div class="panel" id="mk-info"><p>Point at a circle to see its name. Select it to learn what you can assess there.</p></div>
         </div>
       </div>
-      <h2 style="margin-top:28px">Caring for the manikin: okay or not okay?</h2>
-      <p>Answer all ${M.RULES.length} correctly to finish this stop, along with the find-it challenges.</p>
+      <div class="section-title"><h2>Caring for the manikin: okay or not okay?</h2></div>
+      <p>Answer all ${M.RULES.length} correctly. Together with the find-it challenges, this checks off the stop.</p>
       <div class="quiz" id="mk-rules"></div>`);
     const nameEl = body.getElementById('mk-name'), svg = body.getElementById('mk-svg'), ask = body.getElementById('mk-ask'), num = body.getElementById('mk-num'), fb = body.getElementById('mk-fb'), info = body.getElementById('mk-info');
     const photoBox = body.getElementById('mk-photo'), photoImg = body.getElementById('mk-img'), viewTabs = body.getElementById('mk-view');
@@ -559,7 +683,13 @@
       photoBox.hidden = photoNote.hidden = !usePhoto; drawNote.hidden = usePhoto; svg.toggleAttribute('hidden', usePhoto);
     };
     viewTabs.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => setMkView(b.dataset.v); });
-    const check = () => { if (tasksDone && M.RULES.every((_, j) => ruleOk[j])) showComplete('manikin'); };
+    const check = () => { if (allMkDone() && M.RULES.every((_, j) => ruleOk[j])) showComplete('manikin'); };
+    const steps = body.getElementById('mk-steps'), nextBox = body.getElementById('mk-next');
+    const drawSteps = () => {
+      if (!steps) return;
+      steps.innerHTML = ids.map((k) => `<li class="${state.mks[k] ? 'done' : ''}"><button type="button" data-m="${k}" aria-current="${cur && cur.key === k}">${esc(M.MANIKINS[k].name)}<small>${esc(shortRoom(roomOf[k]))} · ${state.mks[k] ? '✓ Done' : isQuick(k) ? '2 spots' : 'Full exploration'}</small></button></li>`).join('');
+      steps.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { show(b.dataset.m); steps.querySelector(`[data-m="${b.dataset.m}"]`)?.focus(); }; });
+    };
     let tasks = [], t = 0, cur, waiting = null;
     function show(key) {
       cur = Object.assign({ key }, M.MANIKINS[key]);
@@ -583,7 +713,10 @@
         return `<g class="mk-label" data-for="${id}"><path d="M${ex} ${ly - 5}L${L ? x - r : x + r} ${y}"/><text x="${lx}" y="${ly}" text-anchor="${L ? 'end' : 'start'}">${esc(M.SPOTS[id].name)}</text></g>`;
       }).join('')}</g>`;
       clearTimeout(waiting); waiting = null;
-      tasks = M.TASKS.filter((k) => cur.spots.includes(k.id)).slice(0, 5); t = 0; fb.textContent = ''; fb.className = 'fb';
+      tasks = isQuick(key) ? QUICK_MK[key].map((id) => M.TASKS.find((x) => x.id === id)).filter(Boolean) : M.TASKS.filter((k) => cur.spots.includes(k.id)).slice(0, 5);
+      t = 0; fb.textContent = ''; fb.className = 'fb'; nextBox.innerHTML = '';
+      info.innerHTML = `<p class="eyebrow">${esc(cur.name)}</p><p>Point at a circle to see its name. Select it to learn what you can assess there.</p>`;
+      drawSteps();
       next();
       svg.querySelectorAll('.mk-spot').forEach((g) => {
         // Show this spot's name while pointing at it or tabbing to it.
@@ -591,7 +724,7 @@
         const on = () => lab.classList.add('hover'), off = () => lab.classList.remove('hover');
         g.addEventListener('mouseenter', on); g.addEventListener('mouseleave', off);
         g.addEventListener('focus', on); g.addEventListener('blur', off);
-        g.addEventListener('click', () => pick(g));
+        g.addEventListener('click', () => { if (noHover.matches && !lab.classList.contains('hover')) { svg.querySelectorAll('.mk-label.hover').forEach((n) => n.classList.remove('hover')); on(); return; } pick(g); });
         g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(g); } });
       });
       // Photo view: the same spots as buttons placed on the photo.
@@ -607,14 +740,21 @@
           b.type = 'button'; b.className = 'mk-pin' + (lab ? ' lab-' + lab : ''); b.dataset.id = id; b.style.left = x + '%'; b.style.top = y + '%';
           b.setAttribute('aria-label', M.SPOTS[id].name);
           b.innerHTML = `<span class="pano-label">${esc(M.SPOTS[id].name)}</span>`;
-          b.onclick = () => pick(svg.querySelector(`.mk-spot[data-id="${id}"]`));
+          b.onclick = () => { if (peekFirst(b, photoBox)) return; pick(svg.querySelector(`.mk-spot[data-id="${id}"]`)); };
           photoBox.appendChild(b);
         });
       }
       setMkView(mkView);
     }
     function next() {
-      if (t >= tasks.length) { num.textContent = 'all found'; ask.textContent = 'You know your way around ' + cur.name + '.'; tasksDone = true; check(); return; }
+      if (t >= tasks.length) {
+        num.textContent = 'all found'; ask.textContent = 'You know your way around ' + cur.name + '.';
+        if (!state.mks[cur.key]) { state.mks[cur.key] = true; save(); drawSteps(); }
+        const nk = ids.find((k) => !state.mks[k]);
+        if (nk) { nextBox.innerHTML = `<button class="btn primary" type="button">Next: ${esc(M.MANIKINS[nk].name)} →</button>`; nextBox.firstChild.onclick = () => { show(nk); steps?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }; }
+        else if (!M.RULES.every((_, j) => ruleOk[j])) nextBox.innerHTML = '<p class="hint">Now answer the care questions below.</p>';
+        check(); return;
+      }
       num.textContent = (t + 1) + ' of ' + tasks.length; ask.textContent = tasks[t].ask;
     }
     function pick(g) {
@@ -628,10 +768,6 @@
       if (id === tasks[t].id) { fb.className = 'fb ok'; fb.innerHTML = `<strong>✓ Yes!</strong> That spot is for ${esc(nm)}.`; waiting = nextAfterPause(fb, () => { waiting = null; t++; next(); }); }
       else { fb.className = 'fb no'; fb.innerHTML = `<strong>Not that one.</strong> That spot is for ${esc(nm)}. Try again.`; }
     }
-    body.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => {
-      document.querySelectorAll('[data-m]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-      show(b.dataset.m);
-    });
     const rules = body.getElementById('mk-rules');
     M.RULES.forEach((item, i) => {
       const q = h(`<div class="q"><p>${i + 1}. ${esc(item.q)}</p><div class="row" role="group" aria-label="Question ${i + 1}">
@@ -648,7 +784,7 @@
       });
       rules.append(q);
     });
-    show(ids[0]);
+    show(ids.find((k) => !state.mks[k]) || ids[0]);
     return body;
   }
 
@@ -716,15 +852,16 @@
         mc('practice', 'Where do you practice signing in and retrieving a medication?', 'The medication machine trainer', ['Meditech charting', 'The infusion pump trainer', 'The supply carts'], 'The medication machine trainer lets you practice signing in and retrieving a medication.'),
       ],
     };
-    // Room questions come from the student's own room.
+    // Room questions come from the rooms on the student's shift.
     const rooms = window.SIMREADY_ROOMS || {};
-    const R = rooms[state.room] || rooms['211a'];
-    const spots = R.spots.filter((s) => s.todo && !/door/i.test(s.id));
     const short = (s) => s.name.split(':')[0];
-    pool.room = spots.map((s) => mc('room', `In ${R.name.split(' · ')[0]}, where do you do this? “${s.todo}”`, short(s), pickN(spots.filter((o) => o !== s && short(o) !== short(s)), 3).map(short), `That’s the ${lowerFirst(short(s))}.`));
-    // Manikin questions come from the student's own manikin(s).
+    pool.room = myRooms().flatMap((k) => {
+      const R = rooms[k], spots = R.spots.filter((s) => s.todo && !/door/i.test(s.id));
+      return spots.map((s) => mc('room', `In ${R.name.split(' · ')[0]}, where do you do this? “${s.todo}”`, short(s), pickN(spots.filter((o) => o !== s && short(o) !== short(s)), 3).map(short), `That’s the ${lowerFirst(short(s))}.`));
+    });
+    // Manikin questions come from the manikins on the student's shift.
     const M = window.SIMREADY_MANIKINS;
-    const ids = M.BY_ROOM[state.room] || ['simman'];
+    const ids = myManikins().map((m) => m.key);
     pool.manikin = [];
     ids.forEach((k) => {
       const m = M.MANIKINS[k];
@@ -741,24 +878,45 @@
   function renderReady() {
     const left = STOPS.filter((s) => s.id !== 'ready' && !state.done[s.id]);
     if (left.length) {
-      return h(`<div class="panel"><h2>Finish the other stops first</h2><p>The Ready check asks about every stop. You still have:</p>
-        <ul>${left.map((s) => `<li><a href="#/${s.id}">${esc(s.title)}</a></li>`).join('')}</ul></div>`);
+      return h(`<div class="panel"><h2>Hand-off opens at the end of your shift</h2><p>The Ready check asks about every stop. You still have:</p>
+        <ul class="chklist">${left.map((s) => `<li><span class="box" aria-hidden="true"></span><a href="#/${s.id}"><span class="mono">${s.time}</span> ${esc(s.title)}</a></li>`).join('')}</ul></div>`);
     }
     const body = h(`<div id="ready-area"></div>`);
     const area = body.getElementById('ready-area');
     const cert = (r) => {
-      area.innerHTML = `<div class="panel cert" id="cert">
-        <span class="stop-icon cert-icon" aria-hidden="true" style="-webkit-mask-image:url(img/icons/ready.svg);mask-image:url(img/icons/ready.svg)"></span>
-        <p class="eyebrow">SimReady · ATU Clinical Simulation &amp; Learning Center</p>
-        <h2>${esc(r.name)} is ready for simulation</h2>
-        <dl class="cert-facts">
-          <div><dt>Date</dt><dd>${esc(new Date(r.date + 'T12:00').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }))}</dd></div>
-          <div><dt>Room</dt><dd>${esc(ROOMS[r.room] || 'Not chosen')}</dd></div>
-          <div><dt>Ready check</dt><dd>${r.score} of ${READY_COUNT}</dd></div>
-          <div><dt>Completion code</dt><dd class="cert-code">${esc(r.code)}</dd></div>
-        </dl>
-        <p class="cert-note">Screenshot or print this page and turn it in the way your instructor asks. Nothing is sent from SimReady.</p>
-        <div class="row no-print"><button class="btn primary" type="button" id="print">Print</button><button class="btn" type="button" id="again">Take the check again</button><a class="btn" href="#/home">Back to your path</a></div></div>`;
+      const M = window.SIMREADY_MANIKINS, first = myRooms()[0];
+      const mk = myManikins().find((m) => M.PHOTOS[m.key]);
+      area.innerHTML = `<div class="report-s">
+        <div class="cert" id="cert">
+          <div class="seal" aria-hidden="true">SIM<br>READY<br>ATU · CSLC</div>
+          <span class="kicker">Shift report · orientation complete</span>
+          <h2>${esc(r.name)} is ready for simulation.</h2>
+          <dl>
+            <dt>Date</dt><dd>${esc(new Date(r.date + 'T12:00').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }))}</dd>
+            ${r.level != null && r.level !== '' ? `<dt>Level</dt><dd>Level ${esc(r.level)}</dd>` : ''}
+            <dt>${r.room === 'all' ? 'Rooms' : 'Room'}</dt><dd>${esc(ROOMS[r.room] || 'Not chosen')}</dd>
+            <dt>Ready check</dt><dd>${r.score} of ${READY_COUNT}</dd>
+          </dl>
+          <p class="kicker">Completion code</p>
+          <span class="cert-code">${esc(r.code)}</span>
+          <p class="cert-note">Screenshot or print this page and turn it in the way your instructor asks. Nothing is sent from SimReady.</p>
+          <div class="row no-print"><button class="btn primary" type="button" id="print">Print shift report</button><button class="btn" type="button" id="again">Take the check again</button></div>
+        </div>
+        <div>
+          <span class="kicker">Before sim day</span><h2>Three things to do next</h2>
+          <ol class="next-list">
+            <li><div><b>Finish your prep work</b>It’s your ticket to sim.</div></li>
+            <li><div><b>Check your uniform and supplies</b>DON uniform, ID badge, stethoscope, penlight and pen.</div></li>
+            <li><div><b>Be on time</b>Prebrief is usually in Debrief Room 212. Late arrival may count as an absence.</div></li>
+          </ol>
+          <div style="margin-top:28px"><span class="kicker">You’ve already been here</span>
+            <div class="thumbs">
+              <figure>${roomPhoto(first, 'ph', 1.6)}<figcaption>Your room · ${esc(shortRoom(first))}</figcaption></figure>
+              ${mk ? `<figure><img src="${M.PHOTOS[mk.key].src}" alt=""><figcaption>Your patient · ${esc(M.MANIKINS[mk.key].name)}</figcaption></figure>` : ''}
+              <figure><img src="img/rooms/fluids-cabinet.jpg" alt=""><figcaption>Fluids cabinet</figcaption></figure>
+            </div></div>
+        </div></div>`;
+      aimPhotos(area);
       area.querySelector('#print').onclick = () => window.print();
       area.querySelector('#again').onclick = start;
     };
@@ -773,7 +931,8 @@
         const name = area.querySelector('#ready-name').value.trim().replace(/\s+/g, ' ');
         if (!name) return;
         const d = new Date(), date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        state.ready = { name, date, room: state.room, score, code: readyCode(name, date, state.room) };
+        const room = levelNum() === null ? '211a' : codeRoom();
+        state.ready = { name, date, room, level: state.level, score, code: readyCode(name, date, room) };
         save(); markDone('ready'); updateProgress();
         cert(state.ready);
       };
@@ -783,6 +942,7 @@
       const show = () => {
         const it = qs[i];
         area.innerHTML = `<div class="panel">
+          <div class="qprog" aria-hidden="true">${qs.map((_, j) => `<i class="${j < i ? 'on' : j === i ? 'cur' : ''}"></i>`).join('')}</div>
           <p class="eyebrow">Question ${i + 1} of ${qs.length} · ${esc(STOPS.find((s) => s.id === it.stop).title)}</p>
           <h2 class="ready-q">${esc(it.q)}</h2>
           <div class="ready-opts" role="group" aria-label="Answers">${it.opts.map((o) => `<button class="btn" type="button">${esc(o)}</button>`).join('')}</div>
@@ -820,17 +980,165 @@
     return body;
   }
 
+  // ---- Practice patient for the two new stops ----
+  // Taylor Morgan is the SimEHR orientation practice patient (MRN ORIENT-001). She is not one of the simulation
+  // scenario patients, so these activities never preview a scenario.
+  // DRAFT CLINICAL CONTENT: written for the Simulation Technician to review and approve before students use it.
+  const PRACTICE_PT = { band: 'MORGAN, TAYLOR', name: 'Morgan, Taylor', dob: '03/14/1968', mrn: 'ORIENT-001', room: '101-1', allergy: 'SULFA' };
+
+  // ---- 0805 Patient ID check ----
+  function renderPatientId() {
+    const P = PRACTICE_PT;
+    const ASK = {
+      q: 'You walk in to give Taylor Morgan her 0900 medications. How do you ask her to identify herself?',
+      opts: [
+        { t: '“Can you tell me your full name and date of birth?”', ok: true, why: 'An open question lets the patient give you the information, so you can compare it with the wristband and the MAR.' },
+        { t: '“You’re Taylor Morgan, right?”', ok: false, why: 'A yes-or-no question invites the patient to agree, even if they are confused, hard of hearing or not the person you think.' },
+        { t: '“Are you the patient in bed 101-1?”', ok: false, why: 'A room or bed number is never a patient identifier. Patients move, and beds get reassigned.' },
+      ],
+    };
+    const CASES = [
+      { mar: { name: 'Morgan, Taylor', dob: '03/14/1968', mrn: 'ORIENT-001', med: 'Ceftriaxone 1 g IVPB · daily · due 0900' }, ok: true,
+        why: 'Name and date of birth on the wristband match the MAR. Two identifiers confirmed: go on with the rest of your medication safety checks.' },
+      { mar: { name: 'Morgan, Taylor', dob: '03/14/1986', mrn: 'ORIENT-001', med: 'Lisinopril 10 mg PO · daily · due 0900' }, ok: false,
+        why: 'The MAR says 1986; the wristband says 1968. If either identifier doesn’t match, stop and clarify before you give anything.' },
+      { mar: { name: 'Morgan, Tyler', dob: '03/14/1968', mrn: 'ORIENT-001', med: 'Acetaminophen 650 mg PO · every 6 hours PRN' }, ok: false,
+        why: 'The first name on the MAR is Tyler, not Taylor. A near-match is still a mismatch: stop and clarify.' },
+      { mar: { name: 'Reyes, Jordan', dob: '07/19/1972', mrn: 'ORIENT-002', med: 'Lisinopril 10 mg PO · daily · due 0900' }, ok: false, sameRoom: true,
+        why: 'This MAR is for Room 101-1, but it belongs to a different patient. The room number matching doesn’t count: it is not an identifier.' },
+    ];
+    const band = `<div class="card"><p class="lbl">Patient’s wristband</p>
+      <div class="band"><span class="bc" aria-hidden="true"></span><dl><dt>Name</dt><dd>${P.band}</dd><dt>DOB</dt><dd>${P.dob}</dd><dt>MRN</dt><dd>${P.mrn}</dd></dl></div>
+      <span class="allergy">ALLERGY: ${P.allergy}</span></div>`;
+    const body = h(`
+      <p class="callout">Practice patient: <strong>Taylor Morgan</strong>, the same patient you’ll chart on in the practice chart. She isn’t one of your simulation patients.</p>
+      <div class="panel idq" id="id-area" aria-live="polite"></div>`);
+    const area = body.getElementById('id-area');
+    let step = -1;
+    const progress = () => `<ol class="chklist" aria-label="Patient ID check progress">${[{ l: 'Ask the patient' }, ...CASES.map((_, i) => ({ l: `MAR check ${i + 1}` }))].map((x, i) => {
+      const k = i - 1, cls = k < step ? 'done' : k === step ? 'now' : '';
+      return `<li class="${cls}"><span class="box" aria-hidden="true">${cls === 'done' ? '✓' : ''}</span>${x.l}${cls === 'now' ? '<span class="tag" aria-hidden="true">NOW</span>' : ''}</li>`;
+    }).join('')}</ol>`;
+    const showAsk = () => {
+      area.innerHTML = `<div class="idcheck"><div>${band}</div><div><p class="eyebrow">Step 1 · Ask</p><h2>${esc(ASK.q)}</h2>
+        <div class="choices" role="group" aria-label="Choose what to say">${ASK.opts.map((o, i) => `<button class="btn" type="button" data-i="${i}">${esc(o.t)}</button>`).join('')}</div>
+        <p class="fb" aria-live="polite"></p><div class="row" id="id-next"></div></div></div>${progress()}`;
+      const fb = area.querySelector('.fb');
+      area.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => {
+        const o = ASK.opts[+b.dataset.i];
+        fb.className = 'fb ' + (o.ok ? 'ok' : 'no');
+        fb.innerHTML = `<strong>${o.ok ? 'Correct.' : 'Not quite.'}</strong> ${esc(o.why)}`;
+        if (o.ok) { area.querySelectorAll('[data-i]').forEach((x) => { x.disabled = true; }); nextBtn('Check the MAR →', () => { step = 0; showCase(); }); }
+      });
+    };
+    const nextBtn = (label, go) => { const box = area.querySelector('#id-next'); box.innerHTML = `<button class="btn primary" type="button">${esc(label)}</button>`; box.firstChild.onclick = go; box.firstChild.focus(); };
+    const showCase = () => {
+      const C = CASES[step];
+      area.innerHTML = `<p class="eyebrow">MAR check ${step + 1} of ${CASES.length}</p><h2>Does the MAR entry belong to this patient?</h2>
+        <div class="idcheck">${band}
+          <div class="card mar"><p class="lbl">MAR · Room ${P.room}</p><dl><dt>Name</dt><dd>${esc(C.mar.name)}</dd><dt>DOB</dt><dd>${esc(C.mar.dob)}</dd><dt>MRN</dt><dd>${esc(C.mar.mrn)}</dd></dl>
+            <p class="med">${esc(C.mar.med)}</p></div></div>
+        <div class="row" role="group" aria-label="Your decision" style="margin-top:16px"><button class="btn" type="button" data-v="match">Match: continue</button><button class="btn" type="button" data-v="stop">Stop and clarify</button></div>
+        <p class="fb" aria-live="polite"></p><div class="row" id="id-next"></div>${progress()}`;
+      const fb = area.querySelector('.fb');
+      area.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => {
+        const ok = (b.dataset.v === 'match') === C.ok;
+        fb.className = 'fb ' + (ok ? 'ok' : 'no');
+        fb.innerHTML = `<strong>${ok ? 'Correct.' : 'Not quite. Look again.'}</strong> ${ok ? esc(C.why) : 'Compare the name and date of birth, letter by letter and number by number.'}`;
+        if (!ok) return;
+        area.querySelectorAll('[data-v]').forEach((x) => { x.disabled = true; });
+        if (step + 1 < CASES.length) nextBtn('Next MAR check →', () => { step++; showCase(); });
+        else { step++; area.querySelector('.chklist').outerHTML = progress(); showComplete('patientid'); }
+      });
+    };
+    showAsk();
+    return body;
+  }
+
+  // ---- 0825 SBAR call ----
+  function renderSbar() {
+    const P = PRACTICE_PT;
+    const STEPS = [
+      { k: 'S', name: 'Situation', prompt: 'This is Dr. Lee.', opts: [
+        { t: 'This is [your name], the nurse caring for Taylor Morgan in Room 101-1. I’m calling because her oxygen saturation is 89% even after I increased her oxygen.', ok: true },
+        { t: 'Hi, it’s the nurse on the med-surg unit. I just wanted to update you on a few of my patients.', ok: false, dr: 'Which patient? And what’s going on with them right now?' },
+        { t: 'Taylor Morgan came in last night from the emergency department with four days of cough and fever…', ok: false, dr: 'Okay, but why are you calling me right now?' },
+      ] },
+      { k: 'B', name: 'Background', prompt: 'Okay. Tell me about her.', opts: [
+        { t: 'She’s 58, admitted last night with right lower lobe pneumonia, and is on IV ceftriaxone. She’s a full code and allergic to sulfa.', ok: true },
+        { t: 'She has hypertension, had an appendectomy at 20, lives with her spouse, has never smoked and drinks occasionally…', ok: false, dr: 'That’s a lot of history. Why was she admitted, and what is she being treated with?' },
+        { t: 'You know her: she’s the pneumonia patient.', ok: false, dr: 'Remind me. How old is she, what’s she on, and what’s her code status?' },
+      ] },
+      { k: 'A', name: 'Assessment', prompt: 'What are you seeing?', opts: [
+        { t: 'Respiratory rate 26, heart rate 112, temperature 100.8, blood pressure 124/78, and SpO₂ 89% on 4 liters. Crackles in the right base, and she says she’s more short of breath. I’m concerned her breathing is getting worse.', ok: true },
+        { t: 'Her vitals are a little off and she just doesn’t look great.', ok: false, dr: 'What are her actual numbers? And what do you hear in her lungs?' },
+        { t: 'I think she’s going septic and needs to go to the ICU.', ok: false, dr: 'What are you seeing that makes you think that? Give me her vital signs and your assessment.' },
+      ] },
+      { k: 'R', name: 'Recommendation', prompt: 'What do you need from me?', opts: [
+        { t: 'I’d like you to come and evaluate her. Is there anything you want me to do before you get here?', ok: true },
+        { t: 'Nothing really. I just wanted to let you know.', ok: false, dr: 'You called because she’s getting worse. What would you like me to do?' },
+        { t: 'Should I just keep turning her oxygen up?', ok: false, dr: 'Tell me clearly what you’re asking for. Do you want me to come see her?' },
+      ] },
+    ];
+    const body = h(`
+      <div class="sbar">
+        <div>
+          <ol class="sbar-steps" id="sb-steps" aria-label="SBAR progress"></ol>
+          <div class="call-head"><span class="dot" aria-hidden="true"></span><div><strong>Dr. Avery Lee</strong><small>Attending provider · on the phone</small></div></div>
+          <div class="call-log" id="sb-log" aria-live="polite"></div>
+          <div id="sb-turn"></div>
+        </div>
+        <aside class="chart-card" aria-label="Your patient">
+          <span class="kicker">Before you call</span>
+          <h3>Taylor Morgan · Room ${P.room}</h3>
+          <dl>
+            <dt>Age</dt><dd>58</dd><dt>Admitted</dt><dd>Last evening</dd><dt>Diagnosis</dt><dd>Right lower lobe pneumonia</dd>
+            <dt>Treatment</dt><dd>Ceftriaxone 1 g IV daily</dd><dt>Code</dt><dd>Full code</dd><dt>Allergy</dt><dd>Sulfa (rash)</dd>
+            <dt>O₂ order</dt><dd>Nasal cannula, titrate to keep SpO₂ ≥ 92%</dd>
+          </dl>
+          <p style="margin:12px 0 6px"><strong>Now, 0900:</strong> she says she’s more short of breath. You raised her oxygen from 2 to 4 L per the order. Ten minutes later:</p>
+          <dl><dt>RR</dt><dd>26</dd><dt>HR</dt><dd>112</dd><dt>BP</dt><dd>124/78</dd><dt>Temp</dt><dd>100.8 °F</dd><dt>SpO₂</dt><dd>89% on 4 L</dd><dt>Lungs</dt><dd>Crackles, right base</dd></dl>
+        </aside>
+      </div>`);
+    const log = body.getElementById('sb-log'), turn = body.getElementById('sb-turn'), stepsEl = body.getElementById('sb-steps');
+    let i = 0;
+    const say = (who, text) => { const p = document.createElement('p'); p.className = who === 'you' ? 'say-you' : 'say-dr'; p.innerHTML = `<b>${who === 'you' ? 'You' : 'Dr. Lee'}</b>${esc(text)}`; log.append(p); };
+    const drawSteps = () => { stepsEl.innerHTML = STEPS.map((s, j) => `<li class="${j < i ? 'done' : j === i ? 'now' : ''}">${s.k}<small>${s.name}</small></li>`).join(''); };
+    const ask = () => {
+      drawSteps();
+      if (i >= STEPS.length) {
+        say('dr', 'Thank you, that’s clear. I’ll come and see her now. Recheck her vital signs, and call me back if anything changes before I get there.');
+        turn.innerHTML = '<p class="fb ok"><strong>✓ That’s a complete SBAR.</strong> Situation, background, assessment and a clear request, in that order.</p>';
+        showComplete('sbar');
+        return;
+      }
+      const S = STEPS[i];
+      say('dr', S.prompt);
+      turn.innerHTML = `<p class="eyebrow" style="margin-top:16px">${S.k} · ${S.name}</p><p><strong>${i === 0 ? 'What do you say first?' : 'Choose your reply.'}</strong></p>
+        <div class="choices" role="group" aria-label="${S.name}: choose your reply">${S.opts.map((o, j) => `<button class="btn" type="button" data-j="${j}">${esc(o.t)}</button>`).join('')}</div><p class="fb" aria-live="polite"></p>`;
+      const fb = turn.querySelector('.fb');
+      turn.querySelectorAll('[data-j]').forEach((b) => b.onclick = () => {
+        const o = S.opts[+b.dataset.j];
+        if (o.ok) { say('you', o.t); i++; ask(); turn.querySelector('button')?.focus({ preventScroll: true }); return; }
+        b.disabled = true;
+        fb.className = 'fb no'; fb.innerHTML = `<strong>Dr. Lee asks:</strong> “${esc(o.dr)}” Try a different reply.`;
+      });
+    };
+    ask();
+    return body;
+  }
+
   // ---- Staff code checker: open index.html?check=1 (not linked for students; nothing is saved or sent) ----
   function renderChecker() {
     const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const roomOpts = Object.entries(ROOMS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+    const roomOpts = `<option value="211a">211-A (Levels 0, 1 and 3)</option><option value="all">All four rooms (Levels 2 and 4)</option>`;
     const frag = h(`
-      <div class="stop-head"><div><h1>Check a completion code</h1>
-        <p>Staff only. Enter what is on the student’s completion page. Nothing here is saved or sent.</p></div></div>
+      <header class="opener"><span class="tm" aria-hidden="true">✓</span><div><span class="kicker">Staff only</span><h1>Check a completion code</h1>
+        <p>Enter what is on the student’s shift report. Nothing here is saved or sent.</p></div></header>
       <form class="panel checker" id="checker" autocomplete="off">
         <label>Student name<input id="ck-name" type="text" required maxlength="60"></label>
         <label>Date on the page<input id="ck-date" type="date" value="${today}" required></label>
-        <label>Room<select id="ck-room">${roomOpts}<option value="">Not chosen</option></select></label>
+        <label>Room on the shift report<select id="ck-room">${roomOpts}</select></label>
         <label>Completion code<input id="ck-code" type="text" required maxlength="12" placeholder="SR-XXX-XXX"></label>
         <div class="row"><button class="btn primary" type="submit">Check code</button><button class="btn" type="reset">Clear</button></div>
         <p id="ck-result" class="fb" aria-live="polite"></p>
@@ -851,28 +1159,26 @@
     return frag;
   }
 
-  // ---- Stops still being built ----
-  function renderSoon(stop) {
-    return h(`<div class="panel soon-art">
-      <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="var(--room)"/><path d="M38 78l16-30 10 18 8-12 12 24z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/><circle cx="80" cy="42" r="7" fill="var(--gold)"/></svg>
-      <h2>Coming soon</h2>
-      <p>This stop is being built. Continue with the other stops for now.</p>
-      <a class="btn primary" href="#/home">Back to your path</a></div>`);
-  }
-
   // ---- Router ----
   function route() {
     const id = (location.hash.replace(/^#\/?/, '') || 'home').split('/')[0];
     const stop = STOPS.find((s) => s.id === id);
-    if (new URLSearchParams(location.search).has('check')) { view.replaceChildren(renderChecker()); document.title = 'Check a completion code · SimReady'; return; }
     openPanos.forEach((v) => { try { v.destroy(); } catch {} }); openPanos = [];
+    if (new URLSearchParams(location.search).has('check')) {
+      currentId = 'check'; document.body.dataset.tone = 'paper';
+      view.replaceChildren(renderChecker()); document.title = 'Check a completion code · SimReady'; updateProgress(); return;
+    }
+    currentId = stop ? stop.id : 'home';
+    document.body.dataset.tone = stop ? stop.tone : 'paper';
     view.replaceChildren(stop ? stopShell(stop, stop.render(stop)) : renderHome());
-    document.title = (stop ? stop.title + ' · ' : '') + 'SimReady · CSLC';
+    document.title = (stop ? `${stop.time} ${stop.title} · ` : '') + 'SimReady · CSLC';
     window.scrollTo(0, 0);
-    (view.querySelector('h1') || view).setAttribute('tabindex', '-1');
-    if (route.ran) (view.querySelector('h1') || view).focus();
+    const head = view.querySelector('h1') || view;
+    head.setAttribute('tabindex', '-1');
+    if (route.ran) head.focus({ preventScroll: true });
     route.ran = true;
     updateProgress();
+    aimPhotos();
   }
   window.addEventListener('hashchange', route);
   route();

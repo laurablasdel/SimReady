@@ -61,7 +61,7 @@ window.SIMREADY_ROOMS['217'] = {
       info: 'Tall gray cabinets with glass doors in the corner. They hold linens and bedside supplies.',
       todo: 'Look here for larger supplies you need during the scenario.',
       svg: `<rect class="cabinet gray" x="400" y="290" width="96" height="126" rx="3"/><path class="bins" d="M432 290v126M464 290v126"/>` },
-    { id: 'computer', move: [-121, -93], rotate: 270, name: 'Medication dispensing machine', label: [463, 203],
+    { id: 'computer', move: [-121, -93], rotate: 270, name: 'SimCab Rx medication machine', label: [463, 203],
       info: 'The medication dispensing machine for Room 217: a white rolling cart with a screen on top and locked drawers below, just inside the door.',
       todo: 'Get your patient’s medications here.',
       svg: `<rect class="cart white" x="430" y="110" width="66" height="86" rx="4"/><path class="drawers" d="M430 132h66M430 152h66M430 172h66"/><rect class="screen" x="438" y="114" width="50" height="10" rx="2"/>` },
