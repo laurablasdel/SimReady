@@ -443,7 +443,7 @@
     const count = body.getElementById('cart-count');
     const showCount = (el) => { el.textContent = `Scenarios completed: ${Math.min(state.carts.length, CARTS_NEEDED)} of ${CARTS_NEEDED}` + (state.carts.length > CARTS_NEEDED ? ` (${state.carts.length} total)` : ''); };
     showCount(count);
-    fetch('../game/211a-supply-practice.html')
+    fetch('game/211a-supply-practice.html')
       .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
       .then((html) => {
         host.innerHTML = html;

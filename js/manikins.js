@@ -95,7 +95,9 @@ window.SIMREADY_MANIKINS = (() => {
   const MANIKINS = {
     simman: { name: 'SimMan 3G', body: 'adult', who: 'Adult patient', spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'brachial', 'radial', 'ivarm', 'femoral', 'pedal'],
       notes: { head: 'Talk to your patient. A faculty member answers through a speaker in the manikin, so introduce yourself and ask questions as you would with a real patient. The pupils react to light, so check them with your penlight.' } },
-    adult217: { name: 'Adult manikin', body: 'adult', who: 'Adult patient', spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'radial', 'ivarm', 'femoral', 'pedal'] },
+    // SimMan 3G PLUS (Room 217, user confirmed 2026-12-14): same pulse sites and light-reactive pupils as SimMan 3G.
+    adult217: { name: 'SimMan 3G PLUS', body: 'adult', who: 'Adult patient', spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'brachial', 'radial', 'ivarm', 'femoral', 'pedal'],
+      notes: { head: 'Talk to your patient. A faculty member answers through a speaker in the manikin, so introduce yourself and ask questions as you would with a real patient. The pupils react to light, so check them with your penlight.' } },
     simmom: { name: 'SimMom', body: 'adult', who: 'Laboring mother', spots: ['head', 'carotid', 'lungs', 'heart', 'abdomen', 'brachial', 'radial', 'ivarm', 'ivarm2'],
       notes: { ivarm: 'SimMom already has an IV port on her right arm, and a second one on her left arm. Use them to give IV fluids and IV medications.',
         radial: 'Feel the radial pulse at the right wrist. SimMom has a radial pulse on the right side only.',

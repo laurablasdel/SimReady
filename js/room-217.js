@@ -5,7 +5,7 @@
 window.SIMREADY_ROOMS = window.SIMREADY_ROOMS || {};
 window.SIMREADY_ROOMS['217'] = {
   name: '217 · ICU Simulation Suite',
-  manikin: 'Adult manikin',
+  manikin: 'SimMan 3G PLUS',
   intro: 'You are looking down at Room 217 from above. It is down the hallway and to the left, away from the 211 suite. The door is at the top right.',
   viewBox: '0 0 520 460',
   // Fixed room shell (walls and floor). The door is an item so it can be moved in edit mode.
@@ -49,8 +49,8 @@ window.SIMREADY_ROOMS['217'] = {
       info: 'IV pole with the infusion pump, near the head of the bed.',
       todo: 'Hang fluids and program infusions here. Practice in the Equipment practice stop.',
       svg: `<circle class="pole" cx="150" cy="390" r="15"/><rect class="pump" x="136" y="356" width="28" height="24" rx="4"/><circle class="pole-dot" cx="150" cy="390" r="4"/>` },
-    { id: 'bed', move: [-114, -58], rotate: 90, name: 'Bed and adult manikin', label: [264, 244],
-      info: 'Hospital bed with the adult manikin, head toward the far wall.',
+    { id: 'bed', move: [-114, -58], rotate: 90, name: 'Bed and SimMan 3G PLUS', label: [300, 244],
+      info: 'Hospital bed with the SimMan 3G PLUS manikin, head toward the far wall.',
       todo: 'Assess and care for your patient here.',
       svg: `<rect class="bed" x="194" y="200" width="116" height="214" rx="14"/><rect class="blanket" x="202" y="208" width="100" height="130" rx="10"/><ellipse class="pillow" cx="252" cy="392" rx="38" ry="14"/><circle class="head" cx="252" cy="384" r="16"/><ellipse class="body" cx="252" cy="314" rx="29" ry="46"/>` },
     { id: 'monitor', move: [-300, -230], rotate: 270, name: 'Patient monitor', label: [428, 380],
