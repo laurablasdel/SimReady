@@ -573,3 +573,14 @@ label.grow input{font:inherit;font-weight:400;padding:10px 12px;border:1px solid
 .pump-panel{margin-bottom:14px}
 .pump-panel>.row,.pump-panel .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .pump-frame{display:block;width:100%;height:min(1100px,88vh);min-height:640px;border:0;border-radius:10px;margin-top:12px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+
+/* IV pump activities (Equipment practice) */
+.pump-acts{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}
+.pump-act{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.pump-act .mark{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;color:#fff}
+.pump-act.done .mark{background:var(--green);border-color:var(--green)}
+.pump-act .txt{display:grid;gap:2px;font-size:14px}
+.pump-act .txt span{color:var(--muted)}
+.pump-act .txt .st{color:var(--ink);font-weight:600}
+.pump-act.open{outline:3px solid var(--accent);outline-offset:1px}
+@media (max-width:560px){.pump-act{grid-template-columns:28px 1fr}.pump-act .btn{grid-column:2;justify-self:start}}

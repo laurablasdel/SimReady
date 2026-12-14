@@ -790,10 +790,9 @@
 
   function renderPractice() {
     const lvl = state.level === '' ? null : Number(state.level);
-    const pumpTip = lvl === null ? 'Choose your level on the home screen to see which pump activity fits you.'
-      : lvl <= 1 ? 'Level ' + lvl + ': practice a primary infusion with simple IV fluids.'
-      : lvl <= 3 ? 'Level ' + lvl + ': practice a primary infusion with a secondary infusion' + (lvl >= 2 ? ', and blood-infusion setup.' : '.')
-      : 'Level 4: practice primary and secondary infusions and blood-infusion setup.';
+    const pumpTip = lvl === null ? 'Choose your level on the home screen so your practice orders match your level.'
+      : lvl <= 1 ? 'Level ' + lvl + ': your practice orders are basic IV fluids and IV piggyback antibiotics.'
+      : 'Level ' + lvl + ': your practice orders come from Med-Surg, ICU, Labor & Delivery and Pediatrics.';
     const TOOLS = [
       { id: 'chart', name: 'Meditech charting · ATU Simulation Hospital', url: 'https://laurajobe.github.io/ATU-Meditech-Simulation-Hospital/', note: 'Find your patient, review orders and document an assessment.' },
       { id: 'med', name: 'Medication machine', url: 'https://laurajobe.github.io/Medication-Machine/', note: 'Practice signing in and retrieving a medication.' },
@@ -803,37 +802,70 @@
     const allDone = () => TOOLS.every((x) => state.tools[x.id]) && state.tools.pump && (!needsSimcab || state.tools.simcab);
     const body = h(`<div id="pump-slot"></div><div id="simcab-slot"></div><p>Each tool below opens in a new tab. When you have practiced with it, tick the box.</p><div class="tool-list" id="tools"></div>`);
     const list = body.getElementById('tools');
-    // IV pump: the IV Pump Practice Lab runs inside SimReady (copied to trainers/pump). It reports each graded
-    // practice order with an "ivp-result" event; the first correctly programmed order checks the pump off.
+    // IV pump: the IV Pump Practice Lab runs inside SimReady (copied to trainers/pump), locked to the modular pump.
+    // Three activities check the pump off: hang the fluids, the alarm drill, and one practice order programmed
+    // correctly. The pump check is an optional self-check with no grade. The trainer reports progress with
+    // "ivp-goal" (guided activities) and "ivp-result" (practice orders) events.
     {
+      if (state.tools.pump && state.tools.pumpOrder === undefined) state.tools.pumpOrder = true; // progress saved before the pump activities existed
+      const ACTS = [
+        { id: 'pumpHang', mode: 'hang', name: 'Hang the fluids', note: 'Hang two IV fluids and a piggyback on the IV pole, prime, load and trace each line, then program all three.' },
+        { id: 'pumpAlarms', mode: 'alarms', name: 'Alarms: stop the beeping', note: 'Channel A alarms five different ways. Silence it, find the cause, fix it and get it infusing again.' },
+        { id: 'pumpOrder', mode: 'practice', name: 'Program a practice order', note: 'A new order each round. Program one correctly.' },
+        { id: 'pumpCheck', mode: 'check', name: 'Pump check (optional)', note: 'Hang, program and fix an alarm with no step-by-step hints. A self-check only: no score is kept.', optional: true },
+      ];
+      const REQ = ACTS.filter((x) => !x.optional);
+      const pumpDone = () => REQ.every((x) => state.tools[x.id]);
+      state.tools.pump = pumpDone();
       const pumpPanel = h(`<section class="panel pump-panel" aria-labelledby="pump-h">
-          <div class="row"><div style="flex:1;min-width:220px"><h3 id="pump-h">IV infusion pump</h3>
+          <h3 id="pump-h">IV infusion pump</h3>
+          <p class="levels">This is the two-channel modular pump used in the Simulation &amp; Learning Center: Channel A on the left, Channel B on the right. Finish the first three activities to check the pump off.</p>
           <p class="levels">${esc(pumpTip)}</p>
-          <p class="levels">This is the two-channel modular pump used in the Simulation &amp; Learning Center: Channel A on the left, Channel B on the right. Program a practice order; one order programmed correctly checks this off.</p>
-          <p class="levels" id="pump-status" aria-live="polite">${state.tools.pump ? '✓ Pump practice complete.' : 'Not done yet.'}</p></div>
-          <div class="row"><button class="btn primary" id="pump-start">${state.tools.pump ? 'Practice again' : 'Open the pump'}</button>
-          <button class="btn" id="pump-full" hidden>Full screen</button></div></div>
+          <ol class="pump-acts">${ACTS.map((x) => `<li class="pump-act${state.tools[x.id] ? ' done' : ''}" data-act="${x.id}">
+            <span class="mark" aria-hidden="true">${state.tools[x.id] ? '✓' : ''}</span>
+            <span class="txt"><b>${esc(x.name)}</b><span>${esc(x.note)}</span><span class="st" aria-live="polite">${state.tools[x.id] ? (x.optional ? 'Finished.' : 'Done.') : ''}</span></span>
+            <button class="btn${state.tools[x.id] ? '' : ' primary'}" data-mode="${x.mode}">${state.tools[x.id] ? 'Again' : 'Start'}<span class="sr-only">: ${esc(x.name)}</span></button></li>`).join('')}</ol>
+          <p class="levels" id="pump-status" aria-live="polite">${pumpDone() ? '✓ Pump practice complete. You can keep practicing.' : ''}</p>
+          <div class="row"><button class="btn" id="pump-full" hidden>Full screen</button></div>
           <div id="pump-mount"></div></section>`).firstElementChild;
-      const mountPump = () => {
+      const mark = (act, msg) => {
+        const li = pumpPanel.querySelector(`[data-act="${act.id}"]`);
+        if (msg != null) li.querySelector('.st').textContent = msg;
+        if (!state.tools[act.id]) return;
+        li.classList.add('done'); li.querySelector('.mark').textContent = '✓';
+        if (!act.optional && pumpDone() && !state.tools.pump) {
+          state.tools.pump = true;
+          pumpPanel.querySelector('#pump-status').textContent = '✓ Pump practice complete. You can keep practicing.';
+          if (allDone()) showComplete('practice');
+        }
+        save();
+      };
+      const mountPump = (act) => {
         const fr = document.createElement('iframe');
-        fr.src = 'trainers/pump/index.html?level=' + encodeURIComponent(state.level) + '#practice'; fr.title = 'IV pump practice'; fr.className = 'pump-frame'; fr.allow = 'autoplay; fullscreen';
+        fr.src = 'trainers/pump/index.html?level=' + encodeURIComponent(state.level) + '&mode=' + act.mode + '#practice';
+        fr.title = 'IV pump: ' + act.name; fr.className = 'pump-frame'; fr.allow = 'autoplay; fullscreen';
         fr.addEventListener('load', () => {
           try {
+            fr.contentWindow.addEventListener('ivp-goal', (ev) => {
+              const d = ev.detail || {};
+              if (d.scenario !== act.mode) return;
+              if (d.done) state.tools[act.id] = true;
+              mark(act, d.done ? (act.optional ? 'Finished. Not graded.' : 'Done.') : `${d.met} of ${d.total} steps done.`);
+            });
             fr.contentWindow.addEventListener('ivp-result', (ev) => {
               const d = ev.detail || {};
-              pumpPanel.querySelector('#pump-status').textContent = `${d.correct} of ${d.total} orders programmed correctly${d.ok ? '.' : '. Check the feedback in the pump and try the next order.'}`;
-              if (d.ok && !state.tools.pump) {
-                state.tools.pump = true; save();
-                pumpPanel.querySelector('#pump-status').textContent = '✓ Pump practice complete. You can keep practicing.';
-                if (allDone()) showComplete('practice');
-              }
+              if (act.mode !== 'practice') return;
+              if (d.ok) state.tools[act.id] = true;
+              mark(act, `${d.correct} of ${d.total} orders programmed correctly${d.ok ? '.' : '. Check the feedback in the pump and try the next order.'}`);
             });
           } catch (e) { /* only works when served from the same site */ }
         });
         pumpPanel.querySelector('#pump-mount').replaceChildren(fr);
+        pumpPanel.querySelectorAll('.pump-act').forEach((li) => li.classList.toggle('open', li.dataset.act === act.id));
         const full = pumpPanel.querySelector('#pump-full'); full.hidden = !fr.requestFullscreen; full.onclick = () => fr.requestFullscreen();
+        fr.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       };
-      pumpPanel.querySelector('#pump-start').onclick = (e) => { e.target.hidden = true; mountPump(); };
+      pumpPanel.querySelectorAll('[data-mode]').forEach((btn) => { btn.onclick = () => mountPump(ACTS.find((x) => x.mode === btn.dataset.mode)); });
       body.getElementById('pump-slot').append(pumpPanel);
     }
     if (needsSimcab) {

@@ -273,7 +273,7 @@ const Pump = (() => {
       if (ch.onSecondary && ch.secondary) {
         const sec = ch.secondary;
         const v = Math.min(sec.rate * dth, sec.remaining);
-        const secFlows = b.secondaryHung && b.secondaryClampOpen && b.secondaryBag > 0;
+        const secFlows = b.secondaryHung && b.secondaryClampOpen && b.secondaryBag > 0 && !(b.pole && !b.primaryLow); // SimReady: height rule on the IV pole
         if (secFlows) b.secondaryBag = Math.max(0, b.secondaryBag - v);
         else { b.primaryBag -= v; sec.fromPrimary = (sec.fromPrimary || 0) + v; }
         sec.remaining -= v;

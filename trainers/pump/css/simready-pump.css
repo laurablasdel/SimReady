@@ -1,0 +1,115 @@
+/* SimReady look for the modular pump: closer to the two-channel pump used in the CSLC (no brand names).
+   Loaded after pump.css; only the modular pump (body.dev-mod / #pump) is restyled. */
+:root {
+  --shell: #ecebe4; --shell-edge: #b9b7ab; --shell-shadow: rgba(30, 30, 20, .28);
+  --lcd-bg: #ffffff; --lcd-ink: #10202c; --lcd-hdr: #2a63c8; --lcd-hdr-ink: #ffffff; --lcd-sel: #2a63c8;
+  --navy: #1d2a55; --navy-2: #2f3f78; --soft-blue: #3f72c6;
+}
+
+/* ---------- PC unit ---------- */
+#pump .pcu { width: 452px; border-radius: 26px 26px 18px 18px; padding: 12px 12px 16px;
+  background: linear-gradient(180deg, #f4f3ee, #e2e0d6); border: 1px solid #b9b7ab; }
+#pump .pcu-head { margin: 0 8px 8px; gap: 8px; justify-content: flex-start; }
+#pump .pcu-brand { color: #34407a; font-size: 13px; }
+#pump .pcu-sub { font: 600 11px var(--f-body); color: #6b6f78; font-style: italic; }
+#pump .pcu-head .pcu-leds { margin-left: auto; }
+#pump .pcu-mid { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 4px; align-items: end; }
+#pump .pcu-rail { display: grid; gap: 8px; justify-items: center; padding-bottom: 46px; }
+#pump .pcu-ico { font-size: 14px; color: #6b6f78; line-height: 1; }
+#pump .key.fn.silence, #pump .key.fn.options { width: 50px; height: 30px; border-radius: 15px; font-size: 9.5px; letter-spacing: .04em; padding: 0; }
+#pump .key.fn.silence { background: linear-gradient(#ffe27a, #f2c230); border-color: #b48e12; color: #3a2e00; box-shadow: 0 2px 0 #9c7a0c; }
+#pump .key.fn.options { background: linear-gradient(#f7f7f3, #dcdbd2); color: var(--navy); }
+#pump .key.power { width: 50px; height: 50px; border-radius: 50%; flex-direction: column; gap: 0; font-size: 8.5px; line-height: 1;
+  background: radial-gradient(circle at 40% 35%, #f8f8f4, #d7d6cd); border: 2px solid var(--navy); color: var(--navy); }
+#pump .key.power .pwr-icon { font-size: 15px; color: var(--navy); }
+
+/* Soft keys: round, blue with white arrows */
+#pump .sk { width: 30px; height: 30px; background: radial-gradient(circle at 40% 35%, #4f7fd0, #1f468f 72%); border: 1px solid #16336a; box-shadow: 0 2px 0 #12295a; }
+#pump .sk.L::after { border-left-color: #fff; }
+#pump .sk.R::after { border-right-color: #fff; }
+#pump .sk.B::after { border-bottom-color: #fff; }
+
+/* Color screen: blue title bar, white body, blue prompt bar */
+#pump .lcd { border: 5px solid #1d2230; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 1px #c9d6ec; }
+#pump .lcd.off { background: #0d1118; }
+#pump .lcd-hdr { background: var(--lcd-hdr); color: #fff; border-bottom: 0; }
+#pump .lcd-hdr .t1 { font-size: 13.5px; }
+#pump .lcd-hdr .badge { background: #fff; color: var(--lcd-hdr); }
+#pump .lcd-hdr.alarm { background: #c62828; }
+#pump .lcd-prompt { background: var(--soft-blue); color: #fff; border-top: 0; font-size: 13px; }
+#pump .lcd-prompt.warn { background: #ffe19a; color: #3a2e00; }
+#pump .lcd-bar { background: #eef3fb; border-top: 1px solid #c9d6ec; }
+#pump .lcd-bar span, #pump .lcd-lbl .box { border-color: #6a7a96; border-radius: 3px; background: #fff; }
+#pump .lcd-lbl .box { font-size: 11px; }
+#pump .lcd-lbl.active .box { background: var(--lcd-hdr); color: #fff; border-color: var(--lcd-hdr); }
+
+/* Keypad: round navy keys, function column on the right */
+#pump .pcu-keys { display: block; margin: 12px auto 0; width: 300px; }
+#pump .keypad { grid-template-columns: repeat(4, 1fr); gap: 8px 14px; justify-items: center; }
+#pump .key { width: 44px; height: 44px; border-radius: 50%; padding: 0;
+  background: radial-gradient(circle at 40% 35%, #3a4a86, var(--navy) 70%); border: 1px solid #0f1736; color: #fff;
+  box-shadow: 0 2px 0 #0b1129; font: 700 18px var(--f-body); }
+#pump .key.word { font: 700 9.5px var(--f-display); letter-spacing: .04em; }
+#pump .key.nav { background: radial-gradient(circle at 40% 35%, #5a6aa8, var(--navy-2) 70%); font-size: 14px; }
+#pump .key.nav.word { font-size: 9.5px; }
+#pump .key.clear { background: radial-gradient(circle at 40% 35%, #5a6aa8, var(--navy-2) 70%); color: #fff; }
+#pump .key.dot { background: radial-gradient(circle at 40% 35%, #ffffff, #e9e7de 70%); color: #b3261e; border-color: #b3261e; font-size: 22px; line-height: 1; }
+#pump .key:active, #pump .sk:active { transform: translateY(1px); box-shadow: 0 1px 0 #0b1129; }
+
+/* ---------- Pump modules ---------- */
+#pump .module { width: 132px; border-radius: 22px 22px 14px 14px; padding: 10px 9px 12px; gap: 7px;
+  background: linear-gradient(180deg, #f4f3ee, #e2e0d6); border: 1px solid #b9b7ab; align-items: stretch; }
+#pump .mod-status { grid-template-columns: repeat(3, 1fr); font-size: 7.5px; letter-spacing: .04em; color: #4a4f5a; text-align: center; }
+#pump .mod-status span { flex-direction: column; gap: 2px; }
+#pump .mod-name { font: 600 10px var(--f-body); font-style: italic; letter-spacing: 0; color: #34407a; text-align: center; }
+#pump .mod-rate { background: #120807; border: 2px solid #3a3d44; border-radius: 4px; padding: 3px 6px 2px; text-align: right; }
+#pump .mod-rate .seg { display: block; font: 700 26px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .06em; color: #ff3b2f;
+  text-shadow: 0 0 6px rgba(255, 59, 47, .55); min-height: 26px; }
+#pump .mod-rate .seg.off { color: #3a1612; text-shadow: none; }
+#pump .mod-rate .seg.off::before { content: "8888"; }
+#pump .mod-rate small { display: block; font: 700 7.5px var(--f-display); letter-spacing: .08em; color: #c9cdd6; text-align: center; }
+#pump .mod-disp { height: 44px; font-size: 10.5px; background: #0d1614; }
+#pump .mod-letter { align-self: center; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 6px;
+  background: #101410; color: #f7d23c; font: 700 30px/1 "IBM Plex Mono", ui-monospace, monospace; text-shadow: 0 0 6px rgba(247, 210, 60, .5); }
+#pump .mod-letter.sel { background: #101410; color: #6dff8a; text-shadow: 0 0 8px rgba(109, 255, 138, .6); outline: 2px solid #3ccf64; outline-offset: 2px; }
+#pump .mbtn { border-radius: 999px; }
+#pump .mbtn.select { align-self: center; width: 64px; height: 64px; border-radius: 50%; padding: 0; font-size: 10px;
+  background: radial-gradient(circle at 40% 35%, #3a4a86, var(--navy) 70%); border-color: #0f1736; box-shadow: 0 2px 0 #0b1129; }
+#pump .mod-note { margin: 0; font: 600 8px/1.15 var(--f-body); color: #4a4f5a; text-align: center; }
+#pump .mod-btns { justify-items: center; gap: 7px; }
+#pump .mod-btns .mbtn { width: 64px; height: 34px; padding: 0; font-size: 9.5px; color: #fff;
+  background: radial-gradient(circle at 40% 35%, #5a6aa8, var(--navy-2) 70%); border-color: #0f1736; box-shadow: 0 2px 0 #0b1129; }
+#pump .mod-door { min-height: 86px; }
+
+/* ---------- IV pole (SimReady "Hang the fluids" and "Pump check") ---------- */
+.pole-shelf { grid-column: 1 / -1; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.pole-shelf h4 { margin: 0; font: 700 15px var(--f-display); letter-spacing: .04em; }
+.pole-shelf p { margin: 2px 0 8px; font-size: 13px; color: var(--muted); }
+.pole-bags { display: flex; flex-wrap: wrap; gap: 8px; }
+.pole-bag { display: grid; text-align: left; gap: 2px; padding: 8px 10px; min-height: 44px; border-radius: 8px; cursor: pointer;
+  background: #fff; border: 2px solid #8fb6d8; font: 600 13px var(--f-body); color: var(--ink); max-width: 230px; }
+.pole-bag small { font-weight: 400; font-size: 11px; color: var(--muted); }
+.pole-bag.sec { border-color: #e0b54d; }
+.pole-bag[aria-pressed="true"] { background: #e3effa; outline: 3px solid var(--accent); outline-offset: 1px; }
+.pole-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 620px) { .pole-row { grid-template-columns: minmax(0, 1fr); } }
+.pole-ch { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--surface-2); min-width: 0; }
+.pole-ch h4 { margin: 0 0 6px; font: 700 16px var(--f-display); }
+.pole { position: relative; display: grid; gap: 6px; padding: 6px 0 6px 26px; min-height: 200px; }
+.pole-rod { position: absolute; left: 10px; top: 0; bottom: 0; width: 5px; border-radius: 3px; background: linear-gradient(90deg, #9aa4b2, #dfe4ea, #9aa4b2); }
+.pole-slot { position: relative; display: flex; align-items: center; gap: 8px; min-height: 64px; flex-wrap: wrap; }
+.pole-slot::before { content: ""; position: absolute; left: -16px; top: 8px; width: 14px; height: 10px; border: 3px solid #8b95a3; border-left: 0; border-bottom: 0; border-radius: 0 8px 0 0; }
+.pole-slot.prim.low { margin-top: 22px; }
+.pole-slot .hanger { position: absolute; top: -20px; left: 0; font: 600 10px var(--f-body); color: var(--muted); border-left: 2px dashed #8b95a3; padding-left: 4px; }
+.hook-empty { font-size: 12px; color: var(--muted); font-style: italic; }
+.pbag { display: flex; align-items: center; gap: 8px; font-size: 12px; max-width: 200px; }
+.pbag-shape { width: 34px; height: 50px; border: 2px solid #6c7a89; border-radius: 4px 4px 12px 12px; background: #fff; position: relative; overflow: hidden; flex: none; }
+.pbag-shape i { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(90, 169, 214, .45); }
+.pbag.sec .pbag-shape { width: 28px; height: 40px; border-color: #b8891e; }
+.pbag.sec .pbag-shape i { background: rgba(224, 181, 77, .5); }
+.pbag.dry .pbag-shape i { background: rgba(160, 160, 160, .25); }
+.act.hang { border-style: dashed; }
+.pole-line { margin-left: 4px; height: 26px; border-left: 3px dotted #9aa4b2; padding-left: 8px; font: 600 11px var(--f-body); color: var(--muted); display: flex; align-items: flex-end; }
+.pole-line.loaded { border-left-style: solid; border-left-color: #5aa9d6; }
+.pole-line.traced span::after { content: " · traced ✓"; color: var(--ok); }
+.pole-warn { margin: 6px 0; padding: 6px 8px; background: var(--crit-soft); color: var(--crit); border-radius: 6px; font-size: 12.5px; font-weight: 600; }

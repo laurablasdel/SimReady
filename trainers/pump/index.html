@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;600;700&family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Sans+3:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="css/pump.css">
+<link rel="stylesheet" href="css/simready-pump.css">
 </head>
 <body>
 <!--BODY-START-->
@@ -153,38 +154,43 @@
           <div class="pump" id="pump">
             <div class="module" data-ch="A" id="modA"></div>
             <div class="pcu">
-              <div class="pcu-head"><span class="pcu-brand">PC UNIT</span><span class="pcu-leds"><span class="led" id="pcuLed" title="Power / alarm"></span></span></div>
-              <div class="screen-grid">
-                <button class="sk L" data-side="L" data-i="0" style="grid-column:1;grid-row:2" aria-label="Left soft key 1"></button>
-                <button class="sk L" data-side="L" data-i="1" style="grid-column:1;grid-row:3" aria-label="Left soft key 2"></button>
-                <button class="sk L" data-side="L" data-i="2" style="grid-column:1;grid-row:4" aria-label="Left soft key 3"></button>
-                <button class="sk L" data-side="L" data-i="3" style="grid-column:1;grid-row:5" aria-label="Left soft key 4"></button>
-                <button class="sk L" data-side="L" data-i="4" style="grid-column:1;grid-row:6" aria-label="Left soft key 5"></button>
-                <div class="lcd" id="lcd" aria-live="polite"></div>
-                <button class="sk R" data-side="R" data-i="0" style="grid-column:3;grid-row:2" aria-label="Right soft key 1"></button>
-                <button class="sk R" data-side="R" data-i="1" style="grid-column:3;grid-row:3" aria-label="Right soft key 2"></button>
-                <button class="sk R" data-side="R" data-i="2" style="grid-column:3;grid-row:4" aria-label="Right soft key 3"></button>
-                <button class="sk R" data-side="R" data-i="3" style="grid-column:3;grid-row:5" aria-label="Right soft key 4"></button>
-                <button class="sk R" data-side="R" data-i="4" style="grid-column:3;grid-row:6" aria-label="Right soft key 5"></button>
-                <div class="bottom-keys">
-                  <button class="sk B" data-side="B" data-i="0" aria-label="Bottom soft key 1"></button>
-                  <button class="sk B" data-side="B" data-i="1" aria-label="Bottom soft key 2"></button>
-                  <button class="sk B" data-side="B" data-i="2" aria-label="Bottom soft key 3"></button>
-                  <button class="sk B" data-side="B" data-i="3" aria-label="Bottom soft key 4"></button>
+              <div class="pcu-head"><span class="pcu-brand">PC UNIT</span><span class="pcu-sub">Drug library</span><span class="pcu-leds"><span class="led" id="pcuLed" title="Power / alarm"></span></span></div>
+              <div class="pcu-mid">
+                <div class="pcu-rail L">
+                  <span class="pcu-ico" title="Battery" aria-hidden="true">&#9646;</span>
+                  <button class="key fn silence" data-key="SILENCE">SILENCE</button>
+                  <button class="key fn options" data-key="OPTIONS">OPTIONS</button>
+                  <span class="pcu-ico" title="AC power" aria-hidden="true">&#9178;</span>
+                </div>
+                <div class="screen-grid">
+                  <button class="sk L" data-side="L" data-i="0" style="grid-column:1;grid-row:2" aria-label="Left soft key 1"></button>
+                  <button class="sk L" data-side="L" data-i="1" style="grid-column:1;grid-row:3" aria-label="Left soft key 2"></button>
+                  <button class="sk L" data-side="L" data-i="2" style="grid-column:1;grid-row:4" aria-label="Left soft key 3"></button>
+                  <button class="sk L" data-side="L" data-i="3" style="grid-column:1;grid-row:5" aria-label="Left soft key 4"></button>
+                  <button class="sk L" data-side="L" data-i="4" style="grid-column:1;grid-row:6" aria-label="Left soft key 5"></button>
+                  <div class="lcd" id="lcd" aria-live="polite"></div>
+                  <button class="sk R" data-side="R" data-i="0" style="grid-column:3;grid-row:2" aria-label="Right soft key 1"></button>
+                  <button class="sk R" data-side="R" data-i="1" style="grid-column:3;grid-row:3" aria-label="Right soft key 2"></button>
+                  <button class="sk R" data-side="R" data-i="2" style="grid-column:3;grid-row:4" aria-label="Right soft key 3"></button>
+                  <button class="sk R" data-side="R" data-i="3" style="grid-column:3;grid-row:5" aria-label="Right soft key 4"></button>
+                  <button class="sk R" data-side="R" data-i="4" style="grid-column:3;grid-row:6" aria-label="Right soft key 5"></button>
+                  <div class="bottom-keys">
+                    <button class="sk B" data-side="B" data-i="0" aria-label="Bottom soft key 1"></button>
+                    <button class="sk B" data-side="B" data-i="1" aria-label="Bottom soft key 2"></button>
+                    <button class="sk B" data-side="B" data-i="2" aria-label="Bottom soft key 3"></button>
+                    <button class="sk B" data-side="B" data-i="3" aria-label="Bottom soft key 4"></button>
+                  </div>
+                </div>
+                <div class="pcu-rail R">
+                  <button class="key fn power" id="powerKey" aria-label="System on"><span class="pwr-icon" aria-hidden="true">&#9211;</span><span>SYSTEM<br>ON</span></button>
                 </div>
               </div>
               <div class="pcu-keys">
                 <div class="keypad">
-                  <button class="key" data-key="1">1</button><button class="key" data-key="2">2</button><button class="key" data-key="3">3</button>
-                  <button class="key" data-key="4">4</button><button class="key" data-key="5">5</button><button class="key" data-key="6">6</button>
-                  <button class="key" data-key="7">7</button><button class="key" data-key="8">8</button><button class="key" data-key="9">9</button>
-                  <button class="key" data-key=".">.</button><button class="key" data-key="0">0</button><button class="key fn clear" data-key="CLEAR">CLEAR</button>
-                </div>
-                <div class="fnkeys">
-                  <button class="key fn teal" data-key="SILENCE">SILENCE</button>
-                  <button class="key fn teal" data-key="OPTIONS">OPTIONS</button>
-                  <span class="fn-gap"></span>
-                  <button class="key fn power" id="powerKey"><span class="pwr-icon" aria-hidden="true">⏻</span> SYSTEM ON</button>
+                  <button class="key" data-key="1">1</button><button class="key" data-key="2">2</button><button class="key" data-key="3">3</button><button class="key nav" data-key="UP" aria-label="Scroll up">&#9650;</button>
+                  <button class="key" data-key="4">4</button><button class="key" data-key="5">5</button><button class="key" data-key="6">6</button><button class="key nav" data-key="DOWN" aria-label="Scroll down">&#9660;</button>
+                  <button class="key" data-key="7">7</button><button class="key" data-key="8">8</button><button class="key" data-key="9">9</button><button class="key nav word" data-key="ENTER">ENTER</button>
+                  <button class="key word clear" data-key="CLEAR">CLEAR</button><button class="key" data-key="0">0</button><button class="key dot" data-key=".">.</button><button class="key nav word" data-key="CANCEL">CANCEL</button>
                 </div>
               </div>
             </div>
@@ -615,6 +621,7 @@ if (/^[01]$/.test(new URLSearchParams(location.search).get("level") || "")) wind
 <script src="js/space.js"></script>
 <script src="js/syringe.js"></script>
 <script src="js/scenarios.js"></script>
+<script src="js/simready-scenarios.js"></script>
 <script src="js/level1.js"></script>
 <script src="js/practice.js"></script>
 <script src="js/app.js"></script>

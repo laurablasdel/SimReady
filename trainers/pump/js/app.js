@@ -41,7 +41,13 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
 
   // ------------------------------------------------------------ pump keys
   $$(".sk").forEach((b) => b.addEventListener("click", () => { keyTone(); Pump.softKey(b.dataset.side, +b.dataset.i); }));
-  $$(".key[data-key]").forEach((b) => b.addEventListener("click", () => { keyTone(); Pump.key(b.dataset.key); }));
+  $$(".key[data-key]").forEach((b) => b.addEventListener("click", () => {
+    keyTone();
+    const k = b.dataset.key;
+    // SimReady: the real PC unit has UP / DOWN and CANCEL keys. This practice pump scrolls with the PAGE soft keys, and CANCEL clears the entry.
+    if (k === "UP" || k === "DOWN") { Pump.flash("Use the PAGE UP / PAGE DOWN soft keys under the screen to scroll", "warn"); return; }
+    Pump.key(k === "CANCEL" ? "CLEAR" : k);
+  }));
   $("#powerKey").addEventListener("click", () => {
     audioUnlock();
     Pump.systemOn();
@@ -84,14 +90,17 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
   CHANNEL_IDS.forEach((id) => {
     const m = $("#mod" + id);
     m.innerHTML = `
-      <div class="mod-top"><span class="mod-letter">${id}</span><span class="mod-name">PUMP<br>MODULE</span></div>
+      <div class="mod-status"><span><i class="led red"></i>ALARM</span><span><i class="led green"></i>INFUSE</span><span><i class="led amber standby"></i>STANDBY</span></div>
+      <div class="mod-name">Pump module</div>
+      <div class="mod-rate" aria-hidden="true"><b class="seg"></b><small>RATE (mL/h)</small></div>
       <div class="mod-disp dim" aria-live="polite"></div>
-      <div class="mod-status"><span><i class="led red"></i>ALARM</span><span><i class="led green"></i>INFUSING</span></div>
+      <div class="mod-letter" aria-label="Channel ${id}">${id}</div>
       <button class="mbtn select" data-mk="SELECT">CHANNEL<br>SELECT</button>
+      <p class="mod-note">Close clamp before opening door</p>
       <div class="mod-btns">
         <button class="mbtn pause" data-mk="PAUSE">PAUSE</button>
+        <button class="mbtn off" data-mk="OFF">CHANNEL<br>OFF</button>
         <button class="mbtn restart" data-mk="RESTART">RESTART</button>
-        <button class="mbtn off" data-mk="OFF">CHANNEL OFF</button>
       </div>
       <div class="mod-door">
         <svg viewBox="0 0 100 150" aria-hidden="true">
@@ -692,6 +701,11 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
       }
       disp.className = cls;
       setHTML(disp, html);
+      // SimReady: red 7-segment rate window and STANDBY light, as on the real module.
+      const seg = $(".mod-rate .seg", m);
+      const segTxt = !S.on ? "" : S.screen.id === "boot" ? "8888" : ch.primary ? fmtNum(P.currentRate(ch), 1) : "";
+      seg.textContent = segTxt; seg.classList.toggle("off", !segTxt);
+      $(".led.standby", m).classList.toggle("on", S.on && S.screen.id !== "boot" && !ch.primary);
       const door = $(".mod-door", m), ds = $(".door-state", m);
       const b = ch.bedside;
       door.classList.toggle("dripping", running && b.loaded);
@@ -711,7 +725,69 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
     return list.map((b, i) => ({ b, i })).filter(({ b }) => !!b.secondary === secondary);
   }
 
+  // SimReady: IV pole. Pick a bag from the shelf, hang it on a channel, spike and prime, load, trace.
+  let poleSel = null;
+  function renderPole(S) {
+    const list = scn.bags || [];
+    const shelf = `<div class="pole-shelf"><h4>Bag shelf</h4><p>Select a bag, then choose where to hang it.</p><div class="pole-bags">${list.map((bg, i) =>
+      `<button class="pole-bag${bg.secondary ? " sec" : ""}" data-pole="pick" data-i="${i}" aria-pressed="${poleSel === i}">${bg.name}<small>${bg.secondary ? "Piggyback (secondary set)" : "Primary (pump set)"}</small></button>`).join("")}</div></div>`;
+    const sel = poleSel != null ? list[poleSel] : null;
+    const cols = CHANNEL_IDS.map((id) => {
+      const ch = S.channels[id], b = ch.bedside;
+      const pName = b.primed ? b.primaryBagName : b.poleBag ? b.poleBag.name : "";
+      const bagCard = (name, vol, cap, cls) => `<div class="pbag ${cls}"><div class="pbag-shape"><i style="height:${Math.max(0, Math.min(100, (vol / cap) * 100))}%"></i></div><span>${name}</span></div>`;
+      const high = b.secondaryHung
+        ? bagCard(b.secondaryBagName, b.secondaryBag, bagCap(b.secondaryBagName, 100), "sec") + `<button class="act" data-pole="downSec" data-ch="${id}">Take down</button>`
+        : sel && sel.secondary ? `<button class="act hang" data-pole="hangSec" data-ch="${id}">Hang here (high hook)</button>` : `<span class="hook-empty">High hook: empty</span>`;
+      const prim = pName
+        ? bagCard(pName, b.primed ? b.primaryBag : (b.poleBag || {}).vol || 0, Math.max(b.primaryBag || 0, bagCap(pName, 1000)), b.primed ? "" : "dry") + `<button class="act" data-pole="downPrim" data-ch="${id}">Take down</button>`
+        : sel && !sel.secondary ? `<button class="act hang" data-pole="hangPrim" data-ch="${id}">Hang here</button>` : `<span class="hook-empty">No bag</span>`;
+      const chip = (on, ok, no, bad) => `<span class="chip ${on ? "ok" : bad ? "bad" : ""}">${on ? ok : no}</span>`;
+      const probs = (b.occluded ? `<span class="chip bad">Line kinked / arm bent</span>` : "") + (b.air ? `<span class="chip bad">Air in tubing</span>` : "");
+      const heightWarn = b.secondaryHung && !b.primaryLow ? `<p class="pole-warn">Piggyback and primary are at the same height: the primary will run instead.</p>` : "";
+      return `<div class="pole-ch">
+        <h4>Channel ${id}</h4>
+        <div class="pole" aria-label="IV pole for channel ${id}">
+          <div class="pole-rod" aria-hidden="true"></div>
+          <div class="pole-slot high">${high}</div>
+          <div class="pole-slot prim${b.primaryLow ? " low" : ""}">${b.primaryLow ? `<span class="hanger">extension hanger</span>` : ""}${prim}</div>
+          <div class="pole-line${b.traced ? " traced" : ""}${b.loaded ? " loaded" : ""}" aria-hidden="true"><span>module ${id}</span></div>
+        </div>
+        ${heightWarn}
+        <div class="chips">${chip(b.primed, "Primed", "Not primed")}${chip(b.loaded, "Set loaded", "Door open")}${chip(b.clampOpen, "Roller clamp open", "Roller clamp closed")}${chip(b.traced, "Line traced", "Not traced")}${b.secondaryHung ? chip(b.secondaryClampOpen, "Secondary clamp open", "Secondary clamp closed", true) : ""}${probs}</div>
+        <div class="acts">
+          ${b.poleBag && !b.primed ? `<button class="act prob" data-pole="prime" data-ch="${id}">Spike &amp; prime</button>` : ""}
+          <button class="act" data-bs="${b.loaded ? "unload" : "load"}" data-ch="${id}">${b.loaded ? "Open door" : "Load set / close door"}</button>
+          <button class="act" data-bs="clamp" data-ch="${id}">${b.clampOpen ? "Close" : "Open"} roller clamp</button>
+          <button class="act" data-bs="trace" data-ch="${id}">Trace line</button>
+          <button class="act" data-pole="low" data-ch="${id}">${b.primaryLow ? "Raise primary" : "Lower primary (extension hanger)"}</button>
+          ${b.secondaryHung ? `<button class="act" data-bs="secClamp" data-ch="${id}">${b.secondaryClampOpen ? "Close" : "Open"} secondary clamp</button>` : ""}
+          <button class="act${b.occluded ? " prob" : ""}" data-bs="fixOcclusion" data-ch="${id}">Check site / straighten line</button>
+          <button class="act${b.air ? " prob" : ""}" data-bs="clearAir" data-ch="${id}">Clear air from line</button>
+        </div>
+      </div>`;
+    }).join("");
+    setHTML($("#bedside"), shelf + `<div class="pole-row">${cols}</div>`);
+  }
+  function poleAction(btn) {
+    const act = btn.dataset.pole, id = btn.dataset.ch, list = scn.bags || [];
+    if (act === "pick") { poleSel = poleSel === +btn.dataset.i ? null : +btn.dataset.i; return renderPole(P.state); }
+    const ch = P.state.channels[id], b = ch.bedside, bg = poleSel != null ? list[poleSel] : null;
+    const busy = ch.state === "running" || ch.state === "kvo";
+    if (act === "hangPrim" && bg) { b.poleBag = { name: bg.name, vol: bg.vol }; poleSel = null; }
+    if (act === "hangSec" && bg) { P.bedside(id, "hangSecondary", { name: bg.name, vol: bg.vol }); b.secondaryClampOpen = false; poleSel = null; }
+    if (act === "prime" && b.poleBag) P.bedside(id, "prime", b.poleBag);
+    if (act === "low") b.primaryLow = !b.primaryLow;
+    if (act === "downSec") Object.assign(b, { secondaryHung: false, secondaryBag: 0, secondaryBagName: "", secondaryClampOpen: false });
+    if (act === "downPrim") {
+      if (busy) { P.flash(`Pause Channel ${id} before you take the bag down`, "warn"); }
+      else Object.assign(b, { poleBag: null, primed: false, primaryBag: 0, primaryBagName: "", traced: false });
+    }
+    P.emit();
+  }
+
   function renderBedside(S) {
+    if (scn && scn.pole) return renderPole(S);
     const html = CHANNEL_IDS.map((id) => {
       const ch = S.channels[id], b = ch.bedside;
       const pct = (v, cap) => Math.max(0, Math.min(100, (v / cap) * 100));
@@ -766,6 +842,8 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
   }
 
   $("#bedside").addEventListener("click", (e) => {
+    const pb = e.target.closest("[data-pole]");
+    if (pb) return poleAction(pb);
     const btn = e.target.closest("[data-bs]");
     if (!btn) return;
     const id = btn.dataset.ch, act = btn.dataset.bs;
@@ -1052,7 +1130,12 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
 
     const goals = scn.goals || [];
     goals.forEach((g, i) => {
-      if (!X.met[i] && g.check(S, X)) { X.met[i] = true; X.metAt[i] = new Date(); }
+      if (!X.met[i] && g.check(S, X)) {
+        X.met[i] = true; X.metAt[i] = new Date();
+        // SimReady listens for these to tick off its own checklist.
+        const metNow = goals.filter((gg, j) => X.met[j]).length;
+        window.dispatchEvent(new CustomEvent("ivp-goal", { detail: { scenario: scn.id, index: i, met: metNow, total: goals.length, done: metNow === goals.length } }));
+      }
       if (!X.met[i] && g.negative && g.negative(S, X)) X.miss[i] = true;
     });
     const metCount = goals.filter((g, i) => X.met[i]).length;
@@ -1218,6 +1301,6 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
     try { navigator.serviceWorker.register(new URL("../sw.js", APP_SRC).href).catch(() => {}); } catch (e) { /* not allowed here */ }
   }
   if (DEV) setDevice(DEV, false); else showFacilities();
-  loadScenario(CFG.mode || store.get("ivp-scn") || "practice");
+  loadScenario(CFG.mode || new URLSearchParams(location.search).get("mode") || store.get("ivp-scn") || "practice");
   fitPump();
 })();
