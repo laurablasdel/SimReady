@@ -112,13 +112,14 @@ window.SIMREADY_MANIKINS = (() => {
       notes: { head: 'Talk to the parents as well as caring for the baby. Your newborn can cry, grunt and hiccup, run by faculty from the control room.' } },
   };
 
-  // Photos taken from above (December 14, 2026), head on the left. Spot positions are [x %, y %, label side] of the photo.
+  // Photos taken from above (December 14, 2026), head on the left. SimMom not photographed yet. Spot positions are [x %, y %, label side] of the photo.
   // The patient's right side is toward the bottom of each photo.
   const PHOTOS = {
     simman: { src: 'img/manikins/simman.jpg', spots: { head: [12.0, 43.0], carotid: [22.8, 50.9, 'left'], heart: [33.0, 43.8], lungs: [33.0, 57.0, 'right'], abdomen: [48.0, 46.4, 'right'], brachial: [34.0, 75.0], ivarm: [40.5, 79.5, 'left'], radial: [46.2, 85.7, 'right'], femoral: [68.0, 55.4, 'right'], pedal: [90.0, 73.2] } },
     simjunior: { src: 'img/manikins/simjunior.jpg', spots: { head: [15.4, 54.3], carotid: [22.5, 63.3, 'below'], heart: [31.7, 49.3, 'right'], lungs: [30.0, 63.3, 'right'], abdomen: [46.7, 54.3, 'right'], brachial: [32.9, 38.2], radial: [46.2, 27.1, 'right'], ivarm: [36.7, 74.0, 'right'] } },
     simnewb: { src: 'img/manikins/simnewb.jpg', spots: { head: [15.3, 54.0], umbilical: [40.3, 57.0, 'right'], heart: [36.1, 47.0], lungs: [31.2, 60.0, 'left'], ivarm: [40.3, 81.0, 'below'] } },
     simbaby: { src: 'img/manikins/simbaby.jpg', spots: { head: [18.8, 51.0, 'below'], fontanelle: [13.1, 48.0], brachial: [36.2, 67.3, 'right'], lungs: [33.8, 54.7], heart: [35.0, 43.9], abdomen: [43.8, 49.0, 'right'], femoral: [51.9, 46.9, 'below'], ivarm: [40.2, 73.9, 'below'] } },
+    adult217: { src: 'img/manikins/simman3g-plus.jpg', spots: { head: [15.4, 62.2], carotid: [21.8, 70.8, 'left'], heart: [31.7, 49.4], lungs: [30.0, 70.8], abdomen: [46.7, 57.9, 'right'], brachial: [35.8, 86.9, 'left'], ivarm: [44.2, 88.0], radial: [50.4, 85.8, 'right'], femoral: [78.3, 53.6], pedal: [94.2, 56.9, 'left'] } },
   };
 
   // Which manikins students meet in each room (first one is shown first).
