@@ -4,10 +4,10 @@
 
   // ---- Saved progress (this browser only) ----
   const KEY = 'simready.v1';
-  const blank = { done: {}, room: '', level: '', carts: [], tools: {}, rooms: {}, mks: {} };
+  const blank = { done: {}, room: '', level: '', carts: [], roomCarts: {}, tools: {}, rooms: {}, mks: {} };
   let state = load();
   function load() {
-    try { const s = { ...blank, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; s.rooms = s.rooms || {}; s.mks = s.mks || {}; return s; }
+    try { const s = { ...blank, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; s.rooms = s.rooms || {}; s.mks = s.mks || {}; s.roomCarts = s.roomCarts || {}; return s; }
     catch { return { ...blank }; }
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} updateProgress(); }
@@ -629,31 +629,66 @@
 
   // ---- Stop 4: Supply carts (211-A game) ----
   function renderCarts() {
-    const other = multiRoom();
+    // Level 2 (and Level 4 browsing): 3 procedures in 211-A, then 1 quick procedure in each other room.
+    const rooms = myRooms(), others = rooms.filter((r) => r !== '211a');
+    const multi = others.length > 0;
+    let cur = '211a';
+    const roomDone = (r) => (r === '211a' ? state.carts.length >= CARTS_NEEDED : (state.roomCarts[r] || []).length >= 1);
+    const allDone = () => rooms.every(roomDone);
     const body = h(`
-      ${other ? `<p class="callout">The carts for 211-E, 211-C and 217 are being added. Practice with the 211-A carts for now, and always check each room’s own carts during prebrief.</p>` : ''}
+      ${multi ? `<p class="callout">Gather <strong>${CARTS_NEEDED} procedures in 211-A</strong>, then <strong>1 quick procedure</strong> in each of the other rooms so you know where their supplies are kept.</p>
+        <ol class="rc-rooms" id="cart-rooms" aria-label="Rooms on your shift"></ol>` : ''}
       <p id="cart-count" class="count" aria-live="polite"></p>
       <div class="game-host" id="game-host"><p style="padding:16px">Loading the supply carts…</p></div>`);
     const host = body.getElementById('game-host');
-    const count = body.getElementById('cart-count');
-    const showCount = (el) => { el.innerHTML = `Procedures gathered: <b>${Math.min(state.carts.length, CARTS_NEEDED)} of ${CARTS_NEEDED}</b>` + (state.carts.length > CARTS_NEEDED ? ` (${state.carts.length} total)` : ''); };
-    showCount(count);
-    fetch('game/211a-supply-practice.html')
-      .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
-      .then((html) => {
-        host.innerHTML = html;
-        // Scripts added with innerHTML do not run, so re-create them.
-        host.querySelectorAll('script').forEach((old) => { const s = document.createElement('script'); s.textContent = old.textContent; old.replaceWith(s); });
-        const fb = host.querySelector('#cart-feedback'), task = host.querySelector('#cart-task');
-        if (!fb || !task) return;
-        new MutationObserver(() => {
-          if (task.value !== 'restock' && /^Supply (retrieval|selection|collection) complete|^Supply checklist met/.test(fb.textContent) && !state.carts.includes(task.value)) {
-            state.carts.push(task.value); save(); showCount(document.getElementById('cart-count'));
-            if (state.carts.length >= CARTS_NEEDED) showComplete('carts');
-          }
-        }).observe(fb, { childList: true, characterData: true, subtree: true });
-      })
-      .catch(() => { host.innerHTML = '<p style="padding:16px">The supply carts could not be loaded. Please refresh the page.</p>'; });
+    const showCount = () => {
+      const el = document.getElementById('cart-count') || body.getElementById('cart-count');
+      if (!el) return;
+      if (cur === '211a') el.innerHTML = `211-A procedures gathered: <b>${Math.min(state.carts.length, CARTS_NEEDED)} of ${CARTS_NEEDED}</b>` + (state.carts.length > CARTS_NEEDED ? ` (${state.carts.length} total)` : '');
+      else el.innerHTML = `${esc(shortRoom(cur))}: ${roomDone(cur) ? '<b>✓ Done</b> (practice more if you like)' : 'gather <b>1 procedure</b>'}`;
+    };
+    const drawRooms = () => {
+      const ol = document.getElementById('cart-rooms') || body.getElementById('cart-rooms');
+      if (!ol) return;
+      ol.innerHTML = rooms.map((r) => `<li class="${roomDone(r) ? 'done' : ''}"><button type="button" data-r="${r}" aria-current="${r === cur}">${esc(shortRoom(r))}<small>${roomDone(r) ? '✓ Done' : r === '211a' ? CARTS_NEEDED + ' procedures' : '1 procedure'}</small></button></li>`).join('');
+    };
+    const checkAll = () => { drawRooms(); showCount(); if (allDone()) showComplete('carts'); };
+    const load211a = () => {
+      host.innerHTML = '<p style="padding:16px">Loading the supply carts…</p>';
+      fetch('game/211a-supply-practice.html')
+        .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then((html) => {
+          if (cur !== '211a') return;
+          host.innerHTML = html;
+          // Scripts added with innerHTML do not run, so re-create them.
+          host.querySelectorAll('script').forEach((old) => { const sc = document.createElement('script'); sc.textContent = old.textContent; old.replaceWith(sc); });
+          const fb = host.querySelector('#cart-feedback'), task = host.querySelector('#cart-task');
+          if (!fb || !task) return;
+          new MutationObserver(() => {
+            if (task.value !== 'restock' && /^Supply (retrieval|selection|collection) complete|^Supply checklist met/.test(fb.textContent) && !state.carts.includes(task.value)) {
+              state.carts.push(task.value); save(); checkAll();
+            }
+          }).observe(fb, { childList: true, characterData: true, subtree: true });
+        })
+        .catch(() => { host.innerHTML = '<p style="padding:16px">The supply carts could not be loaded. Please refresh the page.</p>'; });
+    };
+    const loadRoom = (r) => {
+      const go = () => window.SimRoomCarts.mount(host, r, { done: state.roomCarts[r] || [], onDone: (id) => {
+        const list = state.roomCarts[r] = state.roomCarts[r] || [];
+        if (!list.includes(id)) { list.push(id); save(); checkAll(); }
+      } });
+      if (window.SimRoomCarts) return go();
+      host.innerHTML = '<p style="padding:16px">Loading the supply carts…</p>';
+      const sc = document.createElement('script'); sc.src = 'game/room-carts.js';
+      sc.onload = () => { if (cur === r) go(); };
+      sc.onerror = () => { host.innerHTML = '<p style="padding:16px">The supply carts could not be loaded. Please refresh the page.</p>'; };
+      document.head.appendChild(sc);
+    };
+    const show = (r) => { cur = r; drawRooms(); showCount(); if (r === '211a') load211a(); else loadRoom(r); };
+    const ol = body.getElementById('cart-rooms');
+    if (ol) ol.addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b && b.dataset.r !== cur) { show(b.dataset.r); const nb = ol.querySelector(`[data-r="${b.dataset.r}"]`); if (nb) nb.focus(); } });
+    drawRooms(); showCount();
+    if (cur === '211a') load211a();
     return body;
   }
 
