@@ -105,6 +105,11 @@ window.SIMREADY_CHECKS = (function () {
       'r-drawers': [32, -43, 'below', 'The SimCab Rx drawers.'],
       's-monitor': [-7.5, -11.4, null, 'Monitor on the desk past the bed.'],
       's-o2': [-39.7, -4.9, null, 'Flowmeter on the wall by the IV pole.'],
+      's-tempbg': [-158.6, -39.1, null, ''],
+      'r-crash': [66.2, -12.3, null, ''],
+      's-phone': [33.3, -24.9, null, ''],
+      's-diet': [-165.8, -43.7, null, ''],
+      'r-supplies': [-148.3, -30.4, null, ''],
     },
   };
   const ROOM_ORDER = ['217', '211e', '211c', '211a'];
