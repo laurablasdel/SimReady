@@ -844,6 +844,46 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
     return `<path d="${d}" fill="none" stroke="#8d9997" stroke-width="5.5" stroke-linecap="round"/>
       <path d="${d}" fill="none" stroke="${primed ? tint : "#f4f7f6"}" stroke-opacity="${primed ? 0.95 : 1}" stroke-width="3" stroke-linecap="round"/>`;
   }
+  function sceneMsg(box, text) {
+    let t = box.querySelector(".iv-toast");
+    if (!t) { t = document.createElement("p"); t.className = "iv-toast"; t.setAttribute("role", "status"); box.appendChild(t); }
+    t.textContent = text; t.hidden = false;
+    clearTimeout(t._tm); t._tm = setTimeout(() => { t.hidden = true; }, 4000);
+    P.flash(text, "warn");
+  }
+  function openMenu(box, act, ch, anchor) {
+    box._menuFor = { act, ch };
+    fillMenu(box, P.state);
+    const m = box._menu, br = box.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
+    m.hidden = false;
+    const left = Math.min(Math.max(ar.left - br.left + ar.width / 2 - m.offsetWidth / 2, 4), br.width - m.offsetWidth - 4);
+    m.style.left = left + "px";
+    m.style.top = (ar.top - br.top + ar.height * 0.35) + "px";
+    const first = m.querySelector("button"); if (first) first.focus();
+  }
+  function closeMenu(box, refocus) {
+    const was = box._menuFor;
+    box._menuFor = null;
+    if (box._menu) { box._menu.hidden = true; box._menu._h = null; box._menu.innerHTML = ""; }
+    if (refocus && was) { const t = box.querySelector(`[data-scene="${was.act}"][data-ch="${was.ch}"]`); if (t) t.focus(); }
+  }
+  function fillMenu(box, S) {
+    const f = box._menuFor, b = S.channels[f.ch].bedside, ch = S.channels[f.ch];
+    const pole = !!(scn && scn.pole), prim = f.act === "bagP";
+    const name = prim ? (b.primed ? b.primaryBagName : b.poleBag ? b.poleBag.name : b.primaryBagName) : b.secondaryBagName;
+    if (!name) return closeMenu(box, false);
+    const vol = prim ? (b.primed ? b.primaryBag : b.poleBag ? b.poleBag.vol : b.primaryBag) : b.secondaryBag;
+    const cap = capOf(name, prim ? 1000 : 100);
+    const opt = (act, label) => `<button type="button" data-menu="${act}" data-ch="${f.ch}">${label}</button>`;
+    let opts = "";
+    if (pole && prim && !b.primed) opts += opt("prime", "Spike &amp; prime");
+    if (pole && prim && b.primed) opts += opt("low", b.primaryLow ? "Raise to the hook" : "Lower on extension hanger");
+    if (pole) opts += opt(prim ? "downPrim" : "downSec", "Take down");
+    const busy = ch.state === "running" || ch.state === "kvo";
+    const note = pole ? (prim && b.primed && busy ? `<p class="iv-menu-note">Pause Channel ${f.ch} before taking this bag down.</p>` : "") : `<p class="iv-menu-note">This bag was set up for you in this activity.</p>`;
+    setHTML(box._menu, `<p class="iv-menu-h"><b>${name}</b><span>Channel ${f.ch} · ${prim ? (b.primed ? "primed" : "not primed yet") : "piggyback"} · ${Math.round(Math.min(vol, cap))} mL left</span></p>${note}<div class="iv-menu-opts">${opts}${opt("close", "Close")}</div>`);
+    box._menu.setAttribute("aria-label", `${name} options`);
+  }
   function renderScene(S) {
     const box = $("#ivScene");
     if (!box) return;
@@ -878,6 +918,7 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
           + svgText("extension hanger", hk.prim + (id === "A" ? 8 : -8), 64, 8, 400, id === "A" ? "start" : "end", "#5b6670");
         const bag = drawBag("p" + id, hk.prim, top, pName, pVol, capOf(pName, 1000), false);
         parts += bag.svg;
+        hot.push({ x: hk.prim, y: top + 74, w: 88, h: 146, act: "bagP", ch: id, cls: "bag", label: `${pName}, Channel ${id}${b.primed ? "" : ", not primed"}`, tip: "Tap for options" });
         const cy = bag.portY;
         yClamp = cy + 42 + 24; yJoin = yClamp + 34;
         line += dripChamber(hk.prim, cy, b.primed, b.primed && running && !ch.onSecondary, tintP);
@@ -890,12 +931,16 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
           + svgText("Roller clamp", hk.prim + 14, yClamp - 2, 8.5, 400, "start", "#33413f")
           + svgText(b.clampOpen ? "OPEN" : "CLOSED", hk.prim + 14, yClamp + 9, 9, 700, "start", b.clampOpen ? "#1f6b45" : "#a1221b");
         if (b.air) line += `<ellipse cx="${(hk.prim + mx) / 2}" cy="${H - 34}" rx="5" ry="9" fill="#ffffff" stroke="#b3261e" stroke-width="1.5"/>` + svgText("air in line", (hk.prim + mx) / 2 + (id === "A" ? 10 : -10), H - 30, 8.5, 700, id === "A" ? "start" : "end", "#a1221b");
-        desc.push(`Channel ${id}: ${pName}, ${Math.round(pVol)} mL${b.primed ? "" : ", not primed"}${low ? ", lowered on the extension hanger" : ""}, roller clamp ${b.clampOpen ? "open" : "closed"}${b.air ? ", air in the line" : ""}`);
-      } else desc.push(`Channel ${id}: no bag hung`);
+        desc.push(`Channel ${id}: ${pName}, ${Math.round(Math.min(pVol, capOf(pName, 1000)))} mL${b.primed ? "" : ", not primed"}${low ? ", lowered on the extension hanger" : ""}, roller clamp ${b.clampOpen ? "open" : "closed"}${b.air ? ", air in the line" : ""}`);
+      } else {
+        desc.push(`Channel ${id}: no bag hung`);
+        if (scn && scn.pole) hot.push({ x: hk.prim, y: 80, w: 90, h: 110, act: "hookP", ch: id, cls: "hook", label: `Empty primary hook, Channel ${id}`, tip: "Tap to hang a bag here" });
+      }
       if (b.secondaryHung) {
         const sName = b.secondaryBagName, tintS = fluidTint(sName);
         const bag = drawBag("s" + id, hk.sec, 30, sName, b.secondaryBag, capOf(sName, 100), true);
         parts += bag.svg;
+        hot.push({ x: hk.sec, y: 81, w: 70, h: 96, act: "bagS", ch: id, cls: "bag", label: `Piggyback ${sName}, Channel ${id}`, tip: "Tap for options" });
         line += dripChamber(hk.sec, bag.portY, true, running && ch.onSecondary, tintS);
         const s0 = bag.portY + 42, toX = hasPrim ? hk.prim : mx;
         line += tube(`M${hk.sec} ${s0} V${yJoin - 50} C${hk.sec} ${yJoin} ${toX} ${yJoin - 20} ${toX} ${yJoin}`, true, tintS);
@@ -905,24 +950,48 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
         if (hasPrim) line += `<circle cx="${hk.prim}" cy="${yJoin}" r="5" fill="#e9eeed" stroke="#55615f" stroke-width="1.5"/>`;
         desc.push(`piggyback ${sName}, ${Math.round(b.secondaryBag)} mL, on the high hook, clamp ${b.secondaryClampOpen ? "open" : "closed"}${scn && scn.pole && !b.primaryLow ? ", but at the same height as the primary" : ""}`);
       }
+      if (!b.secondaryHung && scn && scn.pole) hot.push({ x: hk.sec, y: 80, w: 74, h: 100, act: "hookS", ch: id, cls: "hook", label: `Empty high hook for a piggyback, Channel ${id}`, tip: "Tap to hang a piggyback here" });
       parts += line;
       parts += svgText("Channel " + id, mx, H - 8, 10, 700, "middle", "#33413f");
     });
     const html = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
       <defs><linearGradient id="poleGrad" x1="0" x2="1"><stop offset="0" stop-color="#9aa4a2"/><stop offset=".45" stop-color="#eef2f1"/><stop offset="1" stop-color="#8a9492"/></linearGradient>
       <linearGradient id="poleGrad2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#eef2f1"/><stop offset="1" stop-color="#8a9492"/></linearGradient></defs>${parts}</svg>`
-      + hot.map((t) => `<button type="button" class="iv-hot" data-scene="${t.act}" data-ch="${t.ch}" aria-label="${t.label}. ${t.tip}." title="${t.tip}" style="left:${((t.x - t.w / 2) / W) * 100}%;top:${((t.y - t.h / 2) / H) * 100}%;width:${(t.w / W) * 100}%;height:${(t.h / H) * 100}%"><span>${t.tip}</span></button>`).join("");
-    setHTML(box, html);
+      + hot.map((t) => `<button type="button" class="iv-hot${t.cls ? " " + t.cls : ""}" data-scene="${t.act}" data-ch="${t.ch}" aria-label="${t.label}. ${t.tip}." title="${t.tip}" style="left:${((t.x - t.w / 2) / W) * 100}%;top:${((t.y - t.h / 2) / H) * 100}%;width:${(t.w / W) * 100}%;height:${(t.h / H) * 100}%"><span>${t.tip}</span></button>`).join("");
+    if (!box._draw) { box.innerHTML = '<div class="iv-draw"></div><div class="iv-menu" role="dialog" aria-modal="false" hidden></div>'; box._draw = box.firstChild; box._menu = box.lastChild; }
+    setHTML(box._draw, html);
     box.setAttribute("aria-label", "IV pole. " + desc.join(". ") + ".");
+    if (box._menuFor) fillMenu(box, S);
     if (!box._wired) {
       box._wired = true;
+      const refocus = (act, ch) => requestAnimationFrame(() => { const again = box.querySelector(`[data-scene="${act}"][data-ch="${ch}"]`); if (again) again.focus(); });
       box.addEventListener("click", (e) => {
+        const m = e.target.closest("[data-menu]");
+        if (m) {
+          const { menu: act, ch } = m.dataset, from = box._menuFor;
+          closeMenu(box, false);
+          if (act !== "close") poleAction({ dataset: { pole: act, ch } });
+          if (from) refocus(from.act, from.ch);
+          return;
+        }
         const t = e.target.closest("[data-scene]");
-        if (!t) return;
+        if (!t) { if (!e.target.closest(".iv-menu")) closeMenu(box, false); return; }
         const act = t.dataset.scene, ch = t.dataset.ch;
-        P.bedside(ch, act);
-        requestAnimationFrame(() => { const again = box.querySelector(`[data-scene="${act}"][data-ch="${ch}"]`); if (again) again.focus(); });
+        if (act === "clamp" || act === "secClamp") { closeMenu(box, false); P.bedside(ch, act); return refocus(act, ch); }
+        if (act === "hookP" || act === "hookS") {
+          closeMenu(box, false);
+          const list = scn.bags || [], bg = poleSel != null ? list[poleSel] : null;
+          if (!bg) return sceneMsg(box, "Pick a bag from the supply tray first, then tap the hook.", "warn");
+          if (act === "hookP" && bg.secondary) return sceneMsg(box, `${bg.name} is a piggyback. Hang it on the high hook.`, "warn");
+          if (act === "hookS" && !bg.secondary) return sceneMsg(box, `${bg.name} is a primary bag. Hang it on the primary hook.`, "warn");
+          poleAction({ dataset: { pole: act === "hookP" ? "hangPrim" : "hangSec", ch } });
+          return refocus(act === "hookP" ? "bagP" : "bagS", ch);
+        }
+        if (box._menuFor && box._menuFor.act === act && box._menuFor.ch === ch) return closeMenu(box, true);
+        openMenu(box, act, ch, t);
       });
+      box.addEventListener("keydown", (e) => { if (e.key === "Escape" && box._menuFor) { e.preventDefault(); closeMenu(box, true); } });
+      document.addEventListener("click", (e) => { if (box._menuFor && !box.contains(e.target)) closeMenu(box, false); });
     }
   }
 
