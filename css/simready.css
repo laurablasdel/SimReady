@@ -723,3 +723,32 @@ label.grow input{font:inherit;font-weight:400;padding:10px 12px;border:1px solid
   .fc{padding:0;max-width:none}.fc h2,.fc-head,.fc-room h3{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .fc-room{break-inside:avoid}
 }
+/* Room orientation: checks as dots in the 360° photo */
+.rck-lead{margin:6px 0 12px}
+.rck-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.rck-grid{grid-template-columns:1fr}}
+.rck-pano{border-radius:10px;overflow:hidden}
+.rck-labels{margin-top:8px;display:inline-flex}
+.rck-info{background:#f4f7f6;border:1px solid #d9dfdd;border-radius:10px;padding:10px 14px;min-height:84px}
+.rck-info h3{margin:2px 0 4px;font-size:1.05rem}
+.rck-info p{margin:0}
+.rck-info .eyebrow{color:#1f6b45}
+.rck-tip{color:#5b6670}
+.rck-dots{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.rck-dots li{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;padding:3px 10px;border-radius:14px;border:1px solid #d9dfdd;color:#5b6670}
+.rck-dot{width:10px;height:10px;border-radius:50%;border:2px solid #3fb58a}
+.rck-dots li.got{color:#1f4f36;background:#e6f4ec;border-color:#9fcdb5}
+.rck-dots li.got .rck-dot{background:#3fb58a}
+.rck-later{margin-top:12px;border-left:4px solid #b86b00;background:#fff4e0;border-radius:0 10px 10px 0;padding:10px 14px}
+.rck-later .eyebrow{color:#6b3b00;margin:0}
+.rck-later ul{margin:6px 0 10px;padding-left:20px;font-size:.92rem}
+/* Room orientation sits on the dark Room check page: give it its own paper card so every line is readable */
+body[data-tone="night"] .rck.panel,.rck.panel{background:#fbf8f2;color:#1f2a2c;border:1px solid #d9dfdd;border-radius:14px;padding:18px 20px;margin-top:18px}
+.rck h2{color:#1f2a2c}
+.rck .rck-lead{color:#33413f}
+.rck .rck-head .eyebrow{color:#1f6b45}
+.rck .rck-count{color:#1f4f36;font-weight:700}
+.rck .rck-labels{color:#1f2a2c}
+.rck .rck-later .btn{background:#fff;color:#6b3b00;border:2px solid #b86b00;font-weight:600}
+.rck .rck-later .btn:disabled{opacity:1;color:#1f4f36;border-color:#9fcdb5;background:#e6f4ec}
+.rck .rck-next .fb{color:#33413f}

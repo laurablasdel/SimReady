@@ -47,11 +47,66 @@ window.SIMREADY_CHECKS = (function () {
   ];
   // Room-specific checks. Keys match SimReady room keys.
   const ROOM = {
-    '217': { title: 'Surgery Suite', items: ['Extra supplies', 'Oxygen setup: no connection', 'Extra gloves and larger gloves', 'Crash cart location', 'Supply drawers'] },
-    '211e': { title: 'OB Room', items: ['Birthing ball', 'Medications', 'Sterile gloves', 'Foley supplies', 'Gel', 'Monitors', 'Warmer', 'Humidified oxygen', 'Where supplies are'] },
-    '211c': { title: 'Peds Room', items: ['Humidified oxygen', 'Pulse oximeter', 'Syringe pump and BD syringes', 'Bed', 'Patient positioning', 'Teddy bear book'] },
-    '211a': { title: 'Med-Surg Room', items: ['Patient education folder'] },
+    '217': { title: 'Surgery Suite', items: [
+      { id: 'supplies', t: 'Extra supplies' }, { id: 'o2off', t: 'Oxygen setup: no connection' }, { id: 'gloves', t: 'Extra gloves and larger gloves' },
+      { id: 'crash', t: 'Crash cart location' }, { id: 'drawers', t: 'Supply drawers' }] },
+    '211e': { title: 'OB Room', items: [
+      { id: 'ball', t: 'Birthing ball' }, { id: 'meds', t: 'Medications' }, { id: 'sterile', t: 'Sterile gloves' }, { id: 'foley', t: 'Foley supplies' },
+      { id: 'gel', t: 'Gel' }, { id: 'monitors', t: 'Monitors' }, { id: 'warmer', t: 'Warmer' }, { id: 'humid', t: 'Humidified oxygen' }, { id: 'where', t: 'Where supplies are' }] },
+    '211c': { title: 'Peds Room', items: [
+      { id: 'humid', t: 'Humidified oxygen' }, { id: 'pulseox', t: 'Pulse oximeter' }, { id: 'syringe', t: 'Syringe pump and BD syringes' },
+      { id: 'bed', t: 'Bed' }, { id: 'position', t: 'Patient positioning' }, { id: 'teddy', t: 'Teddy bear book' }] },
+    '211a': { title: 'Med-Surg Room', items: [{ id: 'folder', t: 'Patient education folder' }] },
+  };
+  // Where each check is in the room's 360° photo: [yaw, pitch, label side?, where it is].
+  // Shared checks use "s-" + id; room checks use "r-" + id. Anything not listed here is shown as "On sim day, also check".
+  const PLACES = {
+    '211a': {
+      's-monitor': [176, -7, 'right', 'Bedside monitor, right of the headwall.'],
+      's-phone': [-132, -34, 'below', 'On the medication cart, left of the keyboard.'],
+      's-calc': [-153, -11, null, 'The whiteboard.'],
+      's-o2': [161.5, -3, null, 'The headwall behind the bed.'],
+      's-extra': [-55, -40, null, 'The white wire cart by the door.'],
+      's-override': [-110, -31, 'below', 'The medication cart.'],
+    },
+    '211e': {
+      's-monitor': [-22, 2, 'right', 'Monitors on the wall arm by the bed.'],
+      's-calc': [-92, -7, null, 'The whiteboard.'],
+      's-o2': [-36, -9, 'below', 'Oxygen flowmeter on the wall by the bed.'],
+      's-extra': [50, -24, null, 'The wooden supply cabinet by the door.'],
+      's-override': [-162, -20, null, 'The medication cart.'],
+      'r-ball': [3, -11, 'left', 'The yellow ball by the infant warmer.'],
+      'r-meds': [-150, -33, 'below', 'The medication cart.'],
+      'r-foley': [44, -34, 'below', 'The wooden supply cabinet.'],
+      'r-monitors': [-22, -12, 'below', 'Monitors on the wall arm by the bed.'],
+      'r-warmer': [16, -20, null, 'The infant warmer.'],
+      'r-humid': [-39, -2, 'left', 'Flowmeter on the wall by the bed.'],
+      'r-where': [58, -36, 'below', 'The wooden cabinet and the medication cart.'],
+    },
+    '211c': {
+      's-monitor': [1, -1, 'right', 'Wall monitor above the crib.'],
+      's-phone': [66, -23, null, 'On the medication cart.'],
+      's-calc': [-100, -9, null, 'The whiteboard.'],
+      's-o2': [-28, -4, 'below', 'The headwall.'],
+      's-extra': [82, -41, 'below', 'The medication cart drawers.'],
+      's-override': [64, -36, 'below', 'The medication cart.'],
+      'r-humid': [-21, -7, 'right', 'The headwall.'],
+      'r-bed': [-162, -36, null, 'SimJunior’s bed.'],
+      'r-teddy': [78, -25, 'right', 'On the medication cart.'],
+    },
+    '217': {
+      's-monitor': [-9.5, -12, 'right', 'Monitor on the desk past the bed.'],
+      's-calc': [-165, -5, null, 'The whiteboard.'],
+      's-o2': [-56, -2, 'left', 'Flowmeter on the wall by the IV pole.'],
+      's-extra': [8, -4, null, 'The gray supply cabinet.'],
+      's-ivf': [14, -12, 'right', 'Gray supply cabinet, top shelf.'],
+      's-override': [30, -31, 'below', 'The SimCab Rx machine.'],
+      'r-supplies': [4, -24, 'left', 'The gray supply cabinet.'],
+      'r-o2off': [-56, 6, 'right', 'Set up on the wall, but not connected.'],
+      'r-gloves': [141.8, -6.8, null, 'Glove box by the sharps container.'],
+      'r-drawers': [32, -43, 'below', 'The SimCab Rx drawers.'],
+    },
   };
   const ROOM_ORDER = ['217', '211e', '211c', '211a'];
-  return { FLOW, BASIC1, BASIC2, ROLES, SHARED, ROOM, ROOM_ORDER };
+  return { FLOW, BASIC1, BASIC2, ROLES, SHARED, ROOM, ROOM_ORDER, PLACES };
 })();

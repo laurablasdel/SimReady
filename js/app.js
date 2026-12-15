@@ -505,21 +505,32 @@
     const rects = PLACES.filter((p) => p.kind !== 'station').map((p) => `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="${p.id === key ? '#3fb58a' : p.kind === 'hall' ? 'none' : '#163437'}" stroke="#5c8e8a" stroke-width="6"/>`).join('');
     return `<div class="mini"><svg viewBox="30 10 540 480" aria-hidden="true">${rects}</svg><span>You are here: <strong>${esc(shortRoom(key))}</strong> in Simulation Suite 211.</span></div>`;
   }
-  // Room orientation checklist (faculty Simulation Orientation Checklist, js/room-checks.js).
+  // Room orientation (faculty Simulation Orientation Checklist, js/room-checks.js): each check is a dot in the 360° photo.
   // Full check: shared checks + this room's checks. Quick look (Level 2 other rooms): this room's checks only.
-  function roomChecklist(key, mode) {
+  function roomChecks(key, mode) {
     const C = window.SIMREADY_CHECKS;
-    if (!C || !C.ROOM[key]) return '';
-    const own = C.ROOM[key];
-    const item = (id, t, note) => `<li><label><input type="checkbox" data-chk="${id}"><span><b>${esc(t)}</b>${note ? `<small>${esc(note)}</small>` : ''}</span></label></li>`;
-    const shared = mode === 'quick' ? '' : `<h3>Every room</h3><ul class="rck-list">${C.SHARED.map((x) => item('s-' + x.id, x.t, x.note)).join('')}</ul>`;
-    const total = (mode === 'quick' ? 0 : C.SHARED.length) + own.items.length;
+    if (!C || !C.ROOM[key]) return null;
+    const own = C.ROOM[key], at = (C.PLACES || {})[key] || {};
+    const all = [...(mode === 'quick' ? [] : C.SHARED.map((x) => ({ id: 's-' + x.id, t: x.t, note: x.note }))), ...own.items.map((x) => ({ id: 'r-' + x.id, t: x.t, note: x.note }))];
+    return { title: own.title, placed: all.filter((x) => at[x.id]).map((x) => ({ ...x, at: at[x.id] })), later: all.filter((x) => !at[x.id]) };
+  }
+  function roomChecklist(key, mode) {
+    const K = roomChecks(key, mode);
+    if (!K) return '';
     return `<section class="panel rck" id="rc-check-${key}" aria-labelledby="rck-h-${key}">
-      <div class="rck-head"><div><p class="eyebrow">Room orientation checklist</p><h2 id="rck-h-${key}">${esc(own.title)} · ${esc(shortRoom(key))}</h2></div><span class="rck-count" aria-live="polite">0 of ${total} checked</span></div>
-      <p>Faculty walk you through these in room orientation on sim day. Check each one off when you know <b>where it is</b> and <b>what it’s for</b>. Some are in the photo above; others you’ll see in the room.</p>
-      ${shared}
-      <h3>${esc(own.title)} only</h3><ul class="rck-list">${own.items.map((t, i) => item('r-' + i, t)).join('')}</ul>
-      <div class="rck-next" aria-live="polite"></div>
+      <div class="rck-head"><div><p class="eyebrow">Room orientation · ${esc(K.title)}</p><h2 id="rck-h-${key}">Find each check in ${esc(shortRoom(key))}</h2></div><span class="rck-count" aria-live="polite">0 of ${K.placed.length} found</span></div>
+      <p class="rck-lead">Faculty walk you through these on sim day. Drag to look around and select each green dot.</p>
+      <div class="rck-grid">
+        <div><div class="pano rck-pano" id="rck-pano-${key}"></div>
+          <label class="check rck-labels"><input type="checkbox" class="rck-showlabels"> Show all labels</label></div>
+        <div>
+          <div class="rck-info" aria-live="polite"><p class="rck-tip">Select a dot to see what it is.</p></div>
+          <ul class="rck-dots" aria-label="Checks in this room">${K.placed.map((x) => `<li data-c="${x.id}"><span class="rck-dot" aria-hidden="true"></span>${esc(x.t)}</li>`).join('')}</ul>
+          ${K.later.length ? `<div class="rck-later"><p class="eyebrow">On sim day, also check</p><ul>${K.later.map((x) => `<li>${esc(x.t)}</li>`).join('')}</ul>
+            <button class="btn" type="button" data-later>I’ll check these on sim day</button></div>` : ''}
+          <div class="rck-next" aria-live="polite"></div>
+        </div>
+      </div>
     </section>`;
   }
   function renderOneRoom(key, mode, onDone) {
@@ -583,8 +594,10 @@
     const shortName = (id) => R.spots.find((x) => x.id === id).name.split(':')[0].replace(' and chart computer', '');
     const updateHint = () => { hint.hidden = !(viewMode === 'photo' && t < TASKS.length && R.photo && !R.photo.spots[TASKS[t].id]); };
     let finished = false, foundAll = false;
-    const chk = body.getElementById('rc-check-' + key);
-    const listDone = () => !chk || [...chk.querySelectorAll('input[type=checkbox]')].every((c) => c.checked);
+    const chk = body.getElementById('rc-check-' + key), K = roomChecks(key, mode);
+    const got = new Set();
+    let laterOk = !K || !K.later.length;
+    const listDone = () => !chk || (got.size >= K.placed.length && laterOk);
     const tryFinish = () => {
       if (finished || !foundAll || !listDone()) return;
       finished = true;
@@ -595,13 +608,32 @@
       const focusIn = chk && chk.contains(document.activeElement) ? boxes[1] : boxes[0];
       if (nx && focusIn) focusIn.firstChild.focus({ preventScroll: false });
     };
-    if (chk) chk.addEventListener('change', () => {
-      const n = chk.querySelectorAll('input:checked').length, all = chk.querySelectorAll('input').length;
-      chk.querySelector('.rck-count').textContent = `${n} of ${all} checked`;
-      if (foundAll && !finished) ask.textContent = listDone() ? '' : 'All found. Now finish the room checklist below.';
-      if (!foundAll && listDone()) chk.querySelector('.rck-next').innerHTML = '<p class="fb">Checklist done. Finish the find-it questions above to complete the room.</p>';
+    const orientChanged = () => {
+      chk.querySelector('.rck-count').textContent = `${got.size} of ${K.placed.length} found`;
+      if (foundAll && !finished) ask.textContent = listDone() ? '' : 'All found. Now finish the room orientation below.';
+      if (!foundAll && listDone()) chk.querySelector('.rck-next').innerHTML = '<p class="fb">Room orientation done. Finish the find-it questions above to complete the room.</p>';
+      else if (got.size >= K.placed.length && !laterOk) chk.querySelector('.rck-next').innerHTML = '<p class="fb">All dots found. Read the sim-day list above and select the button.</p>';
       tryFinish();
-    });
+    };
+    if (chk) {
+      const info = chk.querySelector('.rck-info'), pEl = chk.querySelector('.rck-pano');
+      const pickC = (id) => {
+        const x = K.placed.find((y) => y.id === id); if (!x) return;
+        got.add(id);
+        pEl.querySelectorAll(`[data-id="${id}"]`).forEach((n) => n.classList.add('seen'));
+        chk.querySelector(`.rck-dots [data-c="${id}"]`)?.classList.add('got');
+        info.innerHTML = `<p class="eyebrow">✓ Found</p><h3>${esc(x.t)}</h3><p>${esc(x.at[3] || '')}</p>${x.note ? `<p>${esc(x.note)}</p>` : ''}`;
+        orientChanged();
+      };
+      chk.querySelector('.rck-showlabels').onchange = (e) => pEl.classList.toggle('labels', e.target.checked);
+      chk.querySelector('[data-later]')?.addEventListener('click', (e) => { laterOk = true; e.target.disabled = true; e.target.textContent = '✓ Noted for sim day'; orientChanged(); });
+      setTimeout(() => {
+        const names = Object.fromEntries(K.placed.map((x) => [x.id, x.t]));
+        const spots = Object.fromEntries(K.placed.map((x) => [x.id, x.at.slice(0, 3)]));
+        const P = R.photo ? { src: R.photo.src, yaw: (K.placed[0] || {}).at ? K.placed[0].at[0] : R.photo.yaw, minPitch: R.photo.minPitch, spots } : null;
+        if (P) makePano(pEl, P, names, pickC); else pEl.innerHTML = '<p class="pano-fail">No room photo yet.</p>';
+      }, 0);
+    }
     const showTask = () => {
       updateHint();
       list.innerHTML = TASKS.map((x, i) => i < t ? `<li class="done"><span class="box" aria-hidden="true">✓</span>${esc(shortName(x.id))}<span class="sr-only">, found</span></li>`
@@ -610,7 +642,7 @@
       if (t >= TASKS.length) {
         num.textContent = 'all found';
         foundAll = true;
-        ask.textContent = listDone() ? (mode === 'quick' ? `${shortRoom(key)} is checked.` : 'You know your way around the room.') : 'All found. Now finish the room checklist below.';
+        ask.textContent = listDone() ? (mode === 'quick' ? `${shortRoom(key)} is checked.` : 'You know your way around the room.') : 'All found. Now finish the room orientation below.';
         tryFinish();
         return;
       }
@@ -1631,7 +1663,7 @@
     for (let i = 0; i < C.FLOW.length; i += 2) flowPairs.push(`<tr><td><b>${i + 1}</b> ${esc(C.FLOW[i])}</td><td aria-hidden="true">→</td><td><b>${i + 2}</b> ${esc(C.FLOW[i + 1] || '')}</td></tr>`);
     const room = (k) => `<section class="fc-room"><h3>${esc(C.ROOM[k].title)} <small>${esc(ROOMS[k] || '')}</small></h3>
       <p class="fc-sub">Shared room checks</p><ul class="fc-list">${C.SHARED.map((x) => box(esc(x.t))).join('')}</ul>
-      <p class="fc-sub">${esc(C.ROOM[k].title)} checks</p><ul class="fc-list">${C.ROOM[k].items.map((x) => box(esc(x))).join('')}</ul></section>`;
+      <p class="fc-sub">${esc(C.ROOM[k].title)} checks</p><ul class="fc-list">${C.ROOM[k].items.map((x) => box(esc(x.t))).join('')}</ul></section>`;
     return h(`<div class="fc">
       <div class="fc-head"><h1>Simulation Orientation Checklist</h1><span>Faculty checklist</span>
         <button class="btn primary fc-print" type="button" onclick="window.print()">Print</button></div>
