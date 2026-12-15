@@ -40,10 +40,12 @@
   const STOPS = [
     { id: 'howsim', time: '0700', short: 'Report', title: 'Report', kicker: 'How simulation works', mins: 4, tone: 'paper',
       objective: 'Know the five steps of simulation, what to bring and how to stay safe.', why: 'Arrive prepared, and know that anyone can stop everything with “This is not a simulation.”', render: renderHowSim },
+    { id: 'roles', time: '0710', short: 'Your role', title: 'Your role on the team', kicker: 'Roles and duties', mins: 4, tone: 'paper',
+      objective: 'Know the seven sim roles, what each one does, and where to find your assignment.', why: 'Everyone knows their job when the scenario starts.', render: renderRoles },
     { id: 'map', time: '0715', short: 'Find your unit', title: 'Find your unit', kicker: 'Simulation Suite 211', mins: 3, tone: 'paper',
       objective: 'Find your room, the medication machine, IV fluids and the debrief room.', why: 'No time lost looking for your room or supplies on sim day.', render: renderMap },
-    { id: 'room', time: '0730', short: 'Room check', title: 'Room safety check', kicker: 'Before you touch the patient', mins: 5, tone: 'night',
-      objective: 'Locate gloves, sharps, oxygen and suction, the monitor and the pump in your room.', why: 'Patient safety starts before you touch the patient.', render: renderRoom },
+    { id: 'room', time: '0730', short: 'Room check', title: 'Room safety check', kicker: 'Before you touch the patient', mins: 7, tone: 'night',
+      objective: 'Locate gloves, sharps, oxygen and suction, the monitor and the pump, then work through your room’s orientation checklist.', why: 'Patient safety starts before you touch the patient.', render: renderRoom },
     { id: 'carts', time: '0745', short: 'Gather supplies', title: 'Gather supplies', kicker: 'The supply carts', mins: 8, tone: 'paper',
       objective: `Gather complete supply sets from the real carts for ${CARTS_NEEDED} procedures.`, why: 'Fewer trips out of the room in the middle of a scenario.', render: renderCarts },
     { id: 'manikin', time: '0800', short: 'Assess', title: 'Assess your patient', kicker: 'Meet your manikin', mins: 6, tone: 'night',
@@ -57,7 +59,7 @@
     { id: 'ready', time: '0830', short: 'Hand-off', title: 'Hand-off: Ready check', kicker: 'End of shift', mins: 5, tone: 'paper',
       objective: '10 questions from every stop. Pass to get your shift report and completion code.', why: 'Your proof of completion for faculty.', render: renderReady },
   ];
-  const stopMins = (s) => (s.id === 'room' && multiRoom() ? 11 : s.id === 'manikin' && multiRoom() ? 10 : s.mins);
+  const stopMins = (s) => (s.id === 'room' && multiRoom() ? 14 : s.id === 'manikin' && multiRoom() ? 10 : s.mins);
 
   // ---- Small helpers ----
   const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content; };
@@ -268,6 +270,16 @@
           <p>“Treat the patient, family and team as real, and pretend as little as possible.”</p>
           <small>Manikins can’t do everything a real patient can, so faculty make the scenario as real as they can and tell you its limits in prebrief.</small></blockquote>
       </div>
+      <section class="rp-day" aria-labelledby="rp-day-h">
+        <h2 id="rp-day-h" class="rp-h2">On sim day, faculty will also show you</h2>
+        <ul class="rp-daylist">
+          <li><b>The medication system</b><span>How the medication machine works for your room.</span></li>
+          <li><b>The charting system and the Webex meeting</b><span>Where you chart, and how you’ll join the sim day’s Webex meeting.</span></li>
+          <li><b>Plus/Delta on your calculation sheet</b><span>In debrief you’ll name what went well (Plus) and what to change (Delta). For example:</span>
+            <dl class="pd"><dt class="plus">Plus</dt><dd>Great patient education; communicated well with family.</dd>
+            <dt class="delta">Delta</dt><dd>Did not flush IV before giving meds; did not ask patient’s mother for code when she called to verify it was her.</dd></dl></li>
+        </ul>
+      </section>
       <section aria-labelledby="rp-safe-h">
         <h2 id="rp-safe-h" class="rp-h2">Four safety rules</h2>
         <ul class="rp-safe">
@@ -294,6 +306,79 @@
         q.className = 'q ' + (ok ? 'right' : 'wrong');
         q.querySelector('.fb').innerHTML = `<strong>${ok ? 'Correct.' : 'Not quite.'}</strong> ${esc(item.why)}`;
         if (QUIZ.every((_, j) => answers[j])) showComplete('howsim');
+      });
+      quiz.append(q);
+    });
+    return body;
+  }
+
+  // ---- 0710 Your role: roles and duties (faculty Simulation Orientation Checklist) ----
+  function renderRoles() {
+    const C = window.SIMREADY_CHECKS, ROLES = C.ROLES;
+    const QS = [
+      { q: 'An antibiotic is due. Who verifies the order and gives it?', a: 'med' },
+      { q: 'Who leads the assessment and coordinates care at the bedside?', a: 'primary' },
+      { q: 'The team needs to record the assessment, the medication given and how the patient responded. Whose job is it?', a: 'doc' },
+      { q: 'The patient becomes unresponsive and an emergency team is called. Who responds and helps stabilize?', a: 'met' },
+      { q: 'A provider orders a new IV start, and it is your assigned task. Which role are you?', a: 'interv' },
+      { q: 'The team isn’t sure who to call about a change in the patient. Who helps with questions and escalation?', a: 'charge' },
+      { q: 'Who shares the family’s concerns or what they noticed about the patient?', a: 'family' },
+    ];
+    const name = (id) => ROLES.find((r) => r.id === id).name;
+    const body = h(`
+      <section class="rl-board" aria-labelledby="rl-board-h">
+        <div><span class="kicker">On sim day</span><h2 id="rl-board-h">Find your role on the assignment board</h2>
+          <p>Faculty post everyone’s role on the <b>assignment board</b> before the scenario. Pick up the <b>badge</b> for your role and wear it so the team, and the faculty watching, know who is doing what. Roles change between scenarios, so learn them all.</p></div>
+        <div class="rl-badge" aria-hidden="true"><span>SIM ROLE</span><b>Med Nurse</b><small>Verifies orders · gives meds</small></div>
+      </section>
+      <div class="section-title"><h2>The seven roles</h2></div>
+      <ul class="rl-cards">${ROLES.map((r) => `<li><b>${esc(r.name)}</b><span>${esc(r.duty)}</span></li>`).join('')}</ul>
+      <div class="section-title"><h2>Match each role to its duty</h2></div>
+      <p>Select a role, then select its duty. Matched pairs turn green.</p>
+      <div class="rl-match" id="rl-match">
+        <div class="rl-col" role="group" aria-label="Roles"></div>
+        <div class="rl-col" role="group" aria-label="Duties"></div>
+      </div>
+      <p class="fb" id="rl-mfb" aria-live="polite"></p>
+      <div id="rl-quiz-wrap" hidden>
+        <div class="section-title"><h2>Whose job is it?</h2></div>
+        <p>Answer all ${QS.length} correctly to finish this stop.</p>
+        <div class="quiz" id="rl-quiz"></div>
+      </div>`);
+    const [colR, colD] = body.querySelectorAll('.rl-col'), mfb = body.getElementById('rl-mfb');
+    const matched = new Set();
+    let pickRole = null;
+    const duties = shuffle(ROLES);
+    const drawMatch = () => {
+      colR.innerHTML = ROLES.map((r) => `<button type="button" class="rl-btn${matched.has(r.id) ? ' ok' : ''}" data-role="${r.id}" aria-pressed="${pickRole === r.id}" ${matched.has(r.id) ? 'disabled' : ''}>${esc(r.name)}${matched.has(r.id) ? ' <span aria-hidden="true">✓</span>' : ''}</button>`).join('');
+      colD.innerHTML = duties.map((r) => `<button type="button" class="rl-btn duty${matched.has(r.id) ? ' ok' : ''}" data-duty="${r.id}" ${matched.has(r.id) ? 'disabled' : ''}>${esc(r.duty)}</button>`).join('');
+    };
+    body.getElementById('rl-match').addEventListener('click', (e) => {
+      const r = e.target.closest('[data-role]'), d = e.target.closest('[data-duty]');
+      if (r) { pickRole = r.dataset.role; drawMatch(); mfb.className = 'fb'; mfb.textContent = `${name(pickRole)} selected. Now select its duty.`; colD.querySelector('button:not([disabled])')?.focus(); return; }
+      if (!d) return;
+      if (!pickRole) { mfb.className = 'fb no'; mfb.textContent = 'Select a role first.'; colR.querySelector('button:not([disabled])')?.focus(); return; }
+      if (d.dataset.duty === pickRole) {
+        matched.add(pickRole); mfb.className = 'fb ok'; mfb.innerHTML = `<strong>✓ Match.</strong> ${esc(name(pickRole))}: ${esc(ROLES.find((x) => x.id === pickRole).duty)}`;
+        pickRole = null; drawMatch();
+        if (matched.size === ROLES.length) { mfb.innerHTML = '<strong>✓ All seven matched.</strong> Now try some situations.'; quizWrap.hidden = false; quizWrap.querySelector('h2').setAttribute('tabindex', '-1'); quizWrap.querySelector('h2').focus(); }
+        else colR.querySelector('button:not([disabled])')?.focus();
+      } else { mfb.className = 'fb no'; mfb.innerHTML = `<strong>Not that one.</strong> That duty belongs to another role. Try again.`; }
+    });
+    drawMatch();
+    const quizWrap = body.getElementById('rl-quiz-wrap'), quiz = body.getElementById('rl-quiz');
+    const answers = {};
+    QS.forEach((item, i) => {
+      const opts = shuffle([item.a, ...pickN(ROLES.map((r) => r.id).filter((x) => x !== item.a), 3)]);
+      const q = h(`<div class="q"><p>${i + 1}. ${esc(item.q)}</p><div class="row" role="group" aria-label="Question ${i + 1}">${opts.map((o) => `<button class="btn" type="button" data-v="${o}" aria-pressed="false">${esc(name(o))}</button>`).join('')}</div><p class="fb" aria-live="polite"></p></div>`).firstElementChild;
+      q.querySelectorAll('button').forEach((b) => b.onclick = () => {
+        const ok = b.dataset.v === item.a;
+        answers[i] = ok;
+        q.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        q.className = 'q ' + (ok ? 'right' : 'wrong');
+        const R = ROLES.find((x) => x.id === item.a);
+        q.querySelector('.fb').innerHTML = ok ? `<strong>Correct.</strong> ${esc(R.name)}: ${esc(R.duty)}` : `<strong>Not quite.</strong> ${esc(name(b.dataset.v))}: ${esc(ROLES.find((x) => x.id === b.dataset.v).duty)}`;
+        if (QS.every((_, j) => answers[j])) showComplete('roles');
       });
       quiz.append(q);
     });
@@ -420,6 +505,23 @@
     const rects = PLACES.filter((p) => p.kind !== 'station').map((p) => `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="${p.id === key ? '#3fb58a' : p.kind === 'hall' ? 'none' : '#163437'}" stroke="#5c8e8a" stroke-width="6"/>`).join('');
     return `<div class="mini"><svg viewBox="30 10 540 480" aria-hidden="true">${rects}</svg><span>You are here: <strong>${esc(shortRoom(key))}</strong> in Simulation Suite 211.</span></div>`;
   }
+  // Room orientation checklist (faculty Simulation Orientation Checklist, js/room-checks.js).
+  // Full check: shared checks + this room's checks. Quick look (Level 2 other rooms): this room's checks only.
+  function roomChecklist(key, mode) {
+    const C = window.SIMREADY_CHECKS;
+    if (!C || !C.ROOM[key]) return '';
+    const own = C.ROOM[key];
+    const item = (id, t, note) => `<li><label><input type="checkbox" data-chk="${id}"><span><b>${esc(t)}</b>${note ? `<small>${esc(note)}</small>` : ''}</span></label></li>`;
+    const shared = mode === 'quick' ? '' : `<h3>Every room</h3><ul class="rck-list">${C.SHARED.map((x) => item('s-' + x.id, x.t, x.note)).join('')}</ul>`;
+    const total = (mode === 'quick' ? 0 : C.SHARED.length) + own.items.length;
+    return `<section class="panel rck" id="rc-check-${key}" aria-labelledby="rck-h-${key}">
+      <div class="rck-head"><div><p class="eyebrow">Room orientation checklist</p><h2 id="rck-h-${key}">${esc(own.title)} · ${esc(shortRoom(key))}</h2></div><span class="rck-count" aria-live="polite">0 of ${total} checked</span></div>
+      <p>Faculty walk you through these in room orientation on sim day. Check each one off when you know <b>where it is</b> and <b>what it’s for</b>. Some are in the photo above; others you’ll see in the room.</p>
+      ${shared}
+      <h3>${esc(own.title)} only</h3><ul class="rck-list">${own.items.map((t, i) => item('r-' + i, t)).join('')}</ul>
+      <div class="rck-next" aria-live="polite"></div>
+    </section>`;
+  }
   function renderOneRoom(key, mode, onDone) {
     const rooms = window.SIMREADY_ROOMS || {};
     const R = rooms[key];
@@ -472,26 +574,44 @@
           <div class="panel" id="spot-info"><p class="eyebrow">Explore · <span id="r-seen">0</span> of ${R.spots.length} found</p><p>Point at anything in the room to see its name${'ontouchstart' in window ? ' (on a touch screen, tap once)' : ''}. Select it to learn what you’ll do with it.</p></div>
           <div class="panel">${miniMap(key)}</div>
         </div>
-      </div>`);
+      </div>
+      ${roomChecklist(key, mode)}`);
     const plan = body.getElementById('roomplan'), ask = body.getElementById('r-ask'), num = body.getElementById('r-num'), fb = body.getElementById('r-fb'), info = body.getElementById('spot-info');
     const panoEl = body.getElementById('room-pano'), hint = body.getElementById('r-hint');
     body.getElementById('show-labels').onchange = (e) => { plan.classList.toggle('labels', e.target.checked); if (panoEl) panoEl.classList.toggle('labels', e.target.checked); };
     const list = body.getElementById('r-list'), nextBox = body.getElementById('r-next');
     const shortName = (id) => R.spots.find((x) => x.id === id).name.split(':')[0].replace(' and chart computer', '');
     const updateHint = () => { hint.hidden = !(viewMode === 'photo' && t < TASKS.length && R.photo && !R.photo.spots[TASKS[t].id]); };
-    let finished = false;
+    let finished = false, foundAll = false;
+    const chk = body.getElementById('rc-check-' + key);
+    const listDone = () => !chk || [...chk.querySelectorAll('input[type=checkbox]')].every((c) => c.checked);
+    const tryFinish = () => {
+      if (finished || !foundAll || !listDone()) return;
+      finished = true;
+      ask.textContent = mode === 'quick' ? `${shortRoom(key)} is checked.` : 'You know your way around the room.';
+      const nx = onDone();
+      const boxes = [nextBox, chk && chk.querySelector('.rck-next')].filter(Boolean);
+      boxes.forEach((bx) => { bx.innerHTML = nx ? `<button class="btn primary" type="button">${esc(nx.label)}</button>` : '<p class="fb ok"><strong>✓ Room check complete.</strong></p>'; if (nx) bx.firstChild.onclick = nx.go; });
+      const focusIn = chk && chk.contains(document.activeElement) ? boxes[1] : boxes[0];
+      if (nx && focusIn) focusIn.firstChild.focus({ preventScroll: false });
+    };
+    if (chk) chk.addEventListener('change', () => {
+      const n = chk.querySelectorAll('input:checked').length, all = chk.querySelectorAll('input').length;
+      chk.querySelector('.rck-count').textContent = `${n} of ${all} checked`;
+      if (foundAll && !finished) ask.textContent = listDone() ? '' : 'All found. Now finish the room checklist below.';
+      if (!foundAll && listDone()) chk.querySelector('.rck-next').innerHTML = '<p class="fb">Checklist done. Finish the find-it questions above to complete the room.</p>';
+      tryFinish();
+    });
     const showTask = () => {
       updateHint();
       list.innerHTML = TASKS.map((x, i) => i < t ? `<li class="done"><span class="box" aria-hidden="true">✓</span>${esc(shortName(x.id))}<span class="sr-only">, found</span></li>`
         : i === t ? `<li class="now"><span class="box" aria-hidden="true"></span>Item ${i + 1}: answer the question above<span class="tag" aria-hidden="true">NOW</span></li>`
         : `<li><span class="box" aria-hidden="true"></span>Item ${i + 1}</li>`).join('');
       if (t >= TASKS.length) {
-        num.textContent = 'all found'; ask.textContent = mode === 'quick' ? `${shortRoom(key)} is checked.` : 'You know your way around the room.';
-        if (!finished) {
-          finished = true;
-          const nx = onDone();
-          if (nx) { nextBox.innerHTML = `<button class="btn primary" type="button">${esc(nx.label)}</button>`; nextBox.firstChild.onclick = nx.go; nextBox.firstChild.focus({ preventScroll: true }); }
-        }
+        num.textContent = 'all found';
+        foundAll = true;
+        ask.textContent = listDone() ? (mode === 'quick' ? `${shortRoom(key)} is checked.` : 'You know your way around the room.') : 'All found. Now finish the room checklist below.';
+        tryFinish();
         return;
       }
       num.textContent = `${t + 1} of ${TASKS.length}`; ask.textContent = TASKS[t].ask;
@@ -981,6 +1101,15 @@
         mc('map', 'Your patient asks for something to eat. Where do you go?', 'The nutrition station, outside control room 211-B', ['SimServe', 'Supply room 211-D', 'Debrief Room 212'], 'Simulated food is kept at the nutrition station in the hallway.'),
         mc('map', 'Can you go into supply room 211-D on your own?', 'Only if you are given permission', ['Yes, any time', 'Only during your scenario', 'Only after debrief'], 'Storage areas are open only to faculty, staff and course instructors unless you are given permission.'),
       ],
+      roles: [
+        mc('roles', 'Which role verifies orders and medication safety, and gives medications?', 'Med Nurse', ['Primary Nurse', 'Documentation Nurse', 'Charge Nurse'], 'The Med Nurse verifies orders and medication safety and gives medications.'),
+        mc('roles', 'Which role leads assessment and coordinates bedside care?', 'Primary Nurse', ['Med Nurse', 'Interventionalist', 'Charge Nurse'], 'The Primary Nurse leads assessment and coordinates bedside care.'),
+        mc('roles', 'Which role records assessments, interventions, medications and responses?', 'Documentation Nurse', ['Primary Nurse', 'Med Nurse', 'Family Member'], 'The Documentation Nurse records the care as it happens.'),
+        mc('roles', 'Which role supports team workflow and helps with questions and escalation?', 'Charge Nurse', ['Primary Nurse', 'MET/Code Team', 'Interventionalist'], 'The Charge Nurse supports the team’s workflow and helps with questions and escalation.'),
+        mc('roles', 'Where do you find your role on sim day?', 'On the assignment board', ['In your prep work', 'You choose when you arrive', 'In the debrief room'], 'Faculty post roles on the assignment board; wear the badge for your role.'),
+        mc('roles', 'A medication is on the calculation sheet and the machine lets you pull it. Can you give it?', 'Not until you verify there is an active order', ['Yes, the machine checks the order', 'Yes, if it’s on the calculation sheet', 'Yes, if the Med Nurse agrees'], 'A calculation sheet or the medication machine does not mean there is an order. Verify the active order.'),
+        mc('roles', 'The provider orders a chest X-ray during your scenario. What do you do?', 'Call X-ray, as you would for lab or respiratory therapy', ['Wait for faculty to do it', 'Skip it: it’s only a simulation', 'Ask the Family Member to call'], 'Call lab, X-ray or respiratory therapy as needed, just as you would on the unit.'),
+      ],
       carts: [
         mc('carts', 'You gathered supplies you did not use. What do you do with them?', 'Return them to where they belong on the cart', ['Take them home to practice', 'Leave them on the bed', 'Throw them away'], 'Returning unused practice supplies keeps the carts ready for the next group. You practiced this in the Supply carts stop.'),
         mc('carts', 'Which supply set is for Levels II–IV only?', 'Blood infusion', ['Peripheral IV start', 'Subcutaneous injection', 'IM injection'], 'Gathering for a blood infusion is practiced at Levels II–IV.'),
@@ -1009,8 +1138,8 @@
       });
     });
     M.RULES.forEach((r) => pool.manikin.push({ stop: 'manikin', q: `Okay or not okay? ${r.q}`, right: r.ok ? 'Okay' : 'Not okay', opts: ['Okay', 'Not okay'], why: r.why }));
-    // 2 each from How sim, map, room and manikin; 1 each from carts and practice.
-    const plan = { howsim: 2, map: 2, room: 2, carts: 1, manikin: 2, practice: 1 };
+    // 10 in all: 2 each from How sim, room and manikin; 1 each from roles, map, carts and practice.
+    const plan = { howsim: 2, roles: 1, map: 1, room: 2, carts: 1, manikin: 2, practice: 1 };
     return shuffle(Object.entries(plan).flatMap(([k, n]) => pickN(pool[k], n)));
   }
   function renderReady() {
@@ -1304,6 +1433,9 @@
       { mar: { name: 'Morgan, Taylor', dob: '03/14/1968', mrn: 'ORIENT-001', med: 'Sulfamethoxazole-trimethoprim DS 1 tab PO · BID · due 0900' }, ok: false,
         why: 'The identifiers match, but sulfamethoxazole is a sulfa drug and her red band says SULFA. Hold it and call the provider.',
         hint: 'The identifiers match. Now read the drug name against her bands.' },
+      { mar: { name: 'Morgan, Taylor', dob: '03/14/1968', mrn: 'ORIENT-001', med: 'Ondansetron 4 mg IV · every 6 hours as needed for nausea', note: 'Order status: DISCONTINUED yesterday. It is still on the calculation sheet, and the medication machine still lets you pull it.' }, ok: false,
+        why: 'A calculation sheet or the medication machine does not mean there is an order. This one was discontinued, so verify the active order before you give anything.',
+        hint: 'The identifiers match. Now read the order status, not just the drug.' },
     ];
     let ci = 0;
     const showCase = () => {
@@ -1311,7 +1443,7 @@
       const fb = frame(`Step 5 · MAR check ${ci + 1} of ${CASES.length}`, 'Do you give this medication?', `
         <div class="idcheck">${idCard}
           <div class="card mar"><p class="lbl">MAR · Room ${P.room}</p><dl><dt>Name</dt><dd>${esc(C.mar.name)}</dd><dt>DOB</dt><dd>${esc(C.mar.dob)}</dd><dt>MRN</dt><dd>${esc(C.mar.mrn)}</dd></dl>
-            <p class="med">${esc(C.mar.med)}</p></div></div>
+            <p class="med">${esc(C.mar.med)}</p>${C.mar.note ? `<p class="mar-note">${esc(C.mar.note)}</p>` : ''}</div></div>
         <div class="row" role="group" aria-label="Your decision" style="margin-top:16px"><button class="btn" type="button" data-v="match">Continue</button><button class="btn" type="button" data-v="stop">Stop and clarify</button></div>`);
       area.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => {
         const ok = (b.dataset.v === 'match') === C.ok;
@@ -1434,7 +1566,8 @@
           <li><b>Bring numbers and a trend.</b> Now vs. baseline, with how much oxygen.</li>
           <li><b>Say what you’ve done</b> within the orders before you call.</li>
           <li><b>Ask for something specific.</b> “Come see her” isn’t a plan when the provider can’t come.</li>
-          <li><b>Read back</b> every order, and say when you’ll reassess.</li></ul>
+          <li><b>Read back</b> every order, and say when you’ll reassess.</li>
+          <li><b>Call lab, X-ray or respiratory therapy as needed</b> once the orders are in.</li></ul>
           <button class="btn" type="button" id="sb-again">Practice the call again</button></div>`;
         turn.querySelector('#sb-again').onclick = () => { const fresh = renderSbar(); const host = turn.closest('.sbar').parentNode; host.replaceChildren(fresh); };
         showComplete('sbar');
@@ -1490,10 +1623,39 @@
   }
 
   // ---- Router ----
+  // ---- Faculty: printable Simulation Orientation Checklist (#/faculty; not linked from the student path) ----
+  function renderFaculty() {
+    const C = window.SIMREADY_CHECKS;
+    const box = (t) => `<li><span class="fbx" aria-hidden="true"></span>${t}</li>`;
+    const flowPairs = [];
+    for (let i = 0; i < C.FLOW.length; i += 2) flowPairs.push(`<tr><td><b>${i + 1}</b> ${esc(C.FLOW[i])}</td><td aria-hidden="true">→</td><td><b>${i + 2}</b> ${esc(C.FLOW[i + 1] || '')}</td></tr>`);
+    const room = (k) => `<section class="fc-room"><h3>${esc(C.ROOM[k].title)} <small>${esc(ROOMS[k] || '')}</small></h3>
+      <p class="fc-sub">Shared room checks</p><ul class="fc-list">${C.SHARED.map((x) => box(esc(x.t))).join('')}</ul>
+      <p class="fc-sub">${esc(C.ROOM[k].title)} checks</p><ul class="fc-list">${C.ROOM[k].items.map((x) => box(esc(x))).join('')}</ul></section>`;
+    return h(`<div class="fc">
+      <div class="fc-head"><h1>Simulation Orientation Checklist</h1><span>Faculty checklist</span>
+        <button class="btn primary fc-print" type="button" onclick="window.print()">Print</button></div>
+      <h2>1st Day of Simulation Flow</h2>
+      <table class="fc-flow"><caption class="sr-only">Order of the first simulation day</caption>${flowPairs.join('')}</table>
+      <div class="fc-two">
+        <div><h2>Basic Orientation Step 1</h2><ul class="fc-list">${C.BASIC1.map((x) => box(esc(x))).join('')}</ul>
+          <h2>Basic Orientation Step 2</h2><ul class="fc-list">${C.BASIC2.map((x) => box(esc(x.t) + (x.sub ? `<div class="fc-pd">${x.sub.map(([a, b]) => `<p><b class="${a.toLowerCase()}">${a}:</b> ${esc(b)}</p>`).join('')}</div>` : ''))).join('')}</ul></div>
+        <div><h2>Roles and Duties</h2><table class="fc-roles">${C.ROLES.map((r) => `<tr><th scope="row">${box('').replace('<li>', '').replace('</li>', '')}${esc(r.name)}</th><td>${esc(r.duty)}</td></tr>`).join('')}</table></div>
+      </div>
+      <h2>Room Orientation</h2>
+      <div class="fc-rooms">${C.ROOM_ORDER.map(room).join('')}</div>
+      <p class="fc-foot">Students see the same room lists in SimReady’s Room check. Edit them in <code>site/js/room-checks.js</code>.</p>
+    </div>`);
+  }
+
   function route() {
     const id = (location.hash.replace(/^#\/?/, '') || 'home').split('/')[0];
     const stop = STOPS.find((s) => s.id === id);
     openPanos.forEach((v) => { try { v.destroy(); } catch {} }); openPanos = [];
+    if (id === 'faculty') {
+      currentId = 'faculty'; document.body.dataset.tone = 'paper';
+      view.replaceChildren(renderFaculty()); document.title = 'Simulation Orientation Checklist · Faculty · SimReady'; window.scrollTo(0, 0); updateProgress(); return;
+    }
     if (new URLSearchParams(location.search).has('check')) {
       currentId = 'check'; document.body.dataset.tone = 'paper';
       view.replaceChildren(renderChecker()); document.title = 'Check a completion code · SimReady'; updateProgress(); return;

@@ -106,7 +106,11 @@
   }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  function mount(host, roomKey, opts) {
+  function mount(outer, roomKey, opts) {
+    // A fresh element each time, so a previous room's click handler never sees this room's clicks.
+    outer.replaceChildren();
+    const host = document.createElement('div');
+    outer.append(host);
     const R = ROOMS[roomKey];
     if (!R) { host.textContent = 'No cart data for this room yet.'; return; }
     opts = opts || {};
