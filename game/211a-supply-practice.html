@@ -41,11 +41,20 @@
 #cart211a [hidden]{display:none!important}
 @media (max-width:480px){#cart211a{padding:12px}#cart211a .room-scene{padding:16px 6px 12px}#cart211a .cart-body{padding:6px}#cart211a #draw-med{gap:6px 3px}#cart211a #draw-med button,#cart211a #draw-white button{font-size:10px;padding:6px 1px}}
 #cart211a #cart-tray{padding:12px;border:3px solid var(--edge);border-radius:12px;min-height:65px}
-#cart211a button.pink-tub{background:light-dark(#d9a9af,#946773);border:3px solid var(--edge);border-radius:2px 2px 12px 12px;height:44px;min-height:44px;padding:4px 8px;color:var(--ink)}</style>
+#cart211a button.pink-tub{background:light-dark(#d9a9af,#946773);border:3px solid var(--edge);border-radius:2px 2px 12px 12px;height:44px;min-height:44px;padding:4px 8px;color:var(--ink)}#cart211a .hint-row{margin:4px 0 0}
+#cart211a #cart-hint-btn{min-height:40px;padding:6px 14px;border-radius:20px;border:2px solid #b86b00;background:#fff4e0;color:#6b3b00;font-weight:700;cursor:pointer}
+#cart211a #cart-hint{margin:10px 0 0}
+#cart211a #cart-hint .hint-box{border-left:4px solid #b86b00;background:#fff4e0;color:#3a2a10;border-radius:0 8px 8px 0;padding:10px 14px}
+#cart211a #cart-hint ul{margin:6px 0 0;padding-left:20px}
+#cart211a #cart-hint li.got{text-decoration:line-through;opacity:.6}
+#cart211a .hint-glow{outline:3px solid #e3a008!important;outline-offset:2px;box-shadow:0 0 0 7px #e3a00855!important}
+@media (prefers-reduced-motion:no-preference){#cart211a .hint-glow{animation:hintpulse 1.6s ease-in-out infinite}@keyframes hintpulse{50%{box-shadow:0 0 0 3px #e3a00833}}}
+</style>
 <h2>211-A · Gather supplies</h2>
 <p class="text-small">211-A · Point-and-click supply practice</p>
 <div class="game-row"><label class="game-label">Activity<select class="game-select" id="cart-task"><option value="gather">Gather for a peripheral IV start</option><option value="foley">Gather for Foley catheter insertion</option><option value="secondary">Gather for a secondary infusion · Levels II–III</option><option value="subq">Gather for a subcutaneous injection</option><option value="im">Gather for an IM injection</option><option value="ivpush">Gather for IV-push medication</option><option value="narcotic">Gather for IV-push narcotic · Single-use vial</option><option value="blood">Gather for blood infusion · Levels II–IV</option><option value="restock">Return unused practice supplies</option></select></label></div>
 <p id="cart-prompt"></p>
+<div class="game-row hint-row"><button id="cart-hint-btn" type="button">Need a hint?</button></div><div id="cart-hint" aria-live="polite"></div>
 <details id="iv-kit-details"><summary>Inspect IV Start Kit contents</summary><ul><li>Latex-free tourniquet</li><li>Antiseptic prep pad or swab</li><li>Transparent dressing</li><li>2 × 2 inch gauze sponges, usually two</li><li>Medical tape</li><li>Site ID label for date, time, and initials</li></ul></details>
 <div class="game-layout">
 <section><h3>Explore the storage areas</h3>
@@ -79,7 +88,40 @@
  ['Bladder scanner','Gait belt','Incentive spirometer','Specimen container','Graduated container','Medical tape'].forEach(name=>items.push({name,zone:pinkZone}));
  const required=['IV catheter','IV Start Kit','Extension tubing','Normal saline flush syringe'];
  const restockItems=required;
- let mode='gather',open=null,tray=[],selected=null,placed={};
+ let mode='gather',open=null,tray=[],selected=null,placed={},hint=0;
+ const NEEDS={
+  gather:{n:[['IV catheter',1],['IV Start Kit',1],['Extension tubing',1],['Normal saline flush syringe',1]],tip:'4 items. Think: something to place in the vein, a kit with the tourniquet, prep and dressing, something to connect to the catheter, and something to flush it.'},
+  foley:{n:[['Foley kit',1]],tip:'Just 1 item. Everything for a Foley insertion comes packaged together.'},
+  secondary:{n:[['Secondary tubing',1],['Alcohol prep pads',1]],tip:'2 items. The primary line is already running: you need tubing for the piggyback and something to scrub the port.'},
+  subq:{n:[['Scenario-matched syringe and needle',1],['Alcohol prep pads',2],['Gauze pad',1]],tip:'4 items. Something to draw up and inject, two pads to clean the vial top and the skin, and something to hold over the site afterward.'},
+  im:{n:[['Scenario-matched syringe and needle',1],['Alcohol prep pads',2],['Gauze pad',1]],tip:'4 items. Something to draw up and inject, two pads to clean the vial top and the skin, and something to hold over the site afterward.'},
+  blood:{n:[['IV catheter',1],['IV Start Kit',1],['Extension tubing',1],['Normal saline flush syringe',1],['Y-type blood administration set',1],['0.9% normal saline bag',1],['Alcohol prep pads',1],['Clean medical gloves',1]],tip:'8 items. Everything for a new IV, plus the special tubing blood needs, the only IV fluid that can run with blood, a port scrub and gloves.'},
+  ivpush:{n:[['Normal saline flush syringe',2],['Alcohol prep pads',2],['Scenario-matched Luer-lock medication syringe',1],['Scenario-matched vial draw-up device',1]],tip:'6 items. A flush before and after the push, a port scrub for each time you access the line, a medication syringe, and a way to draw up from the vial.'},
+  narcotic:{n:[['Normal saline flush syringe',2],['Alcohol prep pads',2],['Scenario-matched Luer-lock medication syringe',1],['Scenario-matched vial draw-up device',1]],tip:'6 items. A flush before and after the push, a port scrub for each time you access the line, a medication syringe, and a way to draw up from the vial.'}
+ };
+ const stillNeeded=()=>{const N=NEEDS[mode];if(!N)return [];return N.n.filter(([nm,c])=>tray.filter(t=>t===nm).length<c).map(([nm])=>nm);};
+ function drawHint(){
+  const box=get('cart-hint'),btn=get('cart-hint-btn'),N=NEEDS[mode];
+  btn.parentNode.hidden=!N;
+  if(!N||!hint){box.replaceChildren();btn.textContent='Need a hint?';return;}
+  const div=document.createElement('div');div.className='hint-box';
+  const p=document.createElement('p');p.style.margin='0';p.textContent=N.tip;div.append(p);
+  if(hint>=2){
+   const ul=document.createElement('ul');
+   N.n.forEach(([nm,c])=>{const li=document.createElement('li');const where=[...new Set(items.filter(x=>x.name===nm).map(x=>zones[x.zone]))].join(' or ');li.textContent=(c>1?c+' × ':'')+nm+' · '+where;if(tray.filter(t=>t===nm).length>=c)li.className='got';ul.append(li);});
+   div.append(ul);
+   const g=document.createElement('p');g.style.margin='6px 0 0';g.textContent=stillNeeded().length?'Glowing drawers and bins have what you still need.':'You have everything on the list. Press Check my supplies.';div.append(g);
+  }
+  box.replaceChildren(div);
+  btn.textContent=hint>=2?'Hide hint':'Show me where';
+ }
+ function glow(){
+  root.querySelectorAll('.hint-glow').forEach(el=>el.classList.remove('hint-glow'));
+  if(hint<2)return;
+  const need=stillNeeded();
+  items.filter(x=>need.includes(x.name)).forEach(x=>{const b=root.querySelector('[data-zone="'+x.zone+'"]');if(b)b.classList.add('hint-glow');});
+  if(open!==null)get('cart-items').querySelectorAll('button').forEach(b=>{const nm=(b.getAttribute('aria-label')||'').replace(/^Add /,'').replace(/ to tray$/,'');if(need.includes(nm))b.classList.add('hint-glow');});
+ }
  function button(label,action,pressed=false){const b=document.createElement('button');b.className='game-button cursor-interaction';b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(pressed));b.onclick=action;return b;}
  function supplyButton(x,action,pressed){
  const b=button('',action,pressed);b.className+=' supply-choice';b.setAttribute('aria-label','Add '+x.name+' to tray');
@@ -124,8 +166,10 @@
  else restockItems.filter(n=>placed[n]===undefined).forEach(n=>get('cart-tray').append(button(n,()=>{selected=n;render();},selected===n)));
  if(mode!=='restock'&&!tray.length)get('cart-tray').textContent='No supplies collected yet.';
  get('cart-check').textContent=mode!=='restock'?'Check my supplies':'Check locations';
+ drawHint();glow();
  }
- function reset(){get('cart-added').textContent='';open=null;tray=[];selected=null;placed={};get('cart-feedback').textContent='';render();}
+ function reset(){get('cart-added').textContent='';open=null;tray=[];selected=null;placed={};hint=0;get('cart-feedback').textContent='';render();}
+ get('cart-hint-btn').onclick=()=>{hint=hint>=2?0:hint+1;render();get('cart-hint-btn').focus();};
  get('cart-back').onclick=()=>{const was=open;open=null;get('cart-added').textContent='';render();const b=root.querySelector('[data-zone="'+was+'"]');if(b)b.focus();};
  get('cart-task').onchange=e=>{mode=e.target.value;reset();};get('cart-retry').onclick=reset;
  get('cart-check').onclick=()=>{

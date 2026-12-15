@@ -38,8 +38,8 @@
 
   // ---- The shift: nine stops ----
   const STOPS = [
-    { id: 'howsim', time: '0700', short: 'Huddle', title: 'Huddle', kicker: 'What sim day looks like', mins: 4, tone: 'paper',
-      objective: 'Know how a simulation runs, what to bring and how to stay safe.', why: 'Arrive prepared, and know that anyone can stop everything with “This is not a simulation.”', render: renderHowSim },
+    { id: 'howsim', time: '0700', short: 'Report', title: 'Report', kicker: 'How simulation works', mins: 4, tone: 'paper',
+      objective: 'Know the five steps of simulation, what to bring and how to stay safe.', why: 'Arrive prepared, and know that anyone can stop everything with “This is not a simulation.”', render: renderHowSim },
     { id: 'map', time: '0715', short: 'Find your unit', title: 'Find your unit', kicker: 'Simulation Suite 211', mins: 3, tone: 'paper',
       objective: 'Find your room, the medication machine, IV fluids and the debrief room.', why: 'No time lost looking for your room or supplies on sim day.', render: renderMap },
     { id: 'room', time: '0730', short: 'Room check', title: 'Room safety check', kicker: 'Before you touch the patient', mins: 5, tone: 'night',
@@ -48,12 +48,12 @@
       objective: `Gather complete supply sets from the real carts for ${CARTS_NEEDED} procedures.`, why: 'Fewer trips out of the room in the middle of a scenario.', render: renderCarts },
     { id: 'manikin', time: '0800', short: 'Assess', title: 'Assess your patient', kicker: 'Meet your manikin', mins: 6, tone: 'night',
       objective: 'Find the pulse and assessment points, and learn what the manikin can and can’t do.', why: 'Assess the manikin like a real patient, without damaging it.', render: renderManikin },
-    { id: 'patientid', time: '0805', short: 'Patient ID', title: 'Patient ID check', kicker: 'Before every medication', mins: 3, tone: 'paper',
-      objective: 'Match two patient identifiers on the wristband to the MAR.', why: 'It’s one of the first things faculty watch for at the bedside.', render: renderPatientId },
+    { id: 'patientid', time: '0805', short: 'Patient ID', title: 'Patient ID check', kicker: 'Before every medication', mins: 5, tone: 'paper',
+      objective: 'Find and read the patient’s bands, check orientation, and match two identifiers before medications and blood.', why: 'It’s one of the first things faculty watch for at the bedside.', render: renderPatientId },
     { id: 'practice', time: '0815', short: 'Equipment', title: 'Equipment practice', kicker: 'Pump, chart and medication machine', mins: 10, tone: 'paper',
       objective: 'Practice the IV pump, charting and the medication machine.', why: 'Your hands are free to focus on the patient.', render: renderPractice },
-    { id: 'sbar', time: '0825', short: 'SBAR call', title: 'SBAR call', kicker: 'Calling the provider', mins: 4, tone: 'paper',
-      objective: 'Report a change in your patient’s condition using SBAR.', why: 'Clear, confident communication during the scenario.', render: renderSbar },
+    { id: 'sbar', time: '0825', short: 'SBAR call', title: 'SBAR call', kicker: 'Calling the provider', mins: 7, tone: 'paper',
+      objective: 'Report a change in your patient’s condition using SBAR, and recommend what she needs.', why: 'Clear, confident communication during the scenario.', render: renderSbar },
     { id: 'ready', time: '0830', short: 'Hand-off', title: 'Hand-off: Ready check', kicker: 'End of shift', mins: 5, tone: 'paper',
       objective: '10 questions from every stop. Pass to get your shift report and completion code.', why: 'Your proof of completion for faculty.', render: renderReady },
   ];
@@ -222,47 +222,63 @@
     return frag;
   }
 
-  // ---- 0700 Huddle (How simulation works) ----
+  // ---- 0700 Report (How simulation works) ----
   function renderHowSim() {
     const QUIZ = [
+      { q: 'Prep work is optional. I can look over the patient information after the scenario.', a: false, why: 'Preparation is your ticket to simulation. Finish it before you arrive; it guides you through the scenario you’ll experience.' },
       { q: 'If my simulated patient has a medication ordered, I can just say “I gave it” without doing the safety checks.', a: false, why: 'Under the fiction contract you treat the patient as real: look up the dose, scrub the port and complete every safety check.' },
       { q: 'It’s fine to tell a classmate in a later group what happened in my scenario.', a: false, why: 'Scenario details are confidential. Sharing them takes away other students’ chance to build their own clinical judgment, and it is an academic integrity matter.' },
       { q: 'If someone is actually hurt or ill, I say “This is not a simulation” and the scenario stops.', a: true, why: 'Anyone can stop a scenario with that phrase. Call 911 for a life-threatening emergency.' },
       { q: 'Simulated medications are safe to take home for extra practice.', a: false, why: 'Simulated medications are labeled “for simulation use only – not for human use” and never leave the CSLC.' },
-      { q: 'Mistakes made during a scenario are discussed in debriefing so everyone can learn from them.', a: true, why: 'Simulation is a safe place to make mistakes. Clinical errors in a scenario are learning opportunities, not integrity violations.' },
+      { q: 'The Simulation Survey at the end of the semester is where I can say what went well, what could use some work and what I’d like to see going forward.', a: true, why: 'Evaluation is step 5. Your feedback shapes the simulations for the students who come after you.' },
+    ];
+    const STEPS = [
+      { n: 1, name: 'Preparation', sub: 'Your ticket to simulation', when: 'Before sim day', text: 'Complete your prep work before you arrive. It guides you through the simulation you will experience.' },
+      { n: 2, name: 'Prebrief', sub: 'Get oriented', when: 'Sim day', big: true, text: 'Your facilitator orients you to the room, the manikin and your role, explains what the manikin can and can’t do, and gives you report on your patient.' },
+      { n: 3, name: 'Scenario', sub: 'Care for your patient', when: 'Sim day', big: true, text: 'You care for the patient as a team. The facilitator may give cues, play the provider on the phone or pause the scenario.' },
+      { n: 4, name: 'Debrief', sub: 'Make sense of it', when: 'Sim day', big: true, text: 'Faculty lead a structured talk about what happened, why, and what you would do next time. Most of the learning happens here.' },
+      { n: 5, name: 'Evaluation', sub: 'Your feedback', when: 'End of semester', text: 'The Simulation Survey asks what went well, what could use some work and what you’d like to see going forward.' },
+    ];
+    const BRING = [
+      ['Uniform', 'Full DON clinical uniform'], ['ID badge', 'Your student ID badge'], ['Stethoscope', 'Plus penlight and pen'],
+      ['References', 'Your clinical references'], ['Prep work', 'Finished before you arrive'], ['Phone away', 'Phones and smart watches put away'],
+      ['On time', 'Late arrival may count as an absence'],
     ];
     const body = h(`
-      <div class="hud">
-        <div>
-          <h2>Every simulation runs in three parts</h2>
-          <div class="phases" role="list">
-            <div class="ph" role="listitem"><div class="bar" style="background:var(--gold)"></div><span class="n">Part 1</span><b>Prebrief</b><p>Your facilitator orients you to the room, simulator and your role, explains what the manikin can and cannot do, and gives you the patient report.</p></div>
-            <div class="ph" role="listitem"><div class="bar" style="background:var(--green)"></div><span class="n">Part 2</span><b>Scenario</b><p>You care for the patient as a team. The facilitator may give cues, play the provider on the phone, or pause the scenario.</p></div>
-            <div class="ph" role="listitem"><div class="bar" style="background:var(--ink)"></div><span class="n">Part 3</span><b>Debrief</b><p>Right after, faculty lead a structured talk about what happened, why, and what you would do next time. Most of the learning happens here.</p></div>
-          </div>
-          <p class="len">Each part can last up to 90 minutes, depending on your level.</p>
-          <blockquote class="pull">“Treat the patient, family and team as real, and pretend as little as possible.”
-            <small>The fiction contract. Manikins can’t do everything a real patient can, so faculty make the scenario as real as they can and tell you its limits.</small></blockquote>
-          <div class="bring"><span class="kicker">Your ticket to sim</span>
-            <ul>
-              <li><b>Uniform</b>Full DON clinical uniform</li>
-              <li><b>ID badge</b>Your student ID badge</li>
-              <li><b>Stethoscope</b>Plus penlight and pen</li>
-              <li><b>References</b>Your clinical references</li>
-              <li><b>Prep work</b>Finished before you arrive</li>
-              <li><b>Phone away</b>Phones and smart watches put away</li>
-              <li><b>On time</b>Late arrival may count as an absence</li>
-            </ul></div>
+      <section class="rp-steps" aria-labelledby="rp-h">
+        <h2 id="rp-h">Simulation happens in five steps</h2>
+        <div class="path5">
+          <p class="big3"><span>Steps 2–4 · </span>The big three: what we spend sim day on</p>
+          <ol>
+            ${STEPS.map((st) => `<li class="s5${st.big ? ' big' : ''}">
+              <span class="num" aria-hidden="true">${st.n}</span>
+              <span class="when">${st.when}</span>
+              <b><span class="sr-only">Step ${st.n}: </span>${st.name}</b>
+              <em>${st.sub}</em>
+              <p>${st.text}</p></li>`).join('')}
+          </ol>
         </div>
-        <aside class="calls" aria-label="Safety rules">
-          <div class="call red"><b>Real emergency?</b><p class="say">“This is not a simulation.”</p><p>Anyone can say it, and the scenario stops. Call 911 for a life-threatening emergency.</p></div>
-          <div class="call red"><b>Real needles, simulated medications</b><p>Real needles are used. Never recap: use the red sharps containers. Simulated medications are not for human use. Tell faculty about a latex allergy before sim.</p></div>
-          <div class="call green"><b>A safe place to learn</b><p>Everyone is assumed to be capable and to want to improve. If a scenario becomes distressing, tell a facilitator. You may step out at any time.</p></div>
-          <div class="call ink"><b>Confidential and recorded</b><p>Keep the scenario and debriefing to yourself. Rooms have cameras and microphones; recordings are seen only by DON faculty and CSLC staff and kept about 14 days. Don’t take your own photos or video.</p></div>
-        </aside>
+      </section>
+      <div class="rp-brief">
+        <section class="rp-bring" aria-labelledby="rp-bring-h">
+          <h2 id="rp-bring-h">What to bring on sim day</h2>
+          <ul>${BRING.map(([b, t]) => `<li><span class="tick" aria-hidden="true">✓</span><span><b>${b}</b>${t}</span></li>`).join('')}</ul>
+        </section>
+        <blockquote class="rp-contract"><span class="kicker">The fiction contract</span>
+          <p>“Treat the patient, family and team as real, and pretend as little as possible.”</p>
+          <small>Manikins can’t do everything a real patient can, so faculty make the scenario as real as they can and tell you its limits in prebrief.</small></blockquote>
       </div>
-      <div class="section-title"><h2>Huddle check</h2></div>
-      <p>Answer all five correctly to check off the huddle. You can change an answer as many times as you like.</p>
+      <section aria-labelledby="rp-safe-h">
+        <h2 id="rp-safe-h" class="rp-h2">Four safety rules</h2>
+        <ul class="rp-safe">
+          <li class="red"><b>Real emergency?</b><p class="say">“This is not a simulation.”</p><p>Anyone can say it, and the scenario stops. Call 911 for a life-threatening emergency.</p></li>
+          <li class="red"><b>Real needles, simulated medications</b><p>Never recap: use the red sharps containers. Simulated medications are not for human use. Tell faculty about a latex allergy before sim.</p></li>
+          <li class="green"><b>A safe place to learn</b><p>Everyone is assumed to be capable and to want to improve. If a scenario becomes distressing, tell a facilitator. You may step out at any time.</p></li>
+          <li class="ink"><b>Confidential and recorded</b><p>Keep the scenario and debriefing to yourself. Rooms have cameras and microphones; recordings are seen only by DON faculty and CSLC staff and kept about 14 days. Don’t take your own photos or video.</p></li>
+        </ul>
+      </section>
+      <div class="section-title"><h2>Report check</h2></div>
+      <p>Answer all ${QUIZ.length} correctly to check off report. You can change an answer as many times as you like.</p>
       <div class="quiz" id="quiz"></div>`);
     const quiz = body.getElementById('quiz');
     const answers = {};
@@ -917,6 +933,7 @@
     const pool = {
       howsim: [
         mc('howsim', 'Someone is actually hurt or ill during a scenario. What do you say?', '“This is not a simulation.”', ['“Pause, please.”', '“Code blue.”', '“Time out.”'], 'Anyone can stop a scenario with that phrase. Call 911 for a life-threatening emergency.'),
+        mc('howsim', 'When do you complete the Simulation Survey?', 'At the end of the semester', ['Before prebrief', 'During the scenario', 'Only if you fail the Ready check']),
         mc('howsim', 'Where does most of the learning in simulation happen?', 'In the debrief', ['In the prebrief', 'Before you arrive', 'In the hallway afterwards'], 'Right after the scenario, faculty lead a structured discussion of what happened, why, and what you would do next time.'),
         mc('howsim', 'What do you do with a used needle?', 'Drop it straight into a red sharps container without recapping', ['Recap it, then put it on the tray', 'Leave it on the bed for faculty', 'Put it in the trash can'], 'Real needles are used in sim. Never recap.'),
         mc('howsim', 'What happens to simulated medications after your scenario?', 'They stay in the CSLC: they are not for human use', ['You may take them home to practice', 'You give them to the next group', 'You throw them in the trash'], 'Simulated medications are labeled “for simulation use only – not for human use” and never leave the CSLC.'),
@@ -1073,104 +1090,276 @@
   const PRACTICE_PT = { band: 'MORGAN, TAYLOR', name: 'Morgan, Taylor', dob: '03/14/1968', mrn: 'ORIENT-001', room: '101-1', allergy: 'SULFA' };
 
   // ---- 0805 Patient ID check ----
+  // DRAFT CLINICAL CONTENT (band colors, blood band, orientation, MAR cases) for the Simulation Technician to review.
   function renderPatientId() {
     const P = PRACTICE_PT;
-    const ASK = {
-      q: 'You walk in to give Taylor Morgan her 0900 medications. How do you ask her to identify herself?',
-      opts: [
-        { t: '“Can you tell me your full name and date of birth?”', ok: true, why: 'An open question lets the patient give you the information, so you can compare it with the wristband and the MAR.' },
-        { t: '“You’re Taylor Morgan, right?”', ok: false, why: 'A yes-or-no question invites the patient to agree, even if they are confused, hard of hearing or not the person you think.' },
-        { t: '“Are you the patient in bed 101-1?”', ok: false, why: 'A room or bed number is never a patient identifier. Patients move, and beds get reassigned.' },
-      ],
-    };
-    const CASES = [
-      { mar: { name: 'Morgan, Taylor', dob: '03/14/1968', mrn: 'ORIENT-001', med: 'Ceftriaxone 1 g IVPB · daily · due 0900' }, ok: true,
-        why: 'Name and date of birth on the wristband match the MAR. Two identifiers confirmed: go on with the rest of your medication safety checks.' },
-      { mar: { name: 'Morgan, Taylor', dob: '03/14/1986', mrn: 'ORIENT-001', med: 'Lisinopril 10 mg PO · daily · due 0900' }, ok: false,
-        why: 'The MAR says 1986; the wristband says 1968. If either identifier doesn’t match, stop and clarify before you give anything.' },
-      { mar: { name: 'Morgan, Tyler', dob: '03/14/1968', mrn: 'ORIENT-001', med: 'Acetaminophen 650 mg PO · every 6 hours PRN' }, ok: false,
-        why: 'The first name on the MAR is Tyler, not Taylor. A near-match is still a mismatch: stop and clarify.' },
-      { mar: { name: 'Reyes, Jordan', dob: '07/19/1972', mrn: 'ORIENT-002', med: 'Lisinopril 10 mg PO · daily · due 0900' }, ok: false, sameRoom: true,
-        why: 'This MAR is for Room 101-1, but it belongs to a different patient. The room number matching doesn’t count: it is not an identifier.' },
-    ];
-    const band = `<div class="card"><p class="lbl">Patient’s wristband</p>
-      <div class="band"><span class="bc" aria-hidden="true"></span><dl><dt>Name</dt><dd>${P.band}</dd><dt>DOB</dt><dd>${P.dob}</dd><dt>MRN</dt><dd>${P.mrn}</dd></dl></div>
-      <span class="allergy">ALLERGY: ${P.allergy}</span></div>`;
-    const body = h(`
-      <p class="callout">Practice patient: <strong>Taylor Morgan</strong>, the same patient you’ll chart on in the practice chart. She isn’t one of your simulation patients.</p>
-      <div class="panel idq" id="id-area" aria-live="polite"></div>`);
+    const BB = 'BB 48213';
+    const YEAR = new Date().getFullYear();
+    const idBand = `<div class="band"><span class="bc" aria-hidden="true"></span><dl><dt>Name</dt><dd>${P.band}</dd><dt>DOB</dt><dd>${P.dob}</dd><dt>MRN</dt><dd>${P.mrn}</dd></dl></div>`;
+    const idCard = `<div class="card"><p class="lbl">Patient’s ID band</p>${idBand}<span class="allergy">ALLERGY: ${P.allergy}</span></div>`;
+    const STEPS = ['Where to look', 'Ask the patient', 'Read the bands', 'Orientation', 'MAR checks'];
+    let step = 0;
+    const body = h(`<p class="callout">Practice patient: <strong>Taylor Morgan</strong>, the same patient you’ll chart on in the practice chart.</p>
+      <div class="panel idq" id="id-area"></div>`);
     const area = body.getElementById('id-area');
-    let step = -1;
-    const progress = () => `<ol class="chklist" aria-label="Patient ID check progress">${[{ l: 'Ask the patient' }, ...CASES.map((_, i) => ({ l: `MAR check ${i + 1}` }))].map((x, i) => {
-      const k = i - 1, cls = k < step ? 'done' : k === step ? 'now' : '';
-      return `<li class="${cls}"><span class="box" aria-hidden="true">${cls === 'done' ? '✓' : ''}</span>${x.l}${cls === 'now' ? '<span class="tag" aria-hidden="true">NOW</span>' : ''}</li>`;
+    const progress = () => `<ol class="chklist pid-steps" aria-label="Patient ID check progress">${STEPS.map((l, i) => {
+      const cls = i < step ? 'done' : i === step ? 'now' : '';
+      return `<li class="${cls}"><span class="box" aria-hidden="true">${cls === 'done' ? '✓' : ''}</span>${l}${cls === 'now' ? '<span class="tag" aria-hidden="true">NOW</span>' : ''}</li>`;
     }).join('')}</ol>`;
-    const showAsk = () => {
-      area.innerHTML = `<div class="idcheck"><div>${band}</div><div><p class="eyebrow">Step 1 · Ask</p><h2>${esc(ASK.q)}</h2>
-        <div class="choices" role="group" aria-label="Choose what to say">${ASK.opts.map((o, i) => `<button class="btn" type="button" data-i="${i}">${esc(o.t)}</button>`).join('')}</div>
-        <p class="fb" aria-live="polite"></p><div class="row" id="id-next"></div></div></div>${progress()}`;
-      const fb = area.querySelector('.fb');
-      area.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => {
-        const o = ASK.opts[+b.dataset.i];
-        fb.className = 'fb ' + (o.ok ? 'ok' : 'no');
-        fb.innerHTML = `<strong>${o.ok ? 'Correct.' : 'Not quite.'}</strong> ${esc(o.why)}`;
-        if (o.ok) { area.querySelectorAll('[data-i]').forEach((x) => { x.disabled = true; }); nextBtn('Check the MAR →', () => { step = 0; showCase(); }); }
+    const frame = (eyebrow, title, inner) => {
+      area.innerHTML = `<div class="pid-wrap"><div class="pid-main"><p class="eyebrow">${eyebrow}</p><h2 tabindex="-1">${title}</h2>${inner}
+        <p class="fb" aria-live="polite"></p><div class="row pid-next"></div></div>${progress()}</div>`;
+      return area.querySelector('.fb');
+    };
+    const say = (fb, ok, text) => { fb.className = 'fb ' + (ok ? 'ok' : 'no'); fb.innerHTML = `<strong>${ok ? 'Correct.' : 'Not quite.'}</strong> ${text}`; };
+    const next = (label, go) => { const box = area.querySelector('.pid-next'); box.innerHTML = `<button class="btn primary" type="button">${esc(label)}</button>`; box.firstChild.onclick = go; box.firstChild.focus(); };
+    const advance = () => { step++; FLOW[step](); area.querySelector('h2').focus(); };
+    const lock = (sel) => area.querySelectorAll(sel).forEach((x) => { x.disabled = true; });
+
+    // 1. Where do you look?
+    const SPOTS = [
+      { id: 'door', label: 'Door name sign', x: 11, y: 30, why: 'The door sign tells you whose room it is, not who is in the bed. Roommates, visitors and transfers happen.' },
+      { id: 'board', label: 'Whiteboard', x: 37, y: 22, why: 'Whiteboards are often out of date. Never use one to identify a patient.' },
+      { id: 'bed', label: 'Bed number 101-1', x: 66, y: 15, why: 'A room or bed number is never a patient identifier. Beds get reassigned.' },
+      { id: 'band', label: 'Wristband', x: 71, y: 70, ok: true, why: 'The wristband is the only one attached to the patient. Compare it with what she tells you and with the MAR.' },
+      { id: 'chart', label: 'Bedside chart', x: 89, y: 36, why: 'The chart tells you about a patient, not which patient is in front of you.' },
+    ];
+    const showLook = () => {
+      const fb = frame('Step 1 · Where to look', 'You walk into Room 101-1. Where do you look to confirm who your patient is?', `
+        <div class="pid-scene">
+          <svg viewBox="0 0 600 300" aria-hidden="true">
+            <rect x="0" y="0" width="600" height="250" fill="#f4efe4"/><rect x="0" y="250" width="600" height="50" fill="#e4dccb"/>
+            <rect x="22" y="58" width="92" height="192" fill="#d8c7a3" stroke="#8c8575"/><circle cx="100" cy="160" r="4" fill="#8c8575"/>
+            <rect x="36" y="80" width="64" height="20" fill="#fff" stroke="#8c8575"/>
+            <rect x="150" y="40" width="150" height="90" fill="#fff" stroke="#8c8575" stroke-width="2"/>
+            <path d="M162 62h80M162 80h110M162 98h60" stroke="#9fb9b5" stroke-width="4" stroke-linecap="round"/>
+            <rect x="370" y="30" width="56" height="22" rx="3" fill="#0f2629"/>
+            <rect x="335" y="95" width="18" height="120" fill="#b9c4c2"/><rect x="560" y="120" width="14" height="95" fill="#b9c4c2"/>
+            <rect x="340" y="170" width="230" height="30" rx="6" fill="#dfe7e6" stroke="#8c8575"/>
+            <ellipse cx="372" cy="160" rx="30" ry="14" fill="#fff" stroke="#c9c2b2"/>
+            <circle cx="380" cy="146" r="17" fill="#c69c7b"/><path d="M364 140q16-18 34 0" fill="#5a4333"/>
+            <rect x="395" y="150" width="160" height="28" rx="10" fill="#8fb3c9"/>
+            <path d="M420 168q20 14 30 12" stroke="#c69c7b" stroke-width="9" fill="none" stroke-linecap="round"/>
+            <rect x="420" y="203" width="14" height="10" rx="2" fill="#f1e7c8" stroke="#8c8575" transform="rotate(-10 427 208)"/>
+            <rect x="540" y="120" width="34" height="44" rx="3" fill="#fff" stroke="#8c8575"/><path d="M546 132h22M546 142h22M546 152h14" stroke="#c9c2b2" stroke-width="3"/>
+          </svg>
+          ${SPOTS.map((sp) => `<button class="pid-spot" type="button" data-s="${sp.id}" style="left:${sp.x}%;top:${sp.y}%">${sp.label}</button>`).join('')}
+        </div>`);
+      area.querySelectorAll('.pid-spot').forEach((b) => b.onclick = () => {
+        const sp = SPOTS.find((x) => x.id === b.dataset.s);
+        b.classList.add(sp.ok ? 'right' : 'wrong');
+        say(fb, !!sp.ok, esc(sp.why));
+        if (sp.ok) { lock('.pid-spot'); next('Next: ask the patient →', advance); }
       });
     };
-    const nextBtn = (label, go) => { const box = area.querySelector('#id-next'); box.innerHTML = `<button class="btn primary" type="button">${esc(label)}</button>`; box.firstChild.onclick = go; box.firstChild.focus(); };
+
+    // 2. Ask
+    const ASK = [
+      { t: '“Can you tell me your full name and date of birth?”', ok: true, why: 'An open question lets the patient give you the information, so you can compare it with the wristband.' },
+      { t: '“You’re Taylor Morgan, right?”', why: 'A yes-or-no question invites the patient to agree, even if they are confused, hard of hearing or not the person you think.' },
+      { t: '“Are you the patient in bed 101-1?”', why: 'A room or bed number is never a patient identifier.' },
+    ];
+    const showAsk = () => {
+      const fb = frame('Step 2 · Ask', 'How do you ask Taylor to identify herself?', `<div class="idcheck"><div>${idCard}</div>
+        <div class="choices" role="group" aria-label="Choose what to say">${ASK.map((o, i) => `<button class="btn" type="button" data-i="${i}">${esc(o.t)}</button>`).join('')}</div></div>`);
+      area.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => {
+        const o = ASK[+b.dataset.i];
+        say(fb, !!o.ok, esc(o.why) + (o.ok ? ' She answers: “Taylor Morgan, March 14th, 1968.” It matches her band.' : ''));
+        if (o.ok) { lock('[data-i]'); next('Next: read her bands →', advance); }
+      });
+    };
+
+    // 3. Read the bands
+    const BANDS = [
+      { id: 'id', cls: 'b-id', html: `<b>${P.band}</b><span>DOB ${P.dob} · MRN ${P.mrn}</span>`, label: 'White ID band' },
+      { id: 'allergy', cls: 'b-allergy', html: `<b>ALLERGY</b><span>${P.allergy}</span>`, label: 'Red allergy band' },
+      { id: 'fall', cls: 'b-fall', html: '<b>FALL RISK</b>', label: 'Yellow fall-risk band' },
+      { id: 'blood', cls: 'b-blood', html: `<b>BLOOD BANK</b><span>${BB}</span>`, label: 'Blood bank band' },
+    ];
+    const BQ = [
+      { q: 'Taylor wears four bands. Which one tells everyone she needs fall precautions?', a: 'fall',
+        right: 'Yellow means fall risk: bed low and locked, call light in reach, non-skid socks, and help when she gets up.',
+        hint: { id: 'That’s her ID band. It identifies her, but it doesn’t flag a risk.', allergy: 'Red flags an allergy. Look for the fall-risk color.', blood: 'That’s her blood bank band. Look for the fall-risk color.' } },
+      { q: 'Taylor is ordered 1 unit of packed red blood cells. Which band do you match to the blood unit?', a: 'blood',
+        right: `The blood bank band number (${BB}) links Taylor to the blood that was crossmatched for her. It’s checked against the unit at the bedside, with a second nurse per policy.`,
+        hint: { id: 'Her ID band still matters, but blood also has its own number. Find the band that carries it.', allergy: 'The allergy band doesn’t link her to a blood unit.', fall: 'The fall-risk band doesn’t link her to a blood unit.' } },
+    ];
+    let bq = 0;
+    const showBands = () => {
+      const Q = BQ[bq];
+      const fb = frame(`Step 3 · Read the bands · ${bq + 1} of ${BQ.length + 1}`, esc(Q.q), `
+        <div class="wrist" role="group" aria-label="Taylor’s bands"><span class="arm" aria-hidden="true"></span>
+          ${BANDS.map((B) => `<button type="button" class="wb ${B.cls}" data-b="${B.id}" aria-label="${B.label}">${B.html}</button>`).join('')}</div>`);
+      area.querySelectorAll('[data-b]').forEach((b) => b.onclick = () => {
+        const ok = b.dataset.b === Q.a;
+        b.classList.toggle('right', ok); b.classList.toggle('wrong', !ok);
+        say(fb, ok, esc(ok ? Q.right : Q.hint[b.dataset.b]));
+        if (!ok) return;
+        lock('[data-b]');
+        bq++;
+        next(bq < BQ.length ? 'Next question →' : 'Check the blood unit →', bq < BQ.length ? showBands : showUnit);
+      });
+    };
+    const showUnit = () => {
+      const fb = frame(`Step 3 · Read the bands · ${BQ.length + 1} of ${BQ.length + 1}`, 'The unit arrives from the blood bank. Do you hang it?', `
+        <div class="idcheck">
+          <div class="card"><p class="lbl">Taylor’s blood bank band</p><div class="wb b-blood static"><b>BLOOD BANK</b><span>${BB}</span></div>
+            <p class="lbl" style="margin-top:16px">Taylor’s ID band</p>${idBand}</div>
+          <div class="card unit"><p class="lbl">Blood unit tag</p><dl><dt>Recipient</dt><dd>${P.band}</dd><dt>DOB</dt><dd>${P.dob}</dd><dt>MRN</dt><dd>${P.mrn}</dd><dt>Blood bank #</dt><dd>BB 48231</dd></dl>
+            <p class="med">Packed red blood cells · 1 unit · O positive</p></div></div>
+        <div class="row" role="group" aria-label="Your decision" style="margin-top:16px"><button class="btn" type="button" data-v="go">Everything matches: hang it</button><button class="btn" type="button" data-v="stop">Stop: don’t hang it</button></div>`);
+      area.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => {
+        const ok = b.dataset.v === 'stop';
+        say(fb, ok, ok ? 'The band says BB 48213; the unit says BB 48231. Two digits are swapped. Never hang blood with any mismatch: keep it out of the line and call the blood bank.'
+          : 'Name, DOB and MRN match, but compare the blood bank numbers digit by digit.');
+        if (ok) { lock('[data-v]'); next('Next: check orientation →', advance); }
+      });
+    };
+
+    // 4. Orientation
+    const ORQ = [
+      { id: 'place', t: '“Can you tell me where you are right now?”', reply: '“I’m in the hospital. Room 101, I think.”', note: 'Oriented to place.', counts: 'place' },
+      { id: 'time', t: '“What year is it?”', reply: `“Oh… ${YEAR - 7}? No, wait. I’m not sure.”`, note: `It’s ${YEAR}. She isn’t oriented to time.`, counts: 'time' },
+      { id: 'pres', t: '“Who is the president right now?”', reply: '“Oh, don’t get me started on politics. You know who it is!”', note: 'A deflection isn’t an answer. Ask something else to check orientation.' },
+      { id: 'ok', t: '“Are you feeling okay today?”', reply: '“I’m fine, honey.”', note: 'A yes-or-no comfort question doesn’t test orientation.' },
+      { id: 'lead', t: `“It’s ${YEAR}, right?”`, reply: '“Sure, if you say so.”', note: 'A leading question gives her the answer. Ask it open-ended.' },
+    ];
+    const showOrient = () => {
+      const asked = new Set();
+      const fb = frame('Step 4 · Orientation', 'She knows who she is. Check orientation to place and time.', `
+        <div class="pid-chat">
+          <div class="chat-log" aria-live="polite"><p class="say-dr">“Taylor Morgan, March 14th, 1968.”</p></div>
+          <div class="choices" role="group" aria-label="What do you ask?">${ORQ.map((o) => `<button class="btn" type="button" data-o="${o.id}">${esc(o.t)}</button>`).join('')}</div>
+        </div><div id="or-decide"></div>`);
+      const log = area.querySelector('.chat-log');
+      area.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => {
+        const o = ORQ.find((x) => x.id === b.dataset.o);
+        b.disabled = true;
+        log.insertAdjacentHTML('beforeend', `<p class="say-you">${esc(o.t)}</p><p class="say-dr">${esc(o.reply)}</p><p class="coach${o.counts ? ' good' : ''}">${esc(o.note)}</p>`);
+        log.scrollTop = log.scrollHeight;
+        if (o.counts) asked.add(o.counts);
+        fb.className = 'fb'; fb.textContent = asked.size < 2 ? `Checked: ${['person', ...asked].join(', ')}. Keep going.` : '';
+        if (asked.size === 2 && !area.querySelector('#or-decide').innerHTML) decide();
+      });
+      const decide = () => {
+        lock('[data-o]');
+        const box = area.querySelector('#or-decide');
+        box.innerHTML = `<h3 class="pid-h3">Taylor is oriented to…</h3><div class="choices" role="group" aria-label="Orientation">
+          <button class="btn" type="button" data-d="3">Person, place and time (× 3)</button>
+          <button class="btn" type="button" data-d="2">Person and place, not time (× 2)</button>
+          <button class="btn" type="button" data-d="1">Person only (× 1)</button></div>`;
+        box.querySelector('[data-d]').focus();
+        box.querySelectorAll('[data-d]').forEach((b) => b.onclick = () => {
+          const ok = b.dataset.d === '2';
+          say(fb, ok, ok ? 'She knew her name and where she is, but not the year. Compare this with her baseline from report: a new change gets reported to the provider.'
+            : 'Look back at her answers: name ✓, place ✓, year ✗.');
+          if (ok) { lock('[data-d]'); next('Next: MAR checks →', advance); }
+        });
+      };
+    };
+
+    // 5. MAR checks
+    const CASES = [
+      { mar: { name: 'Morgan, Taylor', dob: '03/14/1986', mrn: 'ORIENT-001', med: 'Lisinopril 10 mg PO · daily · due 0900' }, ok: false,
+        why: 'The MAR says 1986; the band says 1968. If either identifier doesn’t match, stop and clarify before you give anything.',
+        hint: 'Compare the date of birth number by number.' },
+      { mar: { name: 'Morgan, Taylor', dob: '03/14/1968', mrn: 'ORIENT-001', med: 'Ceftriaxone 1 g IVPB · daily · due 0900' }, ok: true,
+        why: 'Name and date of birth match, and ceftriaxone isn’t a sulfa drug. Go on with the rest of your medication safety checks.',
+        hint: 'Name ✓, DOB ✓, and the drug isn’t on her allergy band. This one is safe to continue.' },
+      { mar: { name: 'Morgan, Taylor', dob: '03/14/1968', mrn: 'ORIENT-001', med: 'Sulfamethoxazole-trimethoprim DS 1 tab PO · BID · due 0900' }, ok: false,
+        why: 'The identifiers match, but sulfamethoxazole is a sulfa drug and her red band says SULFA. Hold it and call the provider.',
+        hint: 'The identifiers match. Now read the drug name against her bands.' },
+    ];
+    let ci = 0;
     const showCase = () => {
-      const C = CASES[step];
-      area.innerHTML = `<p class="eyebrow">MAR check ${step + 1} of ${CASES.length}</p><h2>Does the MAR entry belong to this patient?</h2>
-        <div class="idcheck">${band}
+      const C = CASES[ci];
+      const fb = frame(`Step 5 · MAR check ${ci + 1} of ${CASES.length}`, 'Do you give this medication?', `
+        <div class="idcheck">${idCard}
           <div class="card mar"><p class="lbl">MAR · Room ${P.room}</p><dl><dt>Name</dt><dd>${esc(C.mar.name)}</dd><dt>DOB</dt><dd>${esc(C.mar.dob)}</dd><dt>MRN</dt><dd>${esc(C.mar.mrn)}</dd></dl>
             <p class="med">${esc(C.mar.med)}</p></div></div>
-        <div class="row" role="group" aria-label="Your decision" style="margin-top:16px"><button class="btn" type="button" data-v="match">Match: continue</button><button class="btn" type="button" data-v="stop">Stop and clarify</button></div>
-        <p class="fb" aria-live="polite"></p><div class="row" id="id-next"></div>${progress()}`;
-      const fb = area.querySelector('.fb');
+        <div class="row" role="group" aria-label="Your decision" style="margin-top:16px"><button class="btn" type="button" data-v="match">Continue</button><button class="btn" type="button" data-v="stop">Stop and clarify</button></div>`);
       area.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => {
         const ok = (b.dataset.v === 'match') === C.ok;
-        fb.className = 'fb ' + (ok ? 'ok' : 'no');
-        fb.innerHTML = `<strong>${ok ? 'Correct.' : 'Not quite. Look again.'}</strong> ${ok ? esc(C.why) : 'Compare the name and date of birth, letter by letter and number by number.'}`;
+        say(fb, ok, esc(ok ? C.why : C.hint));
         if (!ok) return;
-        area.querySelectorAll('[data-v]').forEach((x) => { x.disabled = true; });
-        if (step + 1 < CASES.length) nextBtn('Next MAR check →', () => { step++; showCase(); });
-        else { step++; area.querySelector('.chklist').outerHTML = progress(); showComplete('patientid'); }
+        lock('[data-v]');
+        if (ci + 1 < CASES.length) next('Next MAR check →', () => { ci++; showCase(); area.querySelector('h2').focus(); });
+        else { step = STEPS.length; area.querySelector('.pid-steps').outerHTML = progress(); showComplete('patientid'); }
       });
     };
-    showAsk();
+
+    const FLOW = [showLook, showAsk, showBands, showOrient, showCase];
+    FLOW[0]();
     return body;
   }
 
   // ---- 0825 SBAR call ----
+  // DRAFT CLINICAL CONTENT (vital signs, labs, recommendation, orders) for the Simulation Technician to review.
   function renderSbar() {
     const P = PRACTICE_PT;
-    const STEPS = [
-      { k: 'S', name: 'Situation', prompt: 'This is Dr. Lee.', opts: [
-        { t: 'This is [your name], the nurse caring for Taylor Morgan in Room 101-1. I’m calling because her oxygen saturation is 89% even after I increased her oxygen.', ok: true },
-        { t: 'Hi, it’s the nurse on the med-surg unit. I just wanted to update you on a few of my patients.', ok: false, dr: 'Which patient? And what’s going on with them right now?' },
-        { t: 'Taylor Morgan came in last night from the emergency department with four days of cough and fever…', ok: false, dr: 'Okay, but why are you calling me right now?' },
+    const TURNS = [
+      { k: 'S', name: 'Situation', prompt: 'This is Dr. Lee.', ask: 'What do you say first?', opts: [
+        { t: 'This is [your name], the nurse caring for Taylor Morgan in Room 101-1. I’m calling because her oxygen saturation has dropped to 89% on 4 liters and she’s more short of breath.', ok: true },
+        { t: 'Hi Dr. Lee, this is [your name] on med-surg. I have Taylor Morgan, your pneumonia patient. Do you have a minute to talk about her?', dr: 'I’m listening. What’s going on with her right now?' },
+        { t: 'This is [your name] calling about Taylor Morgan. She came in last night through the emergency department with four days of cough and fever, and overnight she…', dr: 'Okay, but why are you calling me right now?' },
+        { t: 'This is [your name] in 101-1. Taylor Morgan’s vital signs are a little off this morning, so I thought I should let you know.', dr: '“A little off” how? Lead with the problem.' },
       ] },
-      { k: 'B', name: 'Background', prompt: 'Okay. Tell me about her.', opts: [
-        { t: 'She’s 58, admitted last night with right lower lobe pneumonia, and is on IV ceftriaxone. She’s a full code and allergic to sulfa.', ok: true },
-        { t: 'She has hypertension, had an appendectomy at 20, lives with her spouse, has never smoked and drinks occasionally…', ok: false, dr: 'That’s a lot of history. Why was she admitted, and what is she being treated with?' },
-        { t: 'You know her: she’s the pneumonia patient.', ok: false, dr: 'Remind me. How old is she, what’s she on, and what’s her code status?' },
+      { k: 'B', name: 'Background', prompt: 'Remind me about her.', ask: 'Give her background.', opts: [
+        { t: 'She’s 58, admitted last night with right lower lobe pneumonia, on IV ceftriaxone. She’s a full code and allergic to sulfa.', ok: true },
+        { t: 'She has high blood pressure, had her appendix out at 20, lives with her spouse, never smoked, drinks socially, and her mother had diabetes.', dr: 'That’s a lot of history I don’t need right now. Why was she admitted, and what is she on?' },
+        { t: 'She’s 58 with pneumonia.', dr: 'What is she being treated with, and what’s her code status?' },
+        { t: 'You saw her last night when she was admitted from the ED.', dr: 'I saw six admissions last night. Give me the short version.' },
       ] },
-      { k: 'A', name: 'Assessment', prompt: 'What are you seeing?', opts: [
-        { t: 'Respiratory rate 26, heart rate 112, temperature 100.8, blood pressure 124/78, and SpO₂ 89% on 4 liters. Crackles in the right base, and she says she’s more short of breath. I’m concerned her breathing is getting worse.', ok: true },
-        { t: 'Her vitals are a little off and she just doesn’t look great.', ok: false, dr: 'What are her actual numbers? And what do you hear in her lungs?' },
-        { t: 'I think she’s going septic and needs to go to the ICU.', ok: false, dr: 'What are you seeing that makes you think that? Give me her vital signs and your assessment.' },
+      { k: 'A', name: 'Assessment', prompt: 'What are her vital signs right now?', ask: 'Report her vital signs.', opts: [
+        { t: 'Respiratory rate 26, heart rate 112, blood pressure 124/78, temperature 100.8, and SpO₂ 89% on 4 liters nasal cannula.', ok: true },
+        { t: 'Her SpO₂ is 89%. The rest are about the same as earlier.', dr: '“About the same” isn’t a number. Give me all of them.' },
+        { t: 'Respiratory rate 26, heart rate 112, blood pressure 124/78.', dr: 'And her oxygen saturation, on how much oxygen? Temperature?' },
+        { t: 'She’s tachycardic, tachypneic, febrile and hypoxic.', dr: 'Give me the actual numbers so I can see how far off she is.' },
       ] },
-      { k: 'R', name: 'Recommendation', prompt: 'What do you need from me?', opts: [
-        { t: 'I’d like you to come and evaluate her. Is there anything you want me to do before you get here?', ok: true },
-        { t: 'Nothing really. I just wanted to let you know.', ok: false, dr: 'You called because she’s getting worse. What would you like me to do?' },
-        { t: 'Should I just keep turning her oxygen up?', ok: false, dr: 'Tell me clearly what you’re asking for. Do you want me to come see her?' },
+      { k: 'A', name: 'Assessment', prompt: 'What was she like earlier?', ask: 'Give her baseline so the provider can see the trend.', opts: [
+        { t: 'At 0400 she was 95% on 2 liters, respiratory rate 18, heart rate 88, and alert and oriented times 3.', ok: true },
+        { t: 'She was doing fine overnight.', dr: 'Fine how? Give me numbers I can compare.' },
+        { t: 'I don’t know. I just took report at 0700.', dr: 'Check her flowsheet before you call. I need her trend.' },
+        { t: 'Her vitals were normal at 0400 except she was on oxygen.', dr: 'How much oxygen, and what was her saturation on it?' },
+      ] },
+      { k: 'A', name: 'Assessment', prompt: 'Anything else on your assessment?', ask: 'What else did you find?', opts: [
+        { t: 'Crackles in her right base, and she’s newly confused: she couldn’t tell me the year. At 0400 she was oriented times 3.', ok: true },
+        { t: 'Her lungs sound kind of junky, and she seems tired, probably because she didn’t sleep well.', dr: 'Junky where: crackles, wheezes? Which side? And is she tired, or is her mental status different?' },
+        { t: 'Nothing else really. She’s just more short of breath.', dr: 'Did you listen to her lungs and check her orientation?' },
+        { t: 'She’s anxious, so I think that’s why her heart rate and breathing are up.', dr: 'Maybe, but anxiety can be a sign of hypoxia. What did you hear in her lungs, and is she oriented?' },
+      ] },
+      { k: 'A', name: 'Assessment', prompt: 'What have you already done?', ask: 'Tell the provider what you’ve done.', opts: [
+        { t: 'I raised the head of the bed, coached her with deep breathing and the incentive spirometer, and increased her oxygen from 2 to 4 liters per the titration order. Her SpO₂ went from 90 to 89%.', ok: true },
+        { t: 'Nothing yet. I wanted to call you first.', dr: 'Did you do anything within her current orders before you called?' },
+        { t: 'I gave her a breathing treatment.', dr: 'She doesn’t have a breathing treatment ordered. What did you do within her orders?' },
+        { t: 'I turned her oxygen up.', dr: 'From what to what, and did it help?' },
+      ] },
+      { k: 'A', name: 'Assessment', prompt: 'Any labs?', ask: 'Report her labs.', opts: [
+        { t: 'This morning’s white count is 15.2, up from 12.1 on admission. Her admission chest X-ray showed a right lower lobe infiltrate. No blood gas yet.', ok: true },
+        { t: 'Her labs are fine.', dr: 'Which labs? What’s her white count doing?' },
+        { t: 'Let me pull them up… hold on…', dr: 'Have her results in front of you before you call, so you aren’t searching while I wait.' },
+        { t: 'Her white count is high.', dr: 'High compared to what? Give me the number and the trend.' },
+      ] },
+      { k: 'R', name: 'Recommendation', prompt: 'So what would you like me to do?', ask: 'Recommend something specific. This is where most students struggle.', opts: [
+        { t: 'I’m concerned her breathing is getting worse. I’d like a stat chest X-ray and an arterial blood gas, and an order for respiratory therapy to evaluate her for a higher-flow oxygen device.', ok: true },
+        { t: 'Could you come and evaluate her?', dr: 'I’m in a procedure for the next 30 minutes. What do you want ordered in the meantime?' },
+        { t: 'Whatever you think is best. What do you want me to do?', dr: 'You’re at the bedside. What do you think she needs?' },
+        { t: 'Should I keep turning her oxygen up until her sats come up?', dr: 'Up to what, and then what? Tell me what you’re asking for.' },
+      ] },
+      { k: 'R', name: 'Read-back', prompt: 'Okay. I’m ordering a stat portable chest X-ray, an arterial blood gas, and a respiratory therapy evaluation for a higher-flow oxygen device. Read that back to me.', ask: 'Read back the orders and say when you’ll reassess.', opts: [
+        { t: 'I have a stat portable chest X-ray, an arterial blood gas, and a respiratory therapy evaluation for a higher-flow device. I’ll recheck her vital signs in 15 minutes and call you back if her SpO₂ stays below 92% or she gets more confused.', ok: true },
+        { t: 'Got it. Thank you!', dr: 'Please read the orders back to me.' },
+        { t: 'Chest X-ray and blood gas. I’ll call if anything changes.', dr: 'You missed one order. And when will you reassess her, and what would make you call back?' },
+        { t: 'Stat portable chest X-ray, arterial blood gas and a respiratory therapy evaluation.', dr: 'Good. When will you reassess her, and what would make you call me back?' },
       ] },
     ];
+    TURNS.forEach((T) => { T.order = T.opts.map((_, j) => j).sort(() => Math.random() - 0.5); });
+    const PHASES = [['S', 'Situation'], ['B', 'Background'], ['A', 'Assessment'], ['R', 'Recommendation']];
     const body = h(`
       <div class="sbar">
         <div>
           <ol class="sbar-steps" id="sb-steps" aria-label="SBAR progress"></ol>
-          <div class="call-head"><span class="dot" aria-hidden="true"></span><div><strong>Dr. Avery Lee</strong><small>Attending provider · on the phone</small></div></div>
+          <div class="call-head"><span class="dot" aria-hidden="true"></span><div><strong>Dr. Avery Lee</strong><small>Attending provider · on the phone</small></div><span class="turn-count" id="sb-count"></span></div>
           <div class="call-log" id="sb-log" aria-live="polite"></div>
           <div id="sb-turn"></div>
         </div>
@@ -1178,36 +1367,56 @@
           <span class="kicker">Before you call</span>
           <h3>Taylor Morgan · Room ${P.room}</h3>
           <dl>
-            <dt>Age</dt><dd>58</dd><dt>Admitted</dt><dd>Last evening</dd><dt>Diagnosis</dt><dd>Right lower lobe pneumonia</dd>
+            <dt>Age</dt><dd>58</dd><dt>Admitted</dt><dd>Last evening, from the ED</dd><dt>Diagnosis</dt><dd>Right lower lobe pneumonia</dd>
             <dt>Treatment</dt><dd>Ceftriaxone 1 g IV daily</dd><dt>Code</dt><dd>Full code</dd><dt>Allergy</dt><dd>Sulfa (rash)</dd>
             <dt>O₂ order</dt><dd>Nasal cannula, titrate to keep SpO₂ ≥ 92%</dd>
           </dl>
-          <p style="margin:12px 0 6px"><strong>Now, 0900:</strong> she says she’s more short of breath. You raised her oxygen from 2 to 4 L per the order. Ten minutes later:</p>
-          <dl><dt>RR</dt><dd>26</dd><dt>HR</dt><dd>112</dd><dt>BP</dt><dd>124/78</dd><dt>Temp</dt><dd>100.8 °F</dd><dt>SpO₂</dt><dd>89% on 4 L</dd><dt>Lungs</dt><dd>Crackles, right base</dd></dl>
+          <h4>0400 baseline</h4>
+          <dl><dt>SpO₂</dt><dd>95% on 2 L</dd><dt>RR · HR</dt><dd>18 · 88</dd><dt>Mental status</dt><dd>Alert, oriented × 3</dd></dl>
+          <h4>Labs and imaging</h4>
+          <dl><dt>WBC</dt><dd>15.2 today (12.1 on admission)</dd><dt>Chest X-ray</dt><dd>Admission: right lower lobe infiltrate</dd><dt>ABG</dt><dd>None yet</dd></dl>
+          <h4>Now, 0900</h4>
+          <p>She says she’s more short of breath. You raised the head of the bed, coached deep breathing and the incentive spirometer, and raised her O₂ from 2 to 4 L per the order. Ten minutes later:</p>
+          <dl><dt>RR</dt><dd>26</dd><dt>HR</dt><dd>112</dd><dt>BP</dt><dd>124/78</dd><dt>Temp</dt><dd>100.8 °F</dd><dt>SpO₂</dt><dd>89% on 4 L (was 90%)</dd><dt>Lungs</dt><dd>Crackles, right base</dd><dt>Mental status</dt><dd>Not sure of the year</dd></dl>
         </aside>
       </div>`);
-    const log = body.getElementById('sb-log'), turn = body.getElementById('sb-turn'), stepsEl = body.getElementById('sb-steps');
-    let i = 0;
-    const say = (who, text) => { const p = document.createElement('p'); p.className = who === 'you' ? 'say-you' : 'say-dr'; p.innerHTML = `<b>${who === 'you' ? 'You' : 'Dr. Lee'}</b>${esc(text)}`; log.append(p); };
-    const drawSteps = () => { stepsEl.innerHTML = STEPS.map((s, j) => `<li class="${j < i ? 'done' : j === i ? 'now' : ''}">${s.k}<small>${s.name}</small></li>`).join(''); };
+    const log = body.getElementById('sb-log'), turn = body.getElementById('sb-turn'), stepsEl = body.getElementById('sb-steps'), countEl = body.getElementById('sb-count');
+    let i = 0, firstTry = 0, missed = false;
+    const say = (who, text) => { const p = document.createElement('p'); p.className = who === 'you' ? 'say-you' : 'say-dr'; p.innerHTML = `<b>${who === 'you' ? 'You' : 'Dr. Lee'}</b>${esc(text)}`; log.append(p); log.scrollTop = log.scrollHeight; };
+    const drawSteps = () => {
+      const cur = i < TURNS.length ? TURNS[i].k : 'done';
+      const idx = PHASES.findIndex(([k]) => k === cur);
+      stepsEl.innerHTML = PHASES.map(([k, n], j) => `<li class="${cur === 'done' || j < idx ? 'done' : j === idx ? 'now' : ''}">${k}<small>${n}</small></li>`).join('');
+      countEl.textContent = i < TURNS.length ? `Turn ${i + 1} of ${TURNS.length}` : 'Call ended';
+    };
     const ask = () => {
       drawSteps();
-      if (i >= STEPS.length) {
-        say('dr', 'Thank you, that’s clear. I’ll come and see her now. Recheck her vital signs, and call me back if anything changes before I get there.');
-        turn.innerHTML = '<p class="fb ok"><strong>✓ That’s a complete SBAR.</strong> Situation, background, assessment and a clear request, in that order.</p>';
+      if (i >= TURNS.length) {
+        say('dr', 'That’s right. I’ll look at the results as soon as they post.');
+        turn.innerHTML = `<div class="sb-end"><p class="fb ok"><strong>✓ Call complete.</strong> You gave a full SBAR, made a specific recommendation and read back the orders.</p>
+          <p class="sb-score">${firstTry} of ${TURNS.length} replies right on the first try${firstTry === TURNS.length ? '. Nicely done.' : '. Try the call again to beat it: the replies are shuffled each time.'}</p>
+          <ul class="sb-tips"><li><b>Lead with the problem.</b> Name, patient, room, and why you’re calling, in one breath.</li>
+          <li><b>Bring numbers and a trend.</b> Now vs. baseline, with how much oxygen.</li>
+          <li><b>Say what you’ve done</b> within the orders before you call.</li>
+          <li><b>Ask for something specific.</b> “Come see her” isn’t a plan when the provider can’t come.</li>
+          <li><b>Read back</b> every order, and say when you’ll reassess.</li></ul>
+          <button class="btn" type="button" id="sb-again">Practice the call again</button></div>`;
+        turn.querySelector('#sb-again').onclick = () => { const fresh = renderSbar(); const host = turn.closest('.sbar').parentNode; host.replaceChildren(fresh); };
         showComplete('sbar');
         return;
       }
-      const S = STEPS[i];
-      say('dr', S.prompt);
-      turn.innerHTML = `<p class="eyebrow" style="margin-top:16px">${S.k} · ${S.name}</p><p><strong>${i === 0 ? 'What do you say first?' : 'Choose your reply.'}</strong></p>
-        <div class="choices" role="group" aria-label="${S.name}: choose your reply">${S.opts.map((o, j) => `<button class="btn" type="button" data-j="${j}">${esc(o.t)}</button>`).join('')}</div><p class="fb" aria-live="polite"></p>`;
+      const T = TURNS[i];
+      missed = false;
+      say('dr', T.prompt);
+      turn.innerHTML = `<p class="eyebrow" style="margin-top:16px">${T.k} · ${T.name}</p><p><strong>${esc(T.ask)}</strong></p>
+        <div class="choices" role="group" aria-label="${T.name}: choose your reply">${T.order.map((j) => `<button class="btn" type="button" data-j="${j}">${esc(T.opts[j].t)}</button>`).join('')}</div><p class="fb" aria-live="polite"></p>`;
       const fb = turn.querySelector('.fb');
       turn.querySelectorAll('[data-j]').forEach((b) => b.onclick = () => {
-        const o = S.opts[+b.dataset.j];
-        if (o.ok) { say('you', o.t); i++; ask(); turn.querySelector('button')?.focus({ preventScroll: true }); return; }
+        const o = T.opts[+b.dataset.j];
+        if (o.ok) { if (!missed) firstTry++; say('you', o.t); i++; ask(); turn.querySelector('button')?.focus({ preventScroll: true }); return; }
+        missed = true;
         b.disabled = true;
-        fb.className = 'fb no'; fb.innerHTML = `<strong>Dr. Lee asks:</strong> “${esc(o.dr)}” Try a different reply.`;
+        fb.className = 'fb no'; fb.innerHTML = `<strong>Dr. Lee:</strong> “${esc(o.dr)}” Try a different reply.`;
       });
     };
     ask();

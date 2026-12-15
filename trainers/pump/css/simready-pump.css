@@ -113,3 +113,10 @@
 .pole-line.loaded { border-left-style: solid; border-left-color: #5aa9d6; }
 .pole-line.traced span::after { content: " · traced ✓"; color: var(--ok); }
 .pole-warn { margin: 6px 0; padding: 6px 8px; background: var(--crit-soft); color: var(--crit); border-radius: 6px; font-size: 12.5px; font-weight: 600; }
+
+/* SimReady: read the order first. Patient band and orders sit above the pump. */
+.order-top{grid-column:1/-1;display:grid;grid-template-columns:minmax(220px,auto) minmax(0,1fr);gap:14px;align-items:start}
+.order-top:has(#patientBand:empty){grid-template-columns:minmax(0,1fr)}
+.order-top #patientBand:empty,.order-top .orders:empty{display:none}
+.order-top .orders{margin:0}
+@media (max-width:760px){.order-top{grid-template-columns:minmax(0,1fr)}}
