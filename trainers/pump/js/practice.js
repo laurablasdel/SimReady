@@ -101,6 +101,10 @@ const PRACTICE = (() => {
   }
 
   function secondary(spec, drugId, minutesList, primaryFluid, primaryRates) {
+    // SimReady: never practice a piggyback on a primary fluid it may be incompatible with.
+    // Ceftriaxone: no calcium-containing fluids (LR). Pip-tazo: LR compatibility depends on the brand.
+    const AVOID = { ceftriaxone: ["lr"], piptazo: ["lr"] };
+    if ((AVOID[drugId] || []).includes(primaryFluid)) primaryFluid = "ns";
     const d = profileDrug(spec, drugId);
     const ci = randInt(0, d.concs.length - 1);
     const c = d.concs[ci];

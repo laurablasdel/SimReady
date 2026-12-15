@@ -9,6 +9,28 @@
 (function () {
   const orient = SCENARIOS.find((s) => s.id === "orient");
   if (orient) orient.pageOnly = false;
+  // Two channels into one IV site: check compatibility before the heparin drip (draft for faculty/pharmacy review).
+  if (orient) {
+    orient.decisions = (orient.decisions || []).concat([{
+      id: "compat",
+      when: (S) => S.log.some((e) => e.type === "startSecondary" && e.ch === "A"),
+      prompt: "Channel A (D5½NS with the cefazolin piggyback) and Channel B (heparin) will both run into Jordan’s <b>same IV site</b>. Before you start the heparin, what do you do?",
+      options: [
+        { id: "check", correct: true, label: "Check that heparin is compatible with D5½NS and cefazolin at the Y-site, in the facility’s drug reference or with pharmacy",
+          feedback: "Right. Drugs that share an IV site mix in the line where the tubing joins. Check compatibility, and follow facility policy: some units require heparin on its own line or its own IV site." },
+        { id: "go", label: "Start it now: they’re on different channels, so they never mix",
+          feedback: "They’re on different pump channels, but the lines meet at the IV site, so the drugs mix there. Check compatibility first." },
+        { id: "hold", label: "Stop the cefazolin until the heparin is running",
+          feedback: "That delays the antibiotic and still doesn’t tell you whether the drugs can share the line. Check compatibility first." },
+      ],
+    }]);
+    const hep = orient.goals.find((g) => /heparin/i.test(g.text));
+    if (hep) {
+      const base = hep.check;
+      hep.check = (S, X) => base(S, X) && !!(X && X.decisions && X.decisions.compat === "check");
+      hep.how = ["First answer the compatibility question in the coach panel."].concat(hep.how || []);
+    }
+  }
 
   const PT = { name: "Jordan Avery", mrn: "246810", age: "58 y", weight: "80 kg", allergies: "No known allergies", dx: "Cellulitis, right leg", unit: "Adult Med-Surg", source: "Practice patient (fictional)" };
   const NS = "0.9% Sodium Chloride 1000 mL", LR = "Lactated Ringer's 1000 mL", CEF = "Cefazolin 1 g / 50 mL (secondary)";

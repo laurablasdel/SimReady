@@ -854,7 +854,7 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
       const m = $("#mod" + id), r = m && m.getBoundingClientRect();
       return r && r.width && wrapR.width ? ((r.left + r.width / 2 - wrapR.left) / wrapR.width) * W : dflt;
     };
-    const desc = [];
+    const desc = [], hot = [];
     let parts = `<rect x="296" y="6" width="8" height="${H}" rx="3" fill="url(#poleGrad)"/>
       <rect x="70" y="12" width="460" height="7" rx="3.5" fill="url(#poleGrad2)"/><circle cx="70" cy="15.5" r="6" fill="#b9c2c0"/><circle cx="530" cy="15.5" r="6" fill="#b9c2c0"/>`;
     const HOOK = { A: { sec: 95, prim: 205 }, B: { prim: 395, sec: 505 } };
@@ -884,6 +884,7 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
         const t0 = cy + 42;
         line += tube(`M${hk.prim} ${t0} V${yJoin} C${hk.prim} ${H - 30} ${mx} ${H - 40} ${mx} ${H + 4}`, b.primed, tintP);
         // roller clamp
+        hot.push({ x: hk.prim, y: yClamp, w: 44, h: 46, act: "clamp", ch: id, label: `Roller clamp, Channel ${id}, ${b.clampOpen ? "open" : "closed"}`, tip: b.clampOpen ? "Tap to close" : "Tap to open" });
         line += `<g class="clamp"><rect x="${hk.prim - 9}" y="${yClamp - 14}" width="18" height="28" rx="4" fill="#ffffff" stroke="#55615f" stroke-width="1.5"/>
           <circle cx="${hk.prim}" cy="${b.clampOpen ? yClamp - 7 : yClamp + 7}" r="5" fill="${b.clampOpen ? "#2f8f5b" : "#b3261e"}"/></g>`
           + svgText("Roller clamp", hk.prim + 14, yClamp - 2, 8.5, 400, "start", "#33413f")
@@ -898,6 +899,7 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
         line += dripChamber(hk.sec, bag.portY, true, running && ch.onSecondary, tintS);
         const s0 = bag.portY + 42, toX = hasPrim ? hk.prim : mx;
         line += tube(`M${hk.sec} ${s0} V${yJoin - 50} C${hk.sec} ${yJoin} ${toX} ${yJoin - 20} ${toX} ${yJoin}`, true, tintS);
+        hot.push({ x: hk.sec, y: s0 + 26, w: 40, h: 40, act: "secClamp", ch: id, label: `Piggyback clamp, Channel ${id}, ${b.secondaryClampOpen ? "open" : "closed"}`, tip: b.secondaryClampOpen ? "Tap to close" : "Tap to open" });
         line += `<rect x="${hk.sec - 6}" y="${s0 + 18}" width="12" height="16" rx="3" fill="#fff" stroke="#55615f"/><circle cx="${hk.sec}" cy="${b.secondaryClampOpen ? s0 + 22 : s0 + 30}" r="3.5" fill="${b.secondaryClampOpen ? "#2f8f5b" : "#b3261e"}"/>`
           + svgText(b.secondaryClampOpen ? "clamp open" : "clamp closed", hk.sec + (id === "A" ? 10 : -10), s0 + 29, 8, 700, id === "A" ? "start" : "end", b.secondaryClampOpen ? "#1f6b45" : "#a1221b");
         if (hasPrim) line += `<circle cx="${hk.prim}" cy="${yJoin}" r="5" fill="#e9eeed" stroke="#55615f" stroke-width="1.5"/>`;
@@ -908,9 +910,20 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
     });
     const html = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
       <defs><linearGradient id="poleGrad" x1="0" x2="1"><stop offset="0" stop-color="#9aa4a2"/><stop offset=".45" stop-color="#eef2f1"/><stop offset="1" stop-color="#8a9492"/></linearGradient>
-      <linearGradient id="poleGrad2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#eef2f1"/><stop offset="1" stop-color="#8a9492"/></linearGradient></defs>${parts}</svg>`;
+      <linearGradient id="poleGrad2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#eef2f1"/><stop offset="1" stop-color="#8a9492"/></linearGradient></defs>${parts}</svg>`
+      + hot.map((t) => `<button type="button" class="iv-hot" data-scene="${t.act}" data-ch="${t.ch}" aria-label="${t.label}. ${t.tip}." title="${t.tip}" style="left:${((t.x - t.w / 2) / W) * 100}%;top:${((t.y - t.h / 2) / H) * 100}%;width:${(t.w / W) * 100}%;height:${(t.h / H) * 100}%"><span>${t.tip}</span></button>`).join("");
     setHTML(box, html);
     box.setAttribute("aria-label", "IV pole. " + desc.join(". ") + ".");
+    if (!box._wired) {
+      box._wired = true;
+      box.addEventListener("click", (e) => {
+        const t = e.target.closest("[data-scene]");
+        if (!t) return;
+        const act = t.dataset.scene, ch = t.dataset.ch;
+        P.bedside(ch, act);
+        requestAnimationFrame(() => { const again = box.querySelector(`[data-scene="${act}"][data-ch="${ch}"]`); if (again) again.focus(); });
+      });
+    }
   }
 
   function renderBedside(S) {

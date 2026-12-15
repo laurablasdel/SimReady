@@ -140,3 +140,9 @@
 .mini-bag::before{content:"";position:absolute;left:50%;top:-1px;width:6px;height:4px;margin-left:-3px;border:1.5px solid #8fa09d;border-top:0;border-radius:0 0 3px 3px;background:#fff}
 .mini-bag i{position:absolute;left:0;right:0;bottom:0;height:70%;background:var(--tint);opacity:.85}
 .pole-bag.sec .mini-bag{width:16px;height:24px}
+
+.iv-hot{position:absolute;z-index:2;border:2px solid transparent;border-radius:10px;background:transparent;cursor:pointer;padding:0}
+.iv-hot span{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-4px);white-space:nowrap;font:700 11px var(--f-display, sans-serif);background:#1f2a2c;color:#fff;padding:3px 7px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .15s}
+.iv-hot:hover,.iv-hot:focus-visible{border-color:#e3a008;background:#e3a00822}
+.iv-hot:hover span,.iv-hot:focus-visible span{opacity:1}
+.iv-hot:focus-visible{outline:3px solid #1f6fb2;outline-offset:2px}

@@ -40,7 +40,7 @@ const LEVEL1_BANK = [
   { t: "s", d: "vancomycin", c: 0, min: 120, pf: "ns", pr: 50, pt: ["Hector Salinas", 54, 86], dx: "MRSA cellulitis" },
   { t: "s", d: "vancomycin", c: 1, min: 120, pf: "ns", pr: 75, pt: ["Esther Ramsey", 63, 99], dx: "Osteomyelitis of the foot" },
   { t: "s", d: "vancomycin", c: 1, min: 150, pf: "lr", pr: 75, pt: ["Owen Garrison", 49, 112], dx: "Infected surgical wound" },
-  { t: "s", d: "piptazo", c: 0, min: 30, pf: "lr", pr: 100, pt: ["Priya Desai", 31, 60], dx: "Perforated appendicitis" },
+  { t: "s", d: "piptazo", c: 0, min: 30, pf: "ns", pr: 100, pt: ["Priya Desai", 31, 60], dx: "Perforated appendicitis" },
   { t: "s", d: "piptazo", c: 0, min: 240, pf: "ns", pr: 75, pt: ["Leon Carver", 72, 83], dx: "Intra-abdominal infection (extended infusion)" },
   { t: "s", d: "ciprofloxacin", c: 0, min: 60, pf: "d5ns", pr: 80, pt: ["Wendell Stroud", 68, 79], dx: "Pyelonephritis" },
   { t: "s", d: "metronidazole", c: 0, min: 60, pf: "lr", pr: 125, pt: ["Rosa Quintero", 59, 65], dx: "Diverticulitis" },
