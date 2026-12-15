@@ -163,3 +163,31 @@
 .iv-menu-opts button[data-menu="close"]{border-color:#c8d0ce;color:#33413f;font-weight:600}
 .iv-toast{position:absolute;z-index:6;left:50%;top:8px;transform:translateX(-50%);margin:0;max-width:90%;background:#1f2a2c;color:#fff;font-size:13px;font-weight:600;line-height:1.35;padding:8px 14px;border-radius:8px;box-shadow:0 6px 18px #0003}
 .iv-toast[hidden]{display:none}
+
+/* SimReady: pinned "Next step" bar */
+.next-bar{grid-column:1/-1;position:sticky;top:0;z-index:30;margin:-4px 0 0}
+.next-bar[hidden]{display:none}
+.nb{background:#0f2629;color:#eef5f2;border-radius:12px;padding:10px 14px;box-shadow:0 6px 18px #0f262933;font-size:14px;line-height:1.4}
+.nb.alarm{background:#8c1d17;animation:nbpulse 1.4s ease-in-out 2}
+@keyframes nbpulse{50%{box-shadow:0 0 0 6px #b3261e55}}
+@media (prefers-reduced-motion:reduce){.nb.alarm{animation:none}}
+.nb-h{margin:0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.nb-h b{font-size:15px}
+.nb-tag{font:700 11px var(--f-display, sans-serif);letter-spacing:.08em;text-transform:uppercase;color:#f3d58f}
+.nb.alarm .nb-tag{color:#ffd9d4}
+.nb-how{margin:6px 0 0;padding-left:20px}
+.nb-how li{margin:2px 0}
+.nb-how b{color:#fff}
+.nb-wrong{margin:6px 0 0;background:#f3d58f;color:#3a2a10;border-radius:6px;padding:5px 9px}
+.nb-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.nb-btns:empty{display:none}
+.nb-btn{min-height:34px;padding:4px 12px;border-radius:8px;border:1.5px solid #9fb9b5;background:transparent;color:#fff;font-weight:700;cursor:pointer}
+.nb-btn:hover{background:#ffffff1a}
+.nb-steps{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.nb-steps li{display:flex;gap:8px;align-items:flex-start;background:#ffffff14;border-radius:8px;padding:6px 8px;opacity:.75}
+.nb-steps li.now{background:#fff;color:#1f2a2c;opacity:1}
+.nb-steps li.ok{opacity:1}
+.nb-steps small{display:block;font-size:12.5px;line-height:1.35;margin-top:2px}
+.nb-n{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:2px solid currentColor;font-weight:800;font-size:12px}
+.nb-steps li.ok .nb-n{background:#2f8f5b;border-color:#2f8f5b;color:#fff}
+@media (max-width:700px){.nb-steps{grid-template-columns:1fr 1fr}}

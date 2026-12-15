@@ -1474,6 +1474,60 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
   $("#libSearch").addEventListener("input", renderLibrary);
   renderLibrary();
 
+
+  // ------------------------------------------------------------ Next-step bar (SimReady)
+  // Pinned above the pump so students never scroll away from the pump to find out what to do.
+  const ALARM_HELP = {
+    fluidOcc: { what: "Something is blocking flow between the bag and the pump.", fix: "Open the roller clamp above the pump (tap it on the pole). Check the bag and spike too.", fixed: (b) => b.clampOpen },
+    patientOcc: { what: "Something is blocking flow between the pump and the patient.", fix: "Check the IV site and the line below the pump: straighten the arm or tubing (Check site / straighten line).", fixed: (b) => !b.occluded },
+    air: { what: "There is air in the tubing below the pump.", fix: "Open the door, clear the air from the line (Clear air from line), then reload the set.", fixed: (b) => !b.air && b.loaded },
+    complete: { what: "The VTBI ran out, so the pump dropped to KVO (keep vein open).", fix: "Press CHANNEL SELECT, enter a new VTBI, then press START.", restart: "START" },
+    paused: { what: "The channel has been paused for more than 2 minutes.", fix: "Press RESTART to resume (or CHANNEL OFF if the infusion is finished)." },
+    secComplete: { what: "The piggyback finished and the primary has started again.", fix: "Nothing to fix: press SILENCE or CHANNEL SELECT.", low: true },
+  };
+  let barGoal = -1, barShown = 1;
+  function renderNextBar(S) {
+    const bar = $("#nextBar");
+    if (!bar) return;
+    const alarmed = CHANNEL_IDS.map((id) => S.channels[id]).find((c) => c.alarm);
+    const selfCheck = scn && scn.id === "check";
+    if (alarmed) {
+      const a = alarmed.alarm, help = ALARM_HELP[a.type] || { what: "", fix: a.fix || "" }, b = alarmed.bedside;
+      const silenced = S.silencedUntil > Date.now() || help.low;
+      const fixed = help.fixed ? help.fixed(b) : false;
+      const steps = [
+        { t: "Silence", d: "Press SILENCE (yellow key left of the screen).", ok: silenced },
+        { t: "Find the cause", d: silenced ? help.what : "Silence first, then read the message on the module and the screen.", ok: silenced },
+        { t: "Fix it", d: selfCheck ? "Fix the cause at the bedside or on the pump." : help.fix, ok: fixed },
+        { t: help.restart ? "Start" : "Restart", d: help.restart ? "Press START." : `Press RESTART on module ${alarmed.id}.`, ok: false },
+      ];
+      const cur = steps.findIndex((x) => !x.ok);
+      setHTML(bar, `<div class="nb alarm"><p class="nb-h"><span class="nb-tag">Alarm · Channel ${alarmed.id}</span><b>${a.msg}</b></p>
+        <ol class="nb-steps">${steps.map((x, i) => `<li class="${x.ok ? "ok" : i === cur ? "now" : ""}"><span class="nb-n" aria-hidden="true">${x.ok ? "✓" : i + 1}</span><span><b>${x.t}</b>${i === cur || (i === 1 && x.ok) ? `<small>${x.d}</small>` : ""}</span></li>`).join("")}</ol></div>`);
+      bar.hidden = false;
+      return;
+    }
+    const goals = (scn && scn.sequential && !selfCheck && scn.goals) || [];
+    const gi = goals.findIndex((g, i) => !X.met[i]);
+    if (!goals.length || gi < 0) {
+      if (selfCheck && scn.goals) { setHTML(bar, `<div class="nb"><p class="nb-h"><span class="nb-tag">Self-check</span><b>No hints here. Work from the orders above.</b></p></div>`); bar.hidden = false; return; }
+      bar.hidden = true; setHTML(bar, ""); return;
+    }
+    if (gi !== barGoal) { barGoal = gi; barShown = 1; }
+    const g = goals[gi], how = g.how || [];
+    const wrong = g.wrong ? g.wrong(S) : null;
+    setHTML(bar, `<div class="nb"><p class="nb-h"><span class="nb-tag">Next step · ${gi + 1} of ${goals.length}</span><b>${g.text}</b></p>
+      ${wrong ? `<p class="nb-wrong">${wrong}</p>` : ""}
+      ${how.length ? `<ol class="nb-how">${how.slice(0, barShown).map((h) => `<li>${h}</li>`).join("")}</ol>` : ""}
+      <div class="nb-btns">${barShown < how.length ? `<button type="button" class="nb-btn" data-nb="more">Next hint (${barShown}/${how.length})</button>` : ""}${g.show || g.targets ? `<button type="button" class="nb-btn" data-showme="${gi}">Show me</button>` : ""}</div></div>`);
+    bar.hidden = false;
+  }
+  $("#nextBar") && $("#nextBar").addEventListener("click", (e) => {
+    if (e.target.closest("[data-nb=more]")) { barShown++; renderNextBar(P.state); const m = $("#nextBar [data-nb=more]") || $("#nextBar [data-showme]"); if (m) m.focus(); return; }
+    const sm = e.target.closest("[data-showme]");
+    if (sm) showMe((scn.goals || [])[+sm.dataset.showme]);
+  });
+
   // ------------------------------------------------------------ main loop
   function renderAll() {
     const S = P.state;
@@ -1484,6 +1538,7 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
     else { renderLCD(S); renderModules(S); renderScene(S); }
     if (!scn || !(scn.practice || scn.noBedside)) renderBedside(S);
     if (scn) renderCoach(S);
+    if (scn) renderNextBar(S);
     $("#clock").textContent = fmtClock(S.t);
     alarmAudio(S);
   }
