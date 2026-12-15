@@ -729,13 +729,13 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
   let poleSel = null;
   function renderPole(S) {
     const list = scn.bags || [];
-    const shelf = `<div class="pole-shelf"><h4>Bag shelf</h4><p>Select a bag, then choose where to hang it.</p><div class="pole-bags">${list.map((bg, i) =>
-      `<button class="pole-bag${bg.secondary ? " sec" : ""}" data-pole="pick" data-i="${i}" aria-pressed="${poleSel === i}">${bg.name}<small>${bg.secondary ? "Piggyback (secondary set)" : "Primary (pump set)"}</small></button>`).join("")}</div></div>`;
+    const shelf = `<div class="pole-shelf"><h4>Supply tray: IV bags</h4><p>Select a bag, then choose which hook to hang it on. It appears on the pole above the pump.</p><div class="pole-bags">${list.map((bg, i) =>
+      `<button class="pole-bag${bg.secondary ? " sec" : ""}" data-pole="pick" data-i="${i}" aria-pressed="${poleSel === i}"><span class="mini-bag" aria-hidden="true" style="--tint:${fluidTint(bg.name)}"><i></i></span><span class="pb-txt">${bg.name}<small>${bg.secondary ? "Piggyback (secondary set)" : "Primary (pump set)"}</small></span></button>`).join("")}</div></div>`;
     const sel = poleSel != null ? list[poleSel] : null;
     const cols = CHANNEL_IDS.map((id) => {
       const ch = S.channels[id], b = ch.bedside;
       const pName = b.primed ? b.primaryBagName : b.poleBag ? b.poleBag.name : "";
-      const bagCard = (name, vol, cap, cls) => `<div class="pbag ${cls}"><div class="pbag-shape"><i style="height:${Math.max(0, Math.min(100, (vol / cap) * 100))}%"></i></div><span>${name}</span></div>`;
+      const bagCard = (name, vol, cap, cls) => `<span class="pbag ${cls}">${name} · ${Math.round(vol)} mL</span>`;
       const high = b.secondaryHung
         ? bagCard(b.secondaryBagName, b.secondaryBag, bagCap(b.secondaryBagName, 100), "sec") + `<button class="act" data-pole="downSec" data-ch="${id}">Take down</button>`
         : sel && sel.secondary ? `<button class="act hang" data-pole="hangSec" data-ch="${id}">Hang here (high hook)</button>` : `<span class="hook-empty">High hook: empty</span>`;
@@ -747,12 +747,7 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
       const heightWarn = b.secondaryHung && !b.primaryLow ? `<p class="pole-warn">Piggyback and primary are at the same height: the primary will run instead.</p>` : "";
       return `<div class="pole-ch">
         <h4>Channel ${id}</h4>
-        <div class="pole" aria-label="IV pole for channel ${id}">
-          <div class="pole-rod" aria-hidden="true"></div>
-          <div class="pole-slot high">${high}</div>
-          <div class="pole-slot prim${b.primaryLow ? " low" : ""}">${b.primaryLow ? `<span class="hanger">extension hanger</span>` : ""}${prim}</div>
-          <div class="pole-line${b.traced ? " traced" : ""}${b.loaded ? " loaded" : ""}" aria-hidden="true"><span>module ${id}</span></div>
-        </div>
+        <div class="hang-ctl"><div><span class="hc-lbl">High hook</span>${high}</div><div><span class="hc-lbl">Primary hook${b.primaryLow ? " (lowered)" : ""}</span>${prim}</div></div>
         ${heightWarn}
         <div class="chips">${chip(b.primed, "Primed", "Not primed")}${chip(b.loaded, "Set loaded", "Door open")}${chip(b.clampOpen, "Roller clamp open", "Roller clamp closed")}${chip(b.traced, "Line traced", "Not traced")}${b.secondaryHung ? chip(b.secondaryClampOpen, "Secondary clamp open", "Secondary clamp closed", true) : ""}${probs}</div>
         <div class="acts">
@@ -784,6 +779,138 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
       else Object.assign(b, { poleBag: null, primed: false, primaryBag: 0, primaryBagName: "", traced: false });
     }
     P.emit();
+  }
+
+
+  // ------------------------------------------------------------ IV pole scene (SimReady)
+  // Draws the pole, hanging bags, drip chambers and tubing above the modular pump, from the bedside state.
+  function capOf(name, dflt) {
+    const m = String(name || "").match(/(\d[\d,]*)\s*mL/gi);
+    if (m) return +m[m.length - 1].replace(/[^\d]/g, "");
+    return bagCap(name, dflt);
+  }
+  function fluidTint(name) {
+    const n = String(name || "");
+    if (/PRBC|blood/i.test(n)) return "#b3261e";
+    if (/dextrose|D5/i.test(n)) return "#f2e3a0";
+    if (/lactated|ringer/i.test(n)) return "#cfe6f3";
+    if (/sodium chloride|saline|NaCl/i.test(n)) return "#bfe0f2";
+    return "#f3dfa8";
+  }
+  function svgText(str, x, y, size, weight, anchor, fill, maxW) {
+    const fit = maxW && String(str).length * size * 0.56 > maxW ? ` textLength="${maxW}" lengthAdjust="spacingAndGlyphs"` : "";
+    return `<text x="${x}" y="${y}"${fit} font-size="${size}" font-weight="${weight || 400}" text-anchor="${anchor || "middle"}" fill="${fill || "#1f2a2c"}" font-family="Arial, Helvetica, sans-serif">${String(str).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))}</text>`;
+  }
+  function wrapLabel(name, max) {
+    const words = String(name).replace(/\s*\(.*?\)\s*/g, " ").trim().split(/\s+/), lines = [];
+    let cur = "";
+    words.forEach((w) => { if ((cur + " " + w).trim().length > max && cur) { lines.push(cur); cur = w; } else cur = (cur + " " + w).trim(); });
+    if (cur) lines.push(cur);
+    return lines.slice(0, 4);
+  }
+  // One hanging bag. cx = centre, top = y of the hanger hole. Returns { svg, portY }.
+  function drawBag(uid, cx, top, name, vol, cap, small) {
+    const w = small ? 62 : 80, h = small ? 82 : 128, x = cx - w / 2, y = top + 10;
+    const pct = Math.max(0, Math.min(1, cap ? vol / cap : 0));
+    const shape = `M${x + 8} ${y} H${x + w - 8} Q${x + w} ${y} ${x + w} ${y + 8} V${y + h - 22} Q${x + w} ${y + h} ${x + w - 22} ${y + h + 8} H${x + 22} Q${x} ${y + h} ${x} ${y + h - 22} V${y + 8} Q${x} ${y} ${x + 8} ${y} Z`;
+    const fillTop = y + h + 8 - (h + 8) * pct;
+    const tint = fluidTint(name);
+    const lines = wrapLabel(name, small ? 11 : 13);
+    const lblH = 10 + lines.length * (small ? 9 : 11);
+    const ticks = small ? "" : [0.2, 0.4, 0.6, 0.8].map((f) => `<path d="M${x + w - 10} ${y + 6 + h * f} h6" stroke="#7d8a88" stroke-width="1"/>`).join("");
+    const svg = `<g class="bag">
+      <rect x="${cx - 9}" y="${top - 4}" width="18" height="16" rx="3" fill="#eef2f1" stroke="#9aa5a3"/><circle cx="${cx}" cy="${top + 3}" r="3.5" fill="#fff" stroke="#9aa5a3"/>
+      <clipPath id="clip-${uid}"><path d="${shape}"/></clipPath>
+      <path d="${shape}" fill="#f7fbfb" fill-opacity=".75"/>
+      <rect x="${x}" y="${fillTop}" width="${w}" height="${y + h + 10 - fillTop}" fill="${tint}" fill-opacity="${/PRBC|blood/i.test(name) ? 0.9 : 0.75}" clip-path="url(#clip-${uid})"/>
+      <path d="${shape}" fill="none" stroke="#8fa09d" stroke-width="1.5"/>
+      <path d="M${x + 5} ${y + 10} V${y + h - 26}" stroke="#ffffff" stroke-width="3" stroke-opacity=".8" stroke-linecap="round"/>
+      ${ticks}
+      <rect x="${x + 7}" y="${y + (small ? 8 : 16)}" width="${w - 20}" height="${lblH}" rx="2" fill="#ffffff" stroke="#c8d0ce"/>
+      <rect x="${x + 7}" y="${y + (small ? 8 : 16)}" width="${w - 20}" height="3" fill="${/PRBC|blood/i.test(name) ? "#b3261e" : small ? "#c58a1b" : "#1f6fb2"}"/>
+      ${lines.map((l, i) => svgText(l, x + 7 + (w - 20) / 2, y + (small ? 8 : 16) + 13 + i * (small ? 9 : 11), small ? 7 : 8.5, i === 0 ? 700 : 400, "middle", "#1f2a2c", w - 24)).join("")}
+      ${small ? "" : svgText(Math.round(Math.min(vol, cap || vol)) + " mL left", cx, y + h - 6, 8, 700, "middle", "#33413f")}
+      <rect x="${cx - 9}" y="${y + h + 6}" width="6" height="12" fill="#e9eeed" stroke="#9aa5a3"/><rect x="${cx + 3}" y="${y + h + 6}" width="6" height="14" fill="#e9eeed" stroke="#9aa5a3"/>
+    </g>`;
+    return { svg, portY: y + h + 20 };
+  }
+  function dripChamber(cx, y, primed, dripping, tint) {
+    return `<g class="chamber"><rect x="${cx - 3}" y="${y}" width="6" height="8" fill="#e9eeed" stroke="#9aa5a3"/>
+      <rect x="${cx - 8}" y="${y + 8}" width="16" height="34" rx="4" fill="#f7fbfb" fill-opacity=".8" stroke="#8fa09d"/>
+      ${primed ? `<rect x="${cx - 7}" y="${y + 28}" width="14" height="13" rx="3" fill="${tint}" fill-opacity=".85"/>` : ""}
+      ${dripping ? `<circle class="drop" cx="${cx}" cy="${y + 14}" r="2.2" fill="${tint === "#b3261e" ? tint : "#7fb6d8"}"/>` : ""}</g>`;
+  }
+  function tube(d, primed, tint) {
+    return `<path d="${d}" fill="none" stroke="#8d9997" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="${d}" fill="none" stroke="${primed ? tint : "#f4f7f6"}" stroke-opacity="${primed ? 0.95 : 1}" stroke-width="3" stroke-linecap="round"/>`;
+  }
+  function renderScene(S) {
+    const box = $("#ivScene");
+    if (!box) return;
+    if (DEV !== "mod") { box.hidden = true; return; }
+    box.hidden = false;
+    const W = 600, H = 400, wrapR = box.getBoundingClientRect();
+    const modX = (id, dflt) => {
+      const m = $("#mod" + id), r = m && m.getBoundingClientRect();
+      return r && r.width && wrapR.width ? ((r.left + r.width / 2 - wrapR.left) / wrapR.width) * W : dflt;
+    };
+    const desc = [];
+    let parts = `<rect x="296" y="6" width="8" height="${H}" rx="3" fill="url(#poleGrad)"/>
+      <rect x="70" y="12" width="460" height="7" rx="3.5" fill="url(#poleGrad2)"/><circle cx="70" cy="15.5" r="6" fill="#b9c2c0"/><circle cx="530" cy="15.5" r="6" fill="#b9c2c0"/>`;
+    const HOOK = { A: { sec: 95, prim: 205 }, B: { prim: 395, sec: 505 } };
+    const hook = (x) => `<path d="M${x} 19 v12 q0 7 -6 7" fill="none" stroke="#8e9896" stroke-width="3" stroke-linecap="round"/>`;
+    CHANNEL_IDS.forEach((id) => {
+      const ch = S.channels[id], b = ch.bedside, hk = HOOK[id];
+      if (!hk) return;
+      const mx = modX(id, id === "A" ? 62 : 538);
+      parts += hook(hk.sec) + hook(hk.prim);
+      const pName = b.primed ? b.primaryBagName : b.poleBag ? b.poleBag.name : b.primaryBagName;
+      const pVol = b.primed ? b.primaryBag : b.poleBag ? b.poleBag.vol : b.primaryBag;
+      const hasPrim = !!pName;
+      const low = scn && scn.pole ? !!b.primaryLow : !!b.secondaryHung;
+      const running = ch.state === "running" || ch.state === "kvo";
+      const tintP = fluidTint(pName);
+      let yJoin = 340, yClamp = 306;
+      let line = "";
+      if (hasPrim) {
+        const top = low ? 92 : 36;
+        if (low) parts += `<path d="M${hk.prim} 36 V${top - 2}" stroke="#8e9896" stroke-width="2"/><path d="M${hk.prim - 5} ${top - 4} q5 8 10 0" fill="none" stroke="#8e9896" stroke-width="2"/>`
+          + svgText("extension hanger", hk.prim + (id === "A" ? 8 : -8), 64, 8, 400, id === "A" ? "start" : "end", "#5b6670");
+        const bag = drawBag("p" + id, hk.prim, top, pName, pVol, capOf(pName, 1000), false);
+        parts += bag.svg;
+        const cy = bag.portY;
+        yClamp = cy + 42 + 24; yJoin = yClamp + 34;
+        line += dripChamber(hk.prim, cy, b.primed, b.primed && running && !ch.onSecondary, tintP);
+        const t0 = cy + 42;
+        line += tube(`M${hk.prim} ${t0} V${yJoin} C${hk.prim} ${H - 30} ${mx} ${H - 40} ${mx} ${H + 4}`, b.primed, tintP);
+        // roller clamp
+        line += `<g class="clamp"><rect x="${hk.prim - 9}" y="${yClamp - 14}" width="18" height="28" rx="4" fill="#ffffff" stroke="#55615f" stroke-width="1.5"/>
+          <circle cx="${hk.prim}" cy="${b.clampOpen ? yClamp - 7 : yClamp + 7}" r="5" fill="${b.clampOpen ? "#2f8f5b" : "#b3261e"}"/></g>`
+          + svgText("Roller clamp", hk.prim + 14, yClamp - 2, 8.5, 400, "start", "#33413f")
+          + svgText(b.clampOpen ? "OPEN" : "CLOSED", hk.prim + 14, yClamp + 9, 9, 700, "start", b.clampOpen ? "#1f6b45" : "#a1221b");
+        if (b.air) line += `<ellipse cx="${(hk.prim + mx) / 2}" cy="${H - 34}" rx="5" ry="9" fill="#ffffff" stroke="#b3261e" stroke-width="1.5"/>` + svgText("air in line", (hk.prim + mx) / 2 + (id === "A" ? 10 : -10), H - 30, 8.5, 700, id === "A" ? "start" : "end", "#a1221b");
+        desc.push(`Channel ${id}: ${pName}, ${Math.round(pVol)} mL${b.primed ? "" : ", not primed"}${low ? ", lowered on the extension hanger" : ""}, roller clamp ${b.clampOpen ? "open" : "closed"}${b.air ? ", air in the line" : ""}`);
+      } else desc.push(`Channel ${id}: no bag hung`);
+      if (b.secondaryHung) {
+        const sName = b.secondaryBagName, tintS = fluidTint(sName);
+        const bag = drawBag("s" + id, hk.sec, 30, sName, b.secondaryBag, capOf(sName, 100), true);
+        parts += bag.svg;
+        line += dripChamber(hk.sec, bag.portY, true, running && ch.onSecondary, tintS);
+        const s0 = bag.portY + 42, toX = hasPrim ? hk.prim : mx;
+        line += tube(`M${hk.sec} ${s0} V${yJoin - 50} C${hk.sec} ${yJoin} ${toX} ${yJoin - 20} ${toX} ${yJoin}`, true, tintS);
+        line += `<rect x="${hk.sec - 6}" y="${s0 + 18}" width="12" height="16" rx="3" fill="#fff" stroke="#55615f"/><circle cx="${hk.sec}" cy="${b.secondaryClampOpen ? s0 + 22 : s0 + 30}" r="3.5" fill="${b.secondaryClampOpen ? "#2f8f5b" : "#b3261e"}"/>`
+          + svgText(b.secondaryClampOpen ? "clamp open" : "clamp closed", hk.sec + (id === "A" ? 10 : -10), s0 + 29, 8, 700, id === "A" ? "start" : "end", b.secondaryClampOpen ? "#1f6b45" : "#a1221b");
+        if (hasPrim) line += `<circle cx="${hk.prim}" cy="${yJoin}" r="5" fill="#e9eeed" stroke="#55615f" stroke-width="1.5"/>`;
+        desc.push(`piggyback ${sName}, ${Math.round(b.secondaryBag)} mL, on the high hook, clamp ${b.secondaryClampOpen ? "open" : "closed"}${scn && scn.pole && !b.primaryLow ? ", but at the same height as the primary" : ""}`);
+      }
+      parts += line;
+      parts += svgText("Channel " + id, mx, H - 8, 10, 700, "middle", "#33413f");
+    });
+    const html = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+      <defs><linearGradient id="poleGrad" x1="0" x2="1"><stop offset="0" stop-color="#9aa4a2"/><stop offset=".45" stop-color="#eef2f1"/><stop offset="1" stop-color="#8a9492"/></linearGradient>
+      <linearGradient id="poleGrad2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#eef2f1"/><stop offset="1" stop-color="#8a9492"/></linearGradient></defs>${parts}</svg>`;
+    setHTML(box, html);
+    box.setAttribute("aria-label", "IV pole. " + desc.join(". ") + ".");
   }
 
   function renderBedside(S) {
@@ -1272,7 +1399,7 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
     else if (DEV === "plum") renderPlum(S);
     else if (DEV === "space") renderSpace(S);
     else if (DEV === "syr") renderSyr(S);
-    else { renderLCD(S); renderModules(S); }
+    else { renderLCD(S); renderModules(S); renderScene(S); }
     if (!scn || !(scn.practice || scn.noBedside)) renderBedside(S);
     if (scn) renderCoach(S);
     $("#clock").textContent = fmtClock(S.t);
