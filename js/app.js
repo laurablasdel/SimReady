@@ -1680,10 +1680,109 @@
     </div>`);
   }
 
+  // Staff labeling page (#/faculty/place): click in a room's 360° photo to place each room orientation check.
+  // Saved in this browser only; "Copy results" gives text to paste back so the placements can be added to js/room-checks.js.
+  const PLACE_KEY = 'simready.place';
+  function renderPlace() {
+    const C = window.SIMREADY_CHECKS;
+    let saved = {}; try { saved = JSON.parse(localStorage.getItem(PLACE_KEY)) || {}; } catch {}
+    const keep = () => localStorage.setItem(PLACE_KEY, JSON.stringify(saved));
+    let room = C.ROOM_ORDER.find((k) => (window.SIMREADY_ROOMS||{})[k] && (window.SIMREADY_ROOMS||{})[k].photo) || '211a', sel = null, viewer = null;
+    const frag = h(`<div class="pl">
+      <p class="eyebrow">Staff only · not part of the student path</p>
+      <h1>Label the room orientation checks</h1>
+      <p class="pl-lead">Pick a room and an item, then drag to look around and click the real item in the photo. Click again to move it. Your work is saved in this browser. When you’re done, select <strong>Copy results</strong> and paste them to Claude.</p>
+      <div class="pl-rooms" role="tablist" aria-label="Rooms">${C.ROOM_ORDER.filter((k) => (window.SIMREADY_ROOMS||{})[k] && (window.SIMREADY_ROOMS||{})[k].photo).map((k) => `<button type="button" role="tab" data-room="${k}">${esc(shortRoom(k))}</button>`).join('')}</div>
+      <div class="pl-grid">
+        <div><div class="pano pl-pano" id="pl-pano"></div><p class="pl-hint" aria-live="polite"></p></div>
+        <div class="pl-side">
+          <ul class="pl-items" aria-label="Items in this room"></ul>
+          <div class="pl-edit" hidden>
+            <h2 class="pl-name"></h2>
+            <label>Where it is (students see this)<textarea class="pl-note" rows="2"></textarea></label>
+            <div class="pl-btns"><button type="button" class="btn" data-out>Not in the photo</button><button type="button" class="btn" data-clear>Remove spot</button></div>
+          </div>
+          <div class="pl-copy"><button type="button" class="btn primary" data-copy>Copy results</button><button type="button" class="btn" data-reset>Clear my work</button><p class="pl-copied" aria-live="polite"></p></div>
+        </div>
+      </div>
+    </div>`);
+    const root = frag.querySelector('.pl'), list = root.querySelector('.pl-items'), edit = root.querySelector('.pl-edit'), hint = root.querySelector('.pl-hint'), pEl = root.querySelector('#pl-pano');
+    const items = () => { const K = roomChecks(room, 'full'); return K ? [...K.placed, ...K.later] : []; };
+    // Current value for an item: your saved work first, then the built-in placement.
+    const cur = (x) => (saved[room] || {})[x.id] || (x.at ? { yaw: x.at[0], pitch: x.at[1], note: x.at[3] || '', mine: false } : null);
+    const name = (id) => (items().find((x) => x.id === id) || {}).t || id;
+    function drawList() {
+      list.innerHTML = items().map((x) => { const v = cur(x); const st = !v ? 'Needs a spot' : v.out ? 'Not in the photo' : v.mine === false ? 'Placed by Claude · check it' : '✓ Placed by you';
+        return `<li><button type="button" data-id="${x.id}" class="${x.id === sel ? 'on' : ''} ${!v ? 'need' : ''}"><span>${esc(x.t)}</span><small>${st}</small></button></li>`; }).join('');
+    }
+    function drawDots() {
+      if (!viewer) return;
+      items().forEach((x) => { try { viewer.removeHotSpot('pl-' + x.id); } catch {} });
+      items().forEach((x) => { const v = cur(x); if (!v || v.out) return;
+        viewer.addHotSpot({ id: 'pl-' + x.id, yaw: v.yaw, pitch: v.pitch, cssClass: 'pano-hot pl-dot' + (x.id === sel ? ' pl-sel' : '') + (v.mine === false ? '' : ' seen'),
+          createTooltipFunc: (div) => { const l = document.createElement('span'); l.className = 'pano-label'; l.textContent = x.t; div.appendChild(l); } }); });
+      pEl.classList.add('labels');
+    }
+    function pick(id) {
+      sel = id; const x = items().find((y) => y.id === id); const v = cur(x);
+      edit.hidden = false; root.querySelector('.pl-name').textContent = x.t;
+      root.querySelector('.pl-note').value = v ? v.note || '' : '';
+      hint.textContent = `Now click on the ${lowerFirst(x.t)} in the photo.`;
+      drawList(); drawDots();
+      if (v && !v.out && viewer) viewer.lookAt(v.pitch, v.yaw, undefined, 600);
+    }
+    function put(val) { saved[room] = saved[room] || {}; const old = cur(items().find((y) => y.id === sel)) || {}; saved[room][sel] = { note: old.note || '', ...val, mine: true }; keep(); drawList(); drawDots(); }
+    function loadRoom(k) {
+      room = k; sel = null; edit.hidden = true; hint.textContent = 'Pick an item on the right.';
+      root.querySelectorAll('[data-room]').forEach((b) => b.setAttribute('aria-selected', b.dataset.room === k));
+      openPanos.forEach((v) => { try { v.destroy(); } catch {} }); openPanos = []; pEl.innerHTML = '';
+      const P = (window.SIMREADY_ROOMS||{})[k].photo;
+      viewer = window.pannellum ? window.pannellum.viewer(pEl, { type: 'equirectangular', panorama: P.src, autoLoad: true, compass: false, showFullscreenCtrl: false, yaw: P.yaw || 0, pitch: -8, hfov: 100, minHfov: 40, maxHfov: 110, minPitch: -70, maxPitch: 60, mouseZoom: true, hotSpots: [] }) : null;
+      if (viewer) { openPanos.push(viewer); viewer.on('load', drawDots); }
+      drawList();
+    }
+    // A click (not a drag) in the photo places the selected item there.
+    let down = null;
+    pEl.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+    pEl.addEventListener('pointerup', (e) => {
+      if (!down || !viewer) return; const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]); down = null;
+      if (moved > 6 || e.target.closest('.pnlm-controls-container')) return;
+      if (!sel) { hint.textContent = 'Pick an item on the right first.'; return; }
+      const [pitch, yaw] = viewer.mouseEventToCoords(e);
+      put({ yaw: Math.round(yaw * 10) / 10, pitch: Math.round(pitch * 10) / 10, out: false });
+      hint.textContent = `Placed ${lowerFirst(name(sel))}. Click again to move it, or pick the next item.`;
+    });
+    root.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.room) loadRoom(b.dataset.room);
+      else if (b.dataset.id) pick(b.dataset.id);
+      else if (b.hasAttribute('data-out') && sel) { put({ out: true }); hint.textContent = 'Marked as not in the photo. Type where it is in the box.'; root.querySelector('.pl-note').focus(); }
+      else if (b.hasAttribute('data-clear') && sel) { saved[room] = saved[room] || {}; saved[room][sel] = { out: true, note: '', mine: true, removed: true }; keep(); drawList(); drawDots(); }
+      else if (b.hasAttribute('data-reset')) { if (confirm('Clear all your placements in this browser?')) { saved = {}; keep(); loadRoom(room); } }
+      else if (b.hasAttribute('data-copy')) {
+        const lines = ['SimReady room orientation placements'];
+        C.ROOM_ORDER.forEach((k) => { const mine = saved[k] || {}; const ids = Object.keys(mine); if (!ids.length) return; lines.push('', `[${k}]`);
+          ids.forEach((id) => { const v = mine[id]; const K = roomChecks(k, 'full'); const t = ([...K.placed, ...K.later].find((x) => x.id === id) || {}).t || id;
+            lines.push(v.out ? `${id} | ${t} | not in photo | ${v.note || ''}` : `${id} | ${t} | yaw ${v.yaw}, pitch ${v.pitch} | ${v.note || ''}`); }); });
+        const txt = lines.join('\n'), out = root.querySelector('.pl-copied');
+        (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => { out.textContent = '✓ Copied. Paste it into your chat with Claude.'; },
+          () => { out.innerHTML = '<textarea rows="8" readonly></textarea>'; out.firstChild.value = txt; out.firstChild.select(); });
+      }
+    });
+    root.querySelector('.pl-note').addEventListener('input', (e) => { if (!sel) return; const v = cur(items().find((y) => y.id === sel)) || { out: true };
+      saved[room] = saved[room] || {}; saved[room][sel] = { ...v, note: e.target.value, mine: true }; keep(); drawList(); });
+    setTimeout(() => loadRoom(room), 0);
+    return frag;
+  }
+
   function route() {
     const id = (location.hash.replace(/^#\/?/, '') || 'home').split('/')[0];
     const stop = STOPS.find((s) => s.id === id);
     openPanos.forEach((v) => { try { v.destroy(); } catch {} }); openPanos = [];
+    if (id === 'faculty' && location.hash.includes('/place')) {
+      currentId = 'faculty'; document.body.dataset.tone = 'paper';
+      view.replaceChildren(renderPlace()); document.title = 'Label room checks · Staff · SimReady'; window.scrollTo(0, 0); updateProgress(); return;
+    }
     if (id === 'faculty') {
       currentId = 'faculty'; document.body.dataset.tone = 'paper';
       view.replaceChildren(renderFaculty()); document.title = 'Simulation Orientation Checklist · Faculty · SimReady'; window.scrollTo(0, 0); updateProgress(); return;

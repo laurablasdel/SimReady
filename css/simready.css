@@ -752,3 +752,25 @@ body[data-tone="night"] .rck.panel,.rck.panel{background:#fbf8f2;color:#1f2a2c;b
 .rck .rck-later .btn{background:#fff;color:#6b3b00;border:2px solid #b86b00;font-weight:600}
 .rck .rck-later .btn:disabled{opacity:1;color:#1f4f36;border-color:#9fcdb5;background:#e6f4ec}
 .rck .rck-next .fb{color:#33413f}
+/* Staff labeling page (#/faculty/place) */
+.pl{max-width:1200px;margin:0 auto;padding:24px 20px 40px}
+.pl-lead{max-width:760px}
+.pl-rooms{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.pl-rooms button{padding:8px 16px;border-radius:20px;border:1px solid #c8d0ce;background:#fff;font-weight:600;cursor:pointer}
+.pl-rooms button[aria-selected="true"]{background:#1f4f36;color:#fff;border-color:#1f4f36}
+.pl-grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(260px,1fr);gap:18px;align-items:start}
+@media (max-width:860px){.pl-grid{grid-template-columns:1fr}}
+.pl-pano{height:560px;cursor:crosshair}
+.pl-hint{font-weight:600;color:#1f4f36;min-height:1.4em}
+.pl-items{list-style:none;padding:0;margin:0;display:grid;gap:6px;max-height:340px;overflow:auto}
+.pl-items button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #d9dfdd;border-radius:8px;background:#fff;cursor:pointer}
+.pl-items button small{color:#5b6670;white-space:nowrap}
+.pl-items button.need small{color:#9a3d00;font-weight:700}
+.pl-items button.on{outline:3px solid #1f6fb2;border-color:#1f6fb2}
+.pl-edit{margin-top:14px;padding:12px;border:1px solid #d9dfdd;border-radius:10px;background:#f4f7f6}
+.pl-edit h2{margin:0 0 8px;font-size:1.05rem}
+.pl-edit label{display:grid;gap:4px;font-size:.9rem}
+.pl-edit textarea,.pl-copied textarea{width:100%;font:inherit;padding:6px;border:1px solid #c8d0ce;border-radius:6px}
+.pl-btns,.pl-copy{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pl-copied{flex-basis:100%;margin:4px 0 0}
+.pano-hot.pl-sel{box-shadow:0 0 0 4px #1f6fb2}
