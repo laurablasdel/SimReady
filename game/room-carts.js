@@ -69,7 +69,7 @@
       units: [
         { name: 'Gray supply cabinet (glass doors)', photo: 'img/carts/217-cabinet.jpg', spots: [
           { id: 's1', label: 'Shelf 1 · blue bins', tag: 'PRIMARY · BLOOD · SECONDARY TUBING · IV FLUIDS: NORMAL SALINE · LACTATED RINGERS', items: ['Primary tubing', 'Y-type blood administration set', 'Secondary tubing', '0.9% normal saline bag', 'Lactated Ringer’s bag'], photo: 'img/carts/217-tubing.jpg', photo2: 'img/carts/217-fluids.jpg' },
-          { id: 's2f', label: 'Shelf 2 · front row', tag: 'IV CATH · NEEDLES · 1 ML · 3 ML WITH NEEDLE · 3 ML · 5 ML · 10 ML SYRINGE · NS FLUSH', items: ['IV catheter', 'Needle', '1 mL syringe', '3 mL syringe with needle', '10 mL syringe', 'Normal saline flush syringe'], photo: 'img/carts/217-front.jpg' },
+          { id: 's2f', label: 'Shelf 2 · front row', tag: 'IV CATH · NEEDLES · 1 ML · 3 ML WITH NEEDLE · 3 ML · 5 ML · 10 ML SYRINGE · NS FLUSH', items: ['IV catheter', 'Needle', '1 mL syringe', '3 mL syringe with needle', '10 mL syringe', 'Normal saline flush syringe', 'Alcohol prep pads'], photo: 'img/carts/217-front.jpg' },
           { id: 's2b', label: 'Shelf 2 · back row', tag: 'IV START KIT · EXTENSION SET · ABD PADS / 4X4 · 20 ML · INSULIN / TB SYRINGE', items: ['IV Start Kit', 'IV extension set', 'ABD pads / 4×4 gauze', '20 mL syringe', 'Insulin syringe'], photo: 'img/carts/217-back.jpg' },
           { id: 's3', label: 'Shelf 3 · clear bins', tag: 'GRADUATED CYLINDER / EMESIS BASIN', items: ['Graduated cylinder', 'Emesis basin', 'Urinal', 'Bedpan', 'CHG prep cloths'], photo: 'img/carts/217-bins.jpg' },
           { id: 's4', label: 'Shelf 4 · kits', tag: '', items: ['Foley catheter tray', 'NG tube (Salem sump)', 'Tracheostomy clean-and-care kit', 'Dressing tray', 'Wound care tray'], photo: 'img/carts/217-kits.jpg' },
@@ -83,8 +83,8 @@
       procs: [
         { id: 'gather', name: 'Peripheral IV start', need: [['IV catheter'], ['IV Start Kit'], ['IV extension set'], ['Normal saline flush syringe']],
           tip: '4 items. Something to place in the vein, a kit with the tourniquet, prep and dressing, something to connect to the catheter, and something to flush it.' },
-        { id: 'blood', name: 'Blood infusion · Levels II–IV', need: [['IV catheter'], ['IV Start Kit'], ['IV extension set'], ['Normal saline flush syringe'], ['Y-type blood administration set'], ['0.9% normal saline bag'], ['Clean gloves']],
-          tip: '7 items. Everything for a new IV, the special tubing blood needs, the only IV fluid that can run with blood, and gloves.' },
+        { id: 'blood', name: 'Blood infusion · Levels II–IV', need: [['IV catheter'], ['IV Start Kit'], ['IV extension set'], ['Normal saline flush syringe'], ['Y-type blood administration set'], ['0.9% normal saline bag'], ['Alcohol prep pads'], ['Clean gloves']],
+          tip: '8 items. Everything for a new IV, the special tubing blood needs, the only IV fluid that can run with blood, a port scrub and gloves.' },
         { id: 'foley', name: 'Foley catheter insertion', need: [['Foley catheter tray']],
           tip: 'Just 1 item. Everything for the insertion comes packaged together, on the kit shelf.' },
         { id: 'ng', name: 'NG tube insertion', need: [['NG tube (Salem sump)'], ['Emesis basin'], ['Clean gloves']],

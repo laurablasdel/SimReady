@@ -274,7 +274,6 @@
         <h2 id="rp-day-h" class="rp-h2">On sim day, faculty will also show you</h2>
         <ul class="rp-daylist">
           <li><b>The medication system</b><span>How the medication machine works for your room.</span></li>
-          <li><b>The charting system and the Webex meeting</b><span>Where you chart, and how you’ll join the sim day’s Webex meeting.</span></li>
           <li><b>Plus/Delta on your calculation sheet</b><span>In debrief you’ll name what went well (Plus) and what to change (Delta). For example:</span>
             <dl class="pd"><dt class="plus">Plus</dt><dd>Great patient education; communicated well with family.</dd>
             <dt class="delta">Delta</dt><dd>Did not flush IV before giving meds; did not ask patient’s mother for code when she called to verify it was her.</dd></dl></li>
