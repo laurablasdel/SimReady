@@ -100,7 +100,7 @@ window.SIMREADY_CHECKS = (function () {
       's-extra': [8, -4, null, 'The gray supply cabinet.'],
       's-ivf': [14, -12, 'right', 'Gray supply cabinet, top shelf.'],
       's-override': [30, -31, 'below', 'The SimCab Rx machine.'],
-      'r-o2off': [-56, 6, 'right', 'Set up on the wall, but not connected.'],
+      'r-o2off': [-41, -11, 'below', 'Set up on the wall, but not connected.'],
       'r-gloves': [141.8, -6.8, null, 'Glove box by the sharps container.'],
       'r-drawers': [32, -43, 'below', 'The SimCab Rx drawers.'],
       's-monitor': [-7.5, -11.4, null, 'Monitor on the desk past the bed.'],
