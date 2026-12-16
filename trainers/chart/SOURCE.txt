@@ -1,0 +1,7 @@
+Copied from the SimEHR orientation (LauraJobe/ATU-Meditech-Simulation-Hospital, orientation.html and the files it loads).
+SimReady changes:
+- index.html is orientation.html.
+- js/config.js: shared chart turned off (shared: null); practice charting stays on the device.
+- js/views/tutorial.js: ?tasks=a,b,c keeps only those tasks (Level 2 uses open,vitals,sched),
+  and an "ehr-goal" event tells SimReady how many tasks are done.
+The simulation patients, shared-chart code, SCORM package and assets were not copied.

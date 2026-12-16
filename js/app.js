@@ -52,8 +52,8 @@
       objective: 'Find the pulse and assessment points, and learn what the manikin can and can’t do.', why: 'Assess the manikin like a real patient, without damaging it.', render: renderManikin },
     { id: 'patientid', time: '0805', short: 'Patient ID', title: 'Patient ID check', kicker: 'Before every medication', mins: 5, tone: 'paper',
       objective: 'Find and read the patient’s bands, check orientation, and match two identifiers before medications and blood.', why: 'It’s one of the first things faculty watch for at the bedside.', render: renderPatientId },
-    { id: 'practice', time: '0815', short: 'Equipment', title: 'Equipment practice', kicker: 'Pump, chart and medication machine', mins: 10, tone: 'paper',
-      objective: 'Practice the IV pump, charting and the medication machine.', why: 'Your hands are free to focus on the patient.', render: renderPractice },
+    { id: 'practice', time: '0815', short: 'Equipment', title: 'Equipment practice', kicker: 'Pump, chart and medication cabinet', mins: 10, tone: 'paper',
+      objective: 'Practice the IV pump and the practice chart. Room 217 also practices the SimCab Rx.', why: 'Your hands are free to focus on the patient.', render: renderPractice },
     { id: 'sbar', time: '0825', short: 'SBAR call', title: 'SBAR call', kicker: 'Calling the provider', mins: 7, tone: 'paper',
       objective: 'Report a change in your patient’s condition using SBAR, and recommend what she needs.', why: 'Clear, confident communication during the scenario.', render: renderSbar },
     { id: 'ready', time: '0830', short: 'Hand-off', title: 'Hand-off: Ready check', kicker: 'End of shift', mins: 5, tone: 'paper',
@@ -997,13 +997,12 @@
       : lvl <= 1 ? 'Level ' + lvl + ': your practice orders are basic IV fluids and IV piggyback antibiotics.'
       : 'Level ' + lvl + ': your practice orders come from Med-Surg, ICU, Labor & Delivery and Pediatrics.';
     const TOOLS = [
-      { id: 'chart', name: 'Meditech charting · ATU Simulation Hospital', url: 'https://laurajobe.github.io/ATU-Meditech-Simulation-Hospital/', note: 'Find your patient, review orders and document an assessment.' },
-      { id: 'med', name: 'Medication machine', url: 'https://laurajobe.github.io/Medication-Machine/', note: 'Practice signing in and retrieving a medication.' },
+      { id: 'med', optional: true, name: 'Clinical cabinet practice (optional)', url: 'trainers/medstation/index.html', note: 'Practice the Pyxis-style and Omnicell-style medication cabinets you will meet at clinical sites: sign in, remove a medication, count and waste. Not required. In the sim lab, medications come from the SimServe Rx in the hallway or the SimCab Rx in Room 217.' },
     ];
     // Room 217 students practice the SimCab Rx inside SimReady (rebuilt from the ATU SimCab Rx orientation video).
     const needsSimcab = myRooms().includes('217');
-    const allDone = () => TOOLS.every((x) => state.tools[x.id]) && state.tools.pump && (!needsSimcab || state.tools.simcab);
-    const body = h(`<div id="pump-slot"></div><div id="simcab-slot"></div><p>Each tool below opens in a new tab. When you have practiced with it, tick the box.</p><div class="tool-list" id="tools"></div>`);
+    const allDone = () => TOOLS.every((x) => x.optional || state.tools[x.id]) && state.tools.pump && state.tools.chart && (!needsSimcab || state.tools.simcab);
+    const body = h(`<div id="pump-slot"></div><div id="chart-slot"></div><div id="simcab-slot"></div><div class="tool-list" id="tools"></div>`);
     const list = body.getElementById('tools');
     // IV pump: the IV Pump Practice Lab runs inside SimReady (copied to trainers/pump), locked to the modular pump.
     // Three activities check the pump off: hang the fluids, the alarm drill, and one practice order programmed
@@ -1071,6 +1070,41 @@
       pumpPanel.querySelectorAll('[data-mode]').forEach((btn) => { btn.onclick = () => mountPump(ACTS.find((x) => x.mode === btn.dataset.mode)); });
       body.getElementById('pump-slot').append(pumpPanel);
     }
+    // Practice chart: the SimEHR orientation runs inside SimReady (copied to trainers/chart) with Taylor Morgan.
+    // Level 2 does 3 tasks (Level 2 has its own charting task); every other level does all 9.
+    {
+      const short = String(state.level) === '2';
+      const total = short ? 3 : 9;
+      const qs = short ? '?tasks=open,vitals,sched' : '';
+      const panel = h(`<section class="panel pump-panel" aria-labelledby="chart-h">
+          <h3 id="chart-h">Practice chart</h3>
+          <p class="levels">Chart on Taylor Morgan, the same practice patient from the Patient ID check and the SBAR call. Sign in with your name, then follow the task list beside the chart. <b>Show me</b> points to the next thing to tap.</p>
+          <p class="levels">${short ? 'Level 2: 3 tasks. Open your patient, chart a set of vital signs and give a scheduled medication.' : '9 tasks: allergies and code status, a lab result, a new order, vital signs, an assessment, a scheduled and a PRN medication, and a nursing note.'}</p>
+          <p class="levels" id="chart-status" aria-live="polite">${state.tools.chart ? '\u2713 Practice chart complete. You can keep practicing.' : 'About ' + (short ? 10 : 25) + ' minutes. Your charting stays on this device.'}</p>
+          <div class="row"><button class="btn primary" id="chart-start">${state.tools.chart ? 'Open the chart again' : 'Start the practice chart'}</button><button class="btn" id="chart-full" hidden>Full screen</button></div>
+          <div id="chart-mount"></div></section>`).firstElementChild;
+      panel.querySelector('#chart-start').onclick = () => {
+        const fr = document.createElement('iframe');
+        fr.src = 'trainers/chart/index.html' + qs;
+        fr.title = 'Practice chart for Taylor Morgan'; fr.className = 'pump-frame chart-frame';
+        fr.addEventListener('load', () => {
+          try {
+            fr.contentWindow.addEventListener('ehr-goal', (ev) => {
+              const d = ev.detail || {};
+              const st = panel.querySelector('#chart-status');
+              if (d.done && d.total === total) {
+                if (!state.tools.chart) { state.tools.chart = true; save(); if (allDone()) showComplete('practice'); }
+                st.textContent = '\u2713 Practice chart complete. You can keep practicing.';
+              } else if (!state.tools.chart) st.textContent = `${d.met} of ${d.total} tasks done.`;
+            });
+          } catch (e) { /* only works when served from the same site */ }
+        });
+        panel.querySelector('#chart-mount').replaceChildren(fr);
+        const full = panel.querySelector('#chart-full'); full.hidden = !fr.requestFullscreen; full.onclick = () => fr.requestFullscreen();
+        fr.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      };
+      body.getElementById('chart-slot').append(panel);
+    }
     if (needsSimcab) {
       const slot = body.getElementById('simcab-slot');
       const panel = h(`<section class="panel simcab-panel" aria-labelledby="scx-h"><div class="row">
@@ -1090,13 +1124,19 @@
       };
       slot.append(panel);
     }
+    // Clinical cabinet practice (optional): the MedStation trainer runs inside SimReady (trainers/medstation).
+    // It practices Pyxis-style and Omnicell-style cabinets used at clinical sites; it is not the hallway SimServe Rx.
     TOOLS.forEach((t) => {
-      const el = h(`<div class="panel tool"><div><h3>${esc(t.name)}</h3><p class="levels">${esc(t.note)}</p>
-        <label class="check"><input type="checkbox" ${state.tools[t.id] ? 'checked' : ''}> I practiced with this tool</label></div>
-        <a class="btn primary" href="${t.url}" target="_blank" rel="noopener">Open ${esc(t.name.split(' ·')[0])} ↗</a></div>`).firstElementChild;
-      el.querySelector('input').onchange = (e) => {
-        state.tools[t.id] = e.target.checked; save();
-        if (allDone()) showComplete('practice');
+      const el = h(`<section class="panel pump-panel" aria-labelledby="tool-${t.id}-h"><h3 id="tool-${t.id}-h">${esc(t.name)}</h3>
+        <p class="levels">${esc(t.note)}</p>
+        <div class="row"><button class="btn" data-open>${'Open cabinet practice'}</button><button class="btn" data-full hidden>Full screen</button></div>
+        <div data-mount></div></section>`).firstElementChild;
+      el.querySelector('[data-open]').onclick = () => {
+        const fr = document.createElement('iframe');
+        fr.src = t.url; fr.title = t.name; fr.className = 'pump-frame';
+        el.querySelector('[data-mount]').replaceChildren(fr);
+        const full = el.querySelector('[data-full]'); full.hidden = !fr.requestFullscreen; full.onclick = () => fr.requestFullscreen();
+        fr.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       };
       list.append(el);
     });
@@ -1147,8 +1187,8 @@
         mc('carts', 'Which supply set is for Levels II–IV only?', 'Blood infusion', ['Peripheral IV start', 'Subcutaneous injection', 'IM injection'], 'Gathering for a blood infusion is practiced at Levels II–IV.'),
       ],
       practice: [
-        mc('practice', 'Where do you practice documenting an assessment before sim?', 'Meditech charting · ATU Simulation Hospital', ['The infusion pump trainer', 'The medication machine trainer', 'The whiteboard'], 'In Meditech charting you find your patient, review orders and document an assessment.'),
-        mc('practice', 'Where do you practice signing in and retrieving a medication?', 'The medication machine trainer', ['Meditech charting', 'The infusion pump trainer', 'The supply carts'], 'The medication machine trainer lets you practice signing in and retrieving a medication.'),
+        mc('practice', 'In the practice chart, you give a scheduled medication on the MAR. What do you scan first?', 'The patient’s wristband', ['The medication label', 'The room number on the door', 'Nothing; you only tap Save'], 'Scan the wristband first to confirm the right patient, then scan each medication label, then Save.'),
+        mc('practice', 'Where in the chart do you find the patient’s allergies and code status?', 'The patient panel beside the chart tabs', ['The nursing note', 'The vital signs flowsheet', 'The pump screen'], 'Special Indicators and Allergies sit in the patient panel beside the chart tabs, on every screen of the chart.'),
       ],
     };
     // Room questions come from the rooms on the student's shift.
