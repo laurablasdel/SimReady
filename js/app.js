@@ -228,7 +228,7 @@
   function renderHowSim() {
     const QUIZ = [
       { q: 'Prep work is optional. I can look over the patient information after the scenario.', a: false, why: 'Preparation is your ticket to simulation. Finish it before you arrive; it guides you through the scenario you’ll experience.' },
-      { q: 'If my simulated patient has a medication ordered, I can just say “I gave it” without doing the safety checks.', a: false, why: 'Under the fiction contract you treat the patient as real: look up the dose, scrub the port and complete every safety check.' },
+      { q: 'If my simulated patient has a medication ordered, I can just say “I gave it” without doing the safety checks.', a: false, why: 'Treat it as real: look up the dose, scrub the port and complete every safety check.' },
       { q: 'It’s fine to tell a classmate in a later group what happened in my scenario.', a: false, why: 'Scenario details are confidential. Sharing them takes away other students’ chance to build their own clinical judgment, and it is an academic integrity matter.' },
       { q: 'If someone is actually hurt or ill, I say “This is not a simulation” and the scenario stops.', a: true, why: 'Anyone can stop a scenario with that phrase. Call 911 for a life-threatening emergency.' },
       { q: 'Simulated medications are safe to take home for extra practice.', a: false, why: 'Simulated medications are labeled “for simulation use only – not for human use” and never leave the CSLC.' },
@@ -266,9 +266,8 @@
           <h2 id="rp-bring-h">What to bring on sim day</h2>
           <ul>${BRING.map(([b, t]) => `<li><span class="tick" aria-hidden="true">✓</span><span><b>${b}</b>${t}</span></li>`).join('')}</ul>
         </section>
-        <blockquote class="rp-contract"><span class="kicker">The fiction contract</span>
-          <p>“Treat the patient, family and team as real, and pretend as little as possible.”</p>
-          <small>Manikins can’t do everything a real patient can, so faculty make the scenario as real as they can and tell you its limits in prebrief.</small></blockquote>
+        <blockquote class="rp-contract"><span class="kicker">Treat it as real</span>
+          <p>“Care for the manikin as you would a real patient, and talk to the family and team as you would at the bedside.”</p></blockquote>
       </div>
       <section class="rp-day" aria-labelledby="rp-day-h">
         <h2 id="rp-day-h" class="rp-h2">On sim day, faculty will also show you</h2>
