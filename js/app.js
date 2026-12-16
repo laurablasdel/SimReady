@@ -512,7 +512,7 @@
     if (!C || !C.ROOM[key]) return null;
     const own = C.ROOM[key], at = (C.PLACES || {})[key] || {};
     const all = [...(mode === 'quick' ? [] : C.SHARED.map((x) => ({ id: 's-' + x.id, t: x.t, note: x.note }))), ...own.items.map((x) => ({ id: 'r-' + x.id, t: x.t, note: x.note }))];
-    return { title: own.title, placed: all.filter((x) => at[x.id]).map((x) => ({ ...x, at: at[x.id] })), later: all.filter((x) => !at[x.id]) };
+    return { title: own.title, placed: all.filter((x) => at[x.id]).map((x) => ({ ...x, at: at[x.id] })), later: all.filter((x) => !at[x.id]).map((x) => ({ ...x, where: ((C.LATER || {})[key] || {})[x.id] || '' })) };
   }
   function roomChecklist(key, mode) {
     const K = roomChecks(key, mode);
@@ -526,7 +526,7 @@
         <div>
           <div class="rck-info" aria-live="polite"><p class="rck-tip">Select a dot to see what it is.</p></div>
           <ul class="rck-dots" aria-label="Checks in this room">${K.placed.map((x) => `<li data-c="${x.id}"><span class="rck-dot" aria-hidden="true"></span>${esc(x.t)}</li>`).join('')}</ul>
-          ${K.later.length ? `<div class="rck-later"><p class="eyebrow">On sim day, also check</p><ul>${K.later.map((x) => `<li>${esc(x.t)}</li>`).join('')}</ul>
+          ${K.later.length ? `<div class="rck-later"><p class="eyebrow">On sim day, also check</p><ul>${K.later.map((x) => `<li>${esc(x.t)}${x.where ? `<small> · ${esc(x.where)}</small>` : ''}</li>`).join('')}</ul>
             <button class="btn" type="button" data-later>I’ll check these on sim day</button></div>` : ''}
           <div class="rck-next" aria-live="polite"></div>
         </div>

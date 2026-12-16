@@ -70,14 +70,15 @@ window.SIMREADY_CHECKS = (function () {
       's-tempbg': [167.1, -3.3, null, ''],
     },
     '211e': {
-      's-calc': [-92, -7, null, 'The whiteboard.'],
-      's-override': [-162, -20, null, 'The medication cart.'],
-      'r-ball': [3, -11, 'left', 'The yellow ball by the infant warmer.'],
-      'r-foley': [44, -34, 'below', 'The wooden supply cabinet.'],
-      'r-monitors': [-22, -12, 'below', 'Monitors on the wall arm by the bed.'],
-      'r-warmer': [16, -20, null, 'The infant warmer.'],
-      'r-humid': [-39, -2, 'left', 'Flowmeter on the wall by the bed.'],
-      'r-where': [58, -36, 'below', 'The wooden cabinet and the medication cart.'],
+      's-calc': [-92.1, -8.3, null, 'The whiteboard.'],
+      's-override': [-159.8, -19.6, null, 'The medication cart.'],
+      's-phone': [41.2, -20, null, ''],
+      's-tempbg': [-24.3, -4.4, null, ''],
+      'r-ball': [1.9, -11.6, 'left', 'The yellow ball by the infant warmer.'],
+      'r-foley': [52.5, -40, 'below', 'The wooden supply cabinet.'],
+      'r-monitors': [-23.5, 4, 'below', 'Monitors on the wall arm by the bed.'],
+      'r-warmer': [19, -19.6, null, 'The infant warmer.'],
+      'r-humid': [-28.1, -17.2, 'left', 'Flowmeter on the wall by the bed.'],
       's-monitor': [-21.5, 2.2, null, 'Monitors on the wall arm by the bed.'],
       's-o2': [-27.8, -16.6, null, 'Oxygen flowmeter on the wall by the bed.'],
       's-extra': [53.1, -40.1, null, 'The wooden supply cabinet by the door.'],
@@ -112,6 +113,10 @@ window.SIMREADY_CHECKS = (function () {
       'r-supplies': [-148.3, -30.4, null, ''],
     },
   };
+  // Checks that are not in the photo but have a "where it is" note for the sim-day list.
+  const LATER = {
+    '211e': { 'r-where': 'The wooden cabinet and the medication cart.' },
+  };
   const ROOM_ORDER = ['217', '211e', '211c', '211a'];
-  return { FLOW, BASIC1, BASIC2, ROLES, SHARED, ROOM, ROOM_ORDER, PLACES };
+  return { FLOW, BASIC1, BASIC2, ROLES, SHARED, ROOM, ROOM_ORDER, PLACES, LATER };
 })();
