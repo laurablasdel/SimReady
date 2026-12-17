@@ -825,3 +825,21 @@ h2.ph{font-family:inherit;font-size:1.05rem;font-weight:700;line-height:1.15}
   .pp-print th,.pp-print td{border:1px solid #999;padding:4pt 6pt;text-align:left;vertical-align:top}
   .pp-print .pp-foot{margin-top:14pt;font-size:9pt;color:#333}
 }
+/* Sim-day prep: close-up photos, questions and put-in-order steps */
+.pp-photo{display:block;max-width:100%;max-height:340px;border-radius:8px;margin:10px 0 0;border:1px solid var(--line)}
+.pp-qhead{display:grid;grid-template-columns:minmax(0,260px) 1fr;gap:16px;align-items:start;margin-bottom:8px}
+.pp-qhead .pp-photo{margin:0;max-height:260px;width:100%;object-fit:cover}
+.pp-qhead:not(:has(img)){display:block}
+@media (max-width:640px){.pp-qhead{grid-template-columns:1fr}}
+.pp-opts{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.pp-opts .btn{text-align:left;justify-content:flex-start;white-space:normal}
+.pp-many{border:0;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:6px}
+.pp-many label{display:flex;gap:8px;align-items:flex-start}
+.pp-many input{width:20px;height:20px;margin-top:2px;flex:none}
+.pp-num{align-items:center;gap:8px}
+.pp-num input{font:inherit;width:8em;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.pp-order{list-style:none;margin:0 0 10px;padding:0;counter-reset:po}
+.pp-order li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:var(--surface);counter-increment:po}
+.pp-order .pp-ostep::before{content:counter(po) ". ";font-weight:600;color:var(--ink-soft,#4a5558)}
+.pp-obtns{display:flex;gap:6px;flex:none}
+.pp-obtns .btn{min-width:64px}

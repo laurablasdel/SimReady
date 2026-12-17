@@ -1828,15 +1828,20 @@
     const P = (window.SIMREADY_PREP || {})[key];
     if (!P) return h(`<section class="panel"><h1 id="prep-title">Sim-day prep</h1><p>There is no prep for that room yet.</p><a class="btn" href="#/home">Back to your shift</a></section>`);
     state.prep = state.prep || {};
-    const S = state.prep[key] = { room: [], simcab: false, check: {}, pump: {}, name: '', ...(state.prep[key] || {}) };
-    S.pump = S.pump || {};
+    const S = state.prep[key] = { room: [], simcab: false, check: {}, pump: {}, quiz: {}, order: {}, name: '', ...(state.prep[key] || {}) };
+    S.pump = S.pump || {}; S.quiz = S.quiz || {}; S.order = S.order || {};
     const R = (window.SIMREADY_ROOMS || {})[key] || {};
     const L = P.label || key; // the room as students see it, e.g. 211-C
     // Each room picks its own activities after the room tour: SimCab Rx, a checklist, or guided pump practice.
     const TASKS = P.tasks || [{ type: 'simcab' }, { type: 'checklist' }];
     const CL = P.checklist || [], SRC = Object.fromEntries((P.sources || []).map((s) => [s.id, s]));
     const right = (i) => (i.ok ? 'ok' : 'flag');
-    const taskDone = (t) => (t.type === 'simcab' ? !!S.simcab : t.type === 'checklist' ? CL.every((i) => S.check[i.id] && S.check[i.id].ans === right(i)) : !!S.pump[t.id]);
+    const qState = (t) => (S.quiz[t.id] = S.quiz[t.id] || {});
+    const taskDone = (t) => (t.type === 'simcab' ? !!S.simcab
+      : t.type === 'checklist' ? CL.every((i) => S.check[i.id] && S.check[i.id].ans === right(i))
+      : t.type === 'quiz' ? t.qs.every((_, i) => qState(t)[i] && qState(t)[i].ok)
+      : t.type === 'order' ? !!(S.order[t.id] && S.order[t.id].ok)
+      : !!S.pump[t.id]);
     const taskName = (t) => t.title || (t.type === 'simcab' ? 'Get a dose from the SimCab Rx' : 'Pre-op checklist');
     const NPARTS = TASKS.length + 1, WORDS = ['', 'one', 'two', 'three', 'four', 'five'];
     const parts = () => [P.room.every((r) => S.room.includes(r.id)), ...TASKS.map(taskDone)];
@@ -1860,6 +1865,18 @@
           <ol class="pp-check" id="pp-check"></ol>
         </div>
         <p class="levels" id="pp3-s" aria-live="polite"></p></section>`;
+      const pic = t.photo ? `<img class="pp-photo" src="${t.photo}" alt="${esc(t.photoAlt || '')}" loading="lazy">` : '';
+      if (t.type === 'quiz') return `<section class="panel" aria-labelledby="${hid}" data-quiz="${t.id}">
+        <h2 class="ph" id="${hid}">${n} · ${esc(taskName(t))}</h2>
+        <div class="pp-qhead">${pic}<p class="levels">${t.intro}</p></div>
+        <ol class="pp-check pp-quiz"></ol>
+        <p class="levels pp-qs" aria-live="polite"></p></section>`;
+      if (t.type === 'order') return `<section class="panel" aria-labelledby="${hid}" data-order="${t.id}">
+        <h2 class="ph" id="${hid}">${n} · ${esc(taskName(t))}</h2>
+        <div class="pp-qhead">${pic}<p class="levels">${t.intro}</p></div>
+        <ol class="pp-order"></ol>
+        <div class="row"><button class="btn primary pp-ocheck" type="button">Check the order</button></div>
+        <div class="pp-ofb" aria-live="polite"></div></section>`;
       return `<section class="panel pump-panel" aria-labelledby="${hid}" data-pump="${t.id}">
         <h2 class="ph" id="${hid}">${n} · ${esc(taskName(t))}</h2>
         <p class="levels">${t.intro}</p>
@@ -1913,7 +1930,7 @@
       const r = P.room.find((x) => x.id === id); if (!r) return;
       if (!S.room.includes(id)) { S.room.push(id); }
       panoEl.querySelector(`.pano-hot[data-id="${id}"]`)?.classList.add('seen');
-      info.innerHTML = `<p class="eyebrow">${S.room.length} of ${P.room.length} found</p><h3>${esc(r.name)}</h3><p>${esc(r.what)}</p>`;
+      info.innerHTML = `<p class="eyebrow">${S.room.length} of ${P.room.length} found</p><h3>${esc(r.name)}</h3><p>${esc(r.what)}</p>${r.photo ? `<img class="pp-photo" src="${r.photo}" alt="${esc(r.alt || r.name)}">` : ''}`;
       drawItems(); status();
     };
     drawItems();
@@ -1970,6 +1987,86 @@
           s3.textContent = got === CL.length ? `✓ Checklist complete. You found all ${probs} problems.` : `${got} of ${CL.length} items done.`;
         };
         drawCheck();
+      } else if (t.type === 'quiz') {
+        // Questions: one answer, all that apply, or a number. Each locks once it is right.
+        const sec = frag.querySelector(`[data-quiz="${t.id}"]`), ol = sec.querySelector('.pp-quiz'), st = sec.querySelector('.pp-qs'), Q = qState(t);
+        const fbHtml = (q, i) => {
+          const c = Q[i]; if (!c || c.last == null) return '';
+          if (c.ok) return `<p class="fb ok">✓ ${esc(q.why)}</p>`;
+          return `<p class="fb no">${esc(q.no || 'Not quite. Try again.')}${q.hint && c.tries >= 2 ? `<br><b>Hint:</b> ${esc(q.hint)}` : ''}</p>`;
+        };
+        const draw = (focusSel) => {
+          ol.innerHTML = t.qs.map((q, i) => {
+            const c = Q[i] || {}, done = !!c.ok, qid = `pp-${t.id}-${i}`;
+            let body = '';
+            if (q.kind === 'one') body = `<div class="pp-opts" role="group" aria-labelledby="${qid}">${q.options.map((o, k) => `<button class="btn" type="button" data-i="${i}" data-k="${k}" aria-pressed="${c.last === k}" ${done ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>`;
+            if (q.kind === 'many') body = `<fieldset class="pp-many" aria-labelledby="${qid}" ${done ? 'disabled' : ''}>${q.options.map((o, k) => `<label><input type="checkbox" data-i="${i}" value="${k}" ${(c.picked || []).includes(k) ? 'checked' : ''}> ${esc(o)}</label>`).join('')}</fieldset>
+              <div class="row"><button class="btn" type="button" data-check="${i}" ${done ? 'disabled' : ''}>Check</button></div>`;
+            if (q.kind === 'num') body = `<div class="row pp-num"><label><span class="sr-only">Answer in ${esc(q.unit)}</span><input type="text" inputmode="decimal" data-i="${i}" value="${c.val != null ? esc(String(c.val)) : ''}" ${done ? 'disabled' : ''} aria-describedby="${qid}"></label><span>${esc(q.unit)}</span>
+              <button class="btn" type="button" data-check="${i}" ${done ? 'disabled' : ''}>Check</button></div>`;
+            return `<li class="${done ? 'done' : ''}"><p class="pp-q" id="${qid}">${esc(q.q)}</p>${body}<div aria-live="polite">${fbHtml(q, i)}</div></li>`;
+          }).join('');
+          const got = t.qs.filter((_, i) => Q[i] && Q[i].ok).length;
+          st.textContent = got === t.qs.length ? '✓ All done.' : `${got} of ${t.qs.length} done.`;
+          if (focusSel) ol.querySelector(focusSel)?.focus();
+        };
+        const mark = (i, ok, extra) => {
+          const c = Q[i] = { ...(Q[i] || {}), ...extra };
+          c.tries = (c.tries || 0) + 1; if (c.first == null) c.first = ok; c.ok = ok;
+          draw(ok ? null : `[data-i="${i}"]`); status();
+        };
+        ol.addEventListener('click', (e) => {
+          const b = e.target.closest('button'); if (!b || b.disabled) return;
+          if (b.dataset.k != null) { const i = +b.dataset.i, k = +b.dataset.k; mark(i, k === t.qs[i].answer, { last: k }); ol.querySelector(`[data-i="${i}"][data-k="${k}"]`)?.focus(); return; }
+          if (b.dataset.check != null) {
+            const i = +b.dataset.check, q = t.qs[i];
+            if (q.kind === 'many') {
+              const picked = [...ol.querySelectorAll(`input[data-i="${i}"]:checked`)].map((x) => +x.value);
+              if (!picked.length) return;
+              const ok = picked.length === q.answer.length && q.answer.every((k) => picked.includes(k));
+              mark(i, ok, { picked, last: picked.join(',') });
+            } else {
+              const raw = ol.querySelector(`input[data-i="${i}"]`).value.replace(/,/g, '').trim(), v = parseFloat(raw);
+              if (!raw || isNaN(v)) return;
+              mark(i, Math.abs(v - q.answer) < 0.5, { val: raw, last: v });
+            }
+          }
+        });
+        ol.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input[type="text"]')) ol.querySelector(`[data-check="${e.target.dataset.i}"]`)?.click(); });
+        draw();
+      } else if (t.type === 'order') {
+        // Put steps in order with Up / Down buttons (works by keyboard and touch; no dragging needed).
+        const sec = frag.querySelector(`[data-order="${t.id}"]`), ol = sec.querySelector('.pp-order'), fb = sec.querySelector('.pp-ofb'), chkB = sec.querySelector('.pp-ocheck');
+        const n = t.steps.length;
+        const O = S.order[t.id] = S.order[t.id] || {};
+        if (!O.list || O.list.length !== n) {
+          O.list = [...t.steps.keys()].sort((a, b) => ((a * 5 + 2) % n) - ((b * 5 + 2) % n));
+          if (O.list.every((v, i) => v === i)) O.list.reverse();
+        }
+        const draw = (focusSel) => {
+          ol.innerHTML = O.list.map((s, pos) => `<li><span class="pp-ostep">${esc(t.steps[s])}</span>
+            <span class="pp-obtns"><button class="btn" type="button" data-up="${pos}" ${pos === 0 || O.ok ? 'disabled' : ''}>Up<span class="sr-only">: ${esc(t.steps[s])}</span></button>
+            <button class="btn" type="button" data-down="${pos}" ${pos === n - 1 || O.ok ? 'disabled' : ''}>Down<span class="sr-only">: ${esc(t.steps[s])}</span></button></span></li>`).join('');
+          chkB.disabled = !!O.ok;
+          if (focusSel) ol.querySelector(focusSel)?.focus();
+        };
+        ol.addEventListener('click', (e) => {
+          const b = e.target.closest('button'); if (!b || b.disabled) return;
+          const up = b.dataset.up != null, pos = +(up ? b.dataset.up : b.dataset.down), to = up ? pos - 1 : pos + 1;
+          [O.list[pos], O.list[to]] = [O.list[to], O.list[pos]]; save();
+          fb.innerHTML = '';
+          draw(`[data-${up ? 'up' : 'down'}="${to}"]:not(:disabled)`) ;
+          if (!ol.contains(document.activeElement)) ol.querySelector(`[data-${up ? 'down' : 'up'}="${to}"]`)?.focus();
+        });
+        chkB.onclick = () => {
+          const right = O.list.filter((s, i) => s === i).length;
+          O.tries = (O.tries || 0) + 1; if (O.first == null) O.first = right === n;
+          O.ok = right === n;
+          fb.innerHTML = O.ok ? `<p class="fb ok">✓ That’s the order. ${esc(t.done || '')}</p>` : `<p class="fb no">${right} of ${n} steps are in the right place. Move the others and check again.</p>`;
+          draw(); status();
+        };
+        if (O.ok) fb.innerHTML = `<p class="fb ok">✓ That’s the order. ${esc(t.done || '')}</p>`;
+        draw();
       } else if (t.type === 'pump') {
         // Guided pump practice in the IV pump trainer (trainers/pump), which reports each step with "ivp-goal".
         const sec = frag.querySelector(`[data-pump="${t.id}"]`), st = sec.querySelector('.pp-ps'), go = sec.querySelector('.pp-pgo'), mount = sec.querySelector('.pp-pmount');
@@ -2006,6 +2103,10 @@
       const taskReport = (t, n) => {
         if (t.type === 'simcab') return `<h2>${n} · SimCab Rx</h2><p>Walkthrough complete: one dose, start to finish.</p>`;
         if (t.type === 'pump') return `<h2>${n} · ${esc(taskName(t))}</h2><p>${esc(t.report)}</p>`;
+        if (t.type === 'quiz') { const Q = qState(t), f = t.qs.filter((_, i) => Q[i] && Q[i].first).length;
+          return `<h2>${n} · ${esc(taskName(t))}</h2><p>${esc(t.report)} All ${t.qs.length} questions right; ${f} of ${t.qs.length} on the first try.</p>`; }
+        if (t.type === 'order') { const O = S.order[t.id] || {};
+          return `<h2>${n} · ${esc(taskName(t))}</h2><p>${esc(t.report)} ${O.first ? 'Right on the first try.' : `Right after ${O.tries} tries.`}</p>`; }
         const firsts = CL.filter((i) => S.check[i.id] && S.check[i.id].first).length;
         return `<h2>${n} · ${esc(taskName(t))} for ${esc(pt.name)} (practice patient)</h2>
           <p>All ${CL.length} items complete. ${firsts} of ${CL.length} right on the first try.</p>

@@ -76,6 +76,8 @@ window.SIMREADY_CHECKS = (function () {
       's-tempbg': [-24.3, -4.4, null, ''],
       'r-ball': [1.9, -11.6, 'left', 'The yellow ball by the infant warmer.'],
       'r-foley': [52.5, -40, 'below', 'The wooden supply cabinet.'],
+      'r-sterile': [45.1, -33.4, null, ''],
+      'r-gel': [-54.5, -7.3, null, ''],
       'r-monitors': [-23.5, 4, 'below', 'Monitors on the wall arm by the bed.'],
       'r-warmer': [19, -19.6, null, 'The infant warmer.'],
       'r-humid': [-28.1, -17.2, 'left', 'Flowmeter on the wall by the bed.'],
