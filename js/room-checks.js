@@ -52,7 +52,7 @@ window.SIMREADY_CHECKS = (function () {
       { id: 'crash', t: 'Crash cart location' }, { id: 'drawers', t: 'Supply drawers' }] },
     '211e': { title: 'OB Room', items: [
       { id: 'ball', t: 'Birthing ball' }, { id: 'meds', t: 'Medications' }, { id: 'sterile', t: 'Sterile gloves' }, { id: 'foley', t: 'Foley supplies' },
-      { id: 'gel', t: 'Gel' }, { id: 'monitors', t: 'Monitors' }, { id: 'warmer', t: 'Warmer' }, { id: 'humid', t: 'Humidified oxygen' }, { id: 'where', t: 'Where supplies are' }] },
+      { id: 'gel', t: 'Gel' }, { id: 'monitors', t: 'Monitors' }, { id: 'warmer', t: 'Warmer' }, { id: 'humid', t: 'Oxygen' }, { id: 'where', t: 'Where supplies are' }] },
     '211c': { title: 'Peds Room', items: [
       { id: 'humid', t: 'Humidified oxygen' }, { id: 'pulseox', t: 'Pulse oximeter' }, { id: 'syringe', t: 'Syringe pump and BD syringes' },
       { id: 'bed', t: 'Bed' }, { id: 'position', t: 'Patient positioning' }, { id: 'teddy', t: 'Teddy bear book' }] },
