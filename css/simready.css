@@ -777,3 +777,51 @@ body[data-tone="night"] .rck.panel,.rck.panel{background:#fbf8f2;color:#1f2a2c;b
 /* Panel headings that are h2 for screen readers but look like the old h3 */
 h2.ph{font-family:inherit;font-size:1.05rem;font-weight:700;line-height:1.15}
 .pump-frame{scroll-margin-top:96px}
+/* ---- Sim-day prep ---- */
+.prep-open .tm{font-size:1.1rem}
+.pp-items{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0}
+.pp-items .btn.seen{background:var(--green-soft);border-color:#b9d6c6;color:#0a4a30}
+.pp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start;margin-top:12px}
+@media (max-width:860px){.pp-grid{grid-template-columns:1fr}}
+.pp-look{position:sticky;top:96px}
+@media (max-width:860px){.pp-look{position:static}}
+.pp-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.pp-tabs .btn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pp-src{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:#fff;min-height:180px}
+.pp-src h3{margin:0 0 10px}
+.pp-band{display:flex;flex-direction:column;gap:2px;border-radius:20px;padding:8px 16px;margin-bottom:8px;border:2px solid #c9ced3;background:#fbfbfb;font-family:var(--mono,monospace)}
+.pp-band.red{border-color:#c62828;background:#fdecea;color:#8c1d17}
+.pp-band span{font-size:.88rem}
+.pp-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+.pp-dl dt{font-weight:600;color:var(--ink-soft,#4a5558)}
+.pp-dl dd{margin:0}
+.pp-blank{color:#8c1d17;font-style:italic}
+.pp-list{margin:8px 0;padding-left:20px}
+.pp-say{background:var(--green-soft);border-radius:8px;padding:10px 12px}
+.pp-check{list-style:none;margin:0;padding:0;counter-reset:pp}
+.pp-check li{border-bottom:1px solid var(--line);padding:10px 0;counter-increment:pp}
+.pp-check .pp-q{margin:0 0 6px;font-weight:600}
+.pp-check .pp-q::before{content:counter(pp) ". ";color:var(--ink-soft,#4a5558)}
+.pp-check li.done .pp-q{color:var(--green-dark,#0a4a30)}
+.pp-check .btn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pp-check .btn:disabled{opacity:1;cursor:default}
+.pp-check .fb{margin-top:8px}
+.pp-name{display:flex;flex-direction:column;gap:4px;font-weight:600;max-width:420px;margin:8px 0}
+.pp-name input{font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.pp-err{color:#8c1d17;min-height:1.2em;margin:0}
+.prep-home{margin-top:28px}
+.prep-list{list-style:none;margin:0;padding:0}
+.prep-list a{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;padding:14px 18px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface);text-decoration:none;color:inherit}
+.prep-list a:hover{border-color:var(--green)}
+.prep-list b{grid-column:1}.prep-list small{grid-column:1;color:var(--ink-soft,#4a5558)}.prep-list span{grid-column:2;grid-row:1/3;font-weight:600;white-space:nowrap}
+.pp-print{display:none}
+@media print{
+  body.printing-prep *{visibility:hidden}
+  body.printing-prep .pp-print,body.printing-prep .pp-print *{visibility:visible}
+  body.printing-prep .pp-print{display:block;position:absolute;left:0;top:0;width:100%;color:#000;background:#fff;font:11pt/1.4 Georgia,serif}
+  .pp-print h1{font-size:18pt;margin:0 0 4pt}.pp-print h2{font-size:12pt;margin:14pt 0 4pt}
+  .pp-print .pp-sub{margin:0 0 10pt;color:#333}
+  .pp-print table{width:100%;border-collapse:collapse;font-size:10pt}
+  .pp-print th,.pp-print td{border:1px solid #999;padding:4pt 6pt;text-align:left;vertical-align:top}
+  .pp-print .pp-foot{margin-top:14pt;font-size:9pt;color:#333}
+}
