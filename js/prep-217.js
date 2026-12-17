@@ -1,9 +1,9 @@
-// Sim-day prep: Room 217 Surgery. Content is a DRAFT for the Simulation Technician and faculty to review.
+// Sim-day prep: Room 217 Surgery. Content approved by the Simulation Technician, 2026-12-17.
 // Jordan Reyes is a fictional practice patient (not one of the CSLC's sim patients).
 window.SIMREADY_PREP = window.SIMREADY_PREP || {};
 window.SIMREADY_PREP['217'] = {
   title: 'Room 217 · Surgery',
-  draft: true,
+  draft: false, // content approved by the Simulation Technician 2026-12-17
   intro: 'Before your surgical simulation, get to know what makes Room 217 different, practice getting a dose from the SimCab Rx, and work through a pre-op checklist.',
 
   // Part 1: what makes 217 different. at = [yaw, pitch, label side] in the 217 360° photo.
