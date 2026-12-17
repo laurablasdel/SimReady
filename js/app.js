@@ -1749,7 +1749,12 @@
       </div>
     </div>`);
     const root = frag.querySelector('.pl'), list = root.querySelector('.pl-items'), edit = root.querySelector('.pl-edit'), hint = root.querySelector('.pl-hint'), pEl = root.querySelector('#pl-pano');
-    const items = () => { const K = roomChecks(room, 'full'); return K ? [...K.placed, ...K.later] : []; };
+    // Sim-day prep items to place, beyond the room orientation checks.
+    const PREP_PLACE = { '211e': [
+      { id: 'p-belly', t: 'Prep: Belly bands' }, { id: 'p-deliv', t: 'Prep: Delivery cart for the baby' }, { id: 'p-bed', t: 'Prep: Birthing bed with stirrups' },
+      { id: 'p-hem', t: 'Prep: Hemorrhage cart' }, { id: 'p-pads', t: 'Prep: Pads' }, { id: 'p-scale', t: 'Prep: Scales' }] };
+    const extra = (k) => PREP_PLACE[k] || [];
+    const items = () => { const K = roomChecks(room, 'full'); return [...(K ? [...K.placed, ...K.later] : []), ...extra(room)]; };
     // Current value for an item: your saved work first, then the built-in placement.
     const cur = (x) => (saved[room] || {})[x.id] || (x.at ? { yaw: x.at[0], pitch: x.at[1], note: x.at[3] || '', mine: false } : null);
     const name = (id) => (items().find((x) => x.id === id) || {}).t || id;
@@ -1805,7 +1810,7 @@
       else if (b.hasAttribute('data-copy')) {
         const lines = ['SimReady room orientation placements'];
         C.ROOM_ORDER.forEach((k) => { const mine = saved[k] || {}; const ids = Object.keys(mine); if (!ids.length) return; lines.push('', `[${k}]`);
-          ids.forEach((id) => { const v = mine[id]; const K = roomChecks(k, 'full'); const t = ([...K.placed, ...K.later].find((x) => x.id === id) || {}).t || id;
+          ids.forEach((id) => { const v = mine[id]; const K = roomChecks(k, 'full'); const t = ([...(K ? [...K.placed, ...K.later] : []), ...extra(k)].find((x) => x.id === id) || {}).t || id;
             lines.push(v.out ? `${id} | ${t} | not in photo | ${v.note || ''}` : `${id} | ${t} | yaw ${v.yaw}, pitch ${v.pitch} | ${v.note || ''}`); }); });
         const txt = lines.join('\n'), out = root.querySelector('.pl-copied');
         (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => { out.textContent = '✓ Copied. Paste it into your chat with Claude.'; },
