@@ -382,8 +382,8 @@ body[data-tone="night"] .chklist .tag{color:var(--beacon)}
 .pano-fail{color:#fff;padding:24px}
 
 /* ---------- Manikin ---------- */
-.mk-photo{position:relative;border-radius:10px;overflow:hidden;background:#20282b}
-.mk-photo img{width:100%;height:auto;display:block}
+.mk-photo{position:relative;border-radius:10px;overflow:visible;background:#20282b;width:fit-content;max-width:100%;margin:0 auto}
+.mk-photo img{width:auto;max-width:100%;max-height:min(78vh,720px);height:auto;display:block;border-radius:10px}
 .mk-pin{position:absolute;margin:-17px 0 0 -17px;padding:0}
 .mk-pin:hover .pano-label,.mk-pin:focus-visible .pano-label,.mk-photo.labels .pano-label,.mk-pin.peek .pano-label{opacity:1}
 @media (max-width:860px){.mk-pin{width:28px;height:28px;margin:-14px 0 0 -14px}}
@@ -533,6 +533,7 @@ label.grow input{font:inherit;font-weight:400;padding:10px 12px;border:1px solid
 .thumbs figure{margin:0}
 .thumbs .ph,.thumbs img{display:block;width:100%;height:120px;object-fit:cover;border-radius:8px;background:#20282b;background-repeat:repeat-x}
 .thumbs figcaption{font-size:.82rem;color:var(--muted);margin-top:6px}
+.thumbs img{object-position:center 22%}
 @media (max-width:860px){.report-s{grid-template-columns:1fr}.cert{padding:24px 20px}.cert h2{margin-right:0;margin-top:96px}.cert .seal{width:80px;height:80px;top:18px;right:18px}}
 @media print{
   body{background:#fff}

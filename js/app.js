@@ -513,7 +513,7 @@
     const C = window.SIMREADY_CHECKS;
     if (!C || !C.ROOM[key]) return null;
     const own = C.ROOM[key], at = (C.PLACES || {})[key] || {};
-    const all = [...(mode === 'quick' ? [] : C.SHARED.map((x) => ({ id: 's-' + x.id, t: x.t, note: x.note }))), ...own.items.map((x) => ({ id: 'r-' + x.id, t: x.t, note: x.note }))];
+    const all = [...(mode === 'quick' ? [] : C.SHARED.filter((x) => !(own.skip || []).includes(x.id)).map((x) => ({ id: 's-' + x.id, t: x.t, note: x.note }))), ...own.items.map((x) => ({ id: 'r-' + x.id, t: x.t, note: x.note }))];
     return { title: own.title, placed: all.filter((x) => at[x.id]).map((x) => ({ ...x, at: at[x.id] })), later: all.filter((x) => !at[x.id]).map((x) => ({ ...x, where: ((C.LATER || {})[key] || {})[x.id] || '' })) };
   }
   function roomChecklist(key, mode) {
@@ -865,7 +865,7 @@
           <div class="row room-bar"><strong id="mk-name"></strong><label class="check"><input type="checkbox" id="mk-labels"> Show all labels</label></div>
           <div class="mk-photo" id="mk-photo" role="group" hidden><img id="mk-img" alt=""></div>
           <svg class="manikin" id="mk-svg" viewBox="-90 0 480 480" role="group"></svg>
-          <p class="map-note" id="mk-photo-note" hidden>Photo from above, head on the left. Your patient’s right side is toward the bottom.</p>
+          <p class="map-note" id="mk-photo-note" hidden>Photo from above, head at the top. Your patient’s right side is on your left, as if you stand at the foot of the bed.</p>
           <p class="map-note" id="mk-draw-note">Front view. Your patient’s right side is on your left.</p>
         </div>
         <div>

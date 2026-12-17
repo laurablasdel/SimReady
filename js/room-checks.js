@@ -50,8 +50,9 @@ window.SIMREADY_CHECKS = (function () {
     '217': { title: 'Surgery Suite', items: [
       { id: 'supplies', t: 'Extra supplies' }, { id: 'o2off', t: 'Oxygen setup: no connection' }, { id: 'gloves', t: 'Extra gloves and larger gloves' },
       { id: 'crash', t: 'Crash cart location' }, { id: 'drawers', t: 'Supply drawers' }] },
-    '211e': { title: 'OB Room', items: [
-      { id: 'ball', t: 'Birthing ball' }, { id: 'meds', t: 'Medications' }, { id: 'sterile', t: 'Sterile gloves' }, { id: 'foley', t: 'Foley supplies' },
+    // IV fluids, dietary and medications for 211-E are in the hallway, so they are not part of this room's check.
+    '211e': { title: 'OB Room', skip: ['ivf', 'diet'], items: [
+      { id: 'ball', t: 'Birthing ball' }, { id: 'sterile', t: 'Sterile gloves' }, { id: 'foley', t: 'Foley supplies' },
       { id: 'gel', t: 'Gel' }, { id: 'monitors', t: 'Monitors' }, { id: 'warmer', t: 'Warmer' }, { id: 'humid', t: 'Oxygen' }, { id: 'where', t: 'Where supplies are' }] },
     '211c': { title: 'Peds Room', items: [
       { id: 'humid', t: 'Humidified oxygen' }, { id: 'pulseox', t: 'Pulse oximeter' }, { id: 'syringe', t: 'Syringe pump and BD syringes' },

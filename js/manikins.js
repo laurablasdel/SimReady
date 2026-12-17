@@ -112,15 +112,15 @@ window.SIMREADY_MANIKINS = (() => {
       notes: { head: 'Talk to the parents as well as caring for the baby. Your newborn can cry, grunt and hiccup, run by faculty from the control room.' } },
   };
 
-  // Photos taken from above (December 14, 2026; SimMom December 17, 2026), head on the left. Spot positions are [x %, y %, label side] of the photo.
-  // The patient's right side is toward the bottom of each photo.
+  // Photos taken from above (December 14, 2026; SimMom December 17, 2026), turned so the head is at the top.
+  // Spot positions are [x %, y %, label side] of the photo. The patient's right side is on the viewer's left, as from the foot of the bed.
   const PHOTOS = {
-    simman: { src: 'img/manikins/simman.jpg', spots: { head: [12.0, 43.0], carotid: [22.8, 50.9, 'left'], heart: [33.0, 43.8], lungs: [33.0, 57.0, 'right'], abdomen: [48.0, 46.4, 'right'], brachial: [34.0, 75.0], ivarm: [40.5, 79.5, 'left'], radial: [46.2, 85.7, 'right'], femoral: [68.0, 55.4, 'right'], pedal: [90.0, 73.2] } },
-    simmom: { src: 'img/manikins/simmom.jpg', spots: { head: [17.1, 55.6], carotid: [21.5, 60.7, 'left'], heart: [28.3, 50.6], lungs: [29.2, 65.0, 'right'], abdomen: [43.3, 54.9, 'right'], brachial: [31.5, 79.0, 'left'], ivarm: [37.0, 85.5, 'below'], radial: [42.4, 89.6, 'right'], ivarm2: [36.7, 30.3] } },
-    simjunior: { src: 'img/manikins/simjunior.jpg', spots: { head: [15.4, 54.3], carotid: [22.5, 63.3, 'below'], heart: [31.7, 49.3, 'right'], lungs: [30.0, 63.3, 'right'], abdomen: [46.7, 54.3, 'right'], brachial: [32.9, 38.2], radial: [46.2, 27.1, 'right'], ivarm: [36.7, 74.0, 'right'] } },
-    simnewb: { src: 'img/manikins/simnewb.jpg', spots: { head: [15.3, 54.0], umbilical: [40.3, 57.0, 'right'], heart: [36.1, 47.0], lungs: [31.2, 60.0, 'left'], ivarm: [40.3, 81.0, 'below'] } },
-    simbaby: { src: 'img/manikins/simbaby.jpg', spots: { head: [18.8, 51.0, 'below'], fontanelle: [13.1, 48.0], brachial: [36.2, 67.3, 'right'], lungs: [33.8, 54.7], heart: [35.0, 43.9], abdomen: [43.8, 49.0, 'right'], femoral: [51.9, 46.9, 'below'], ivarm: [40.2, 73.9, 'below'] } },
-    adult217: { src: 'img/manikins/simman3g-plus.jpg', spots: { head: [15.4, 62.2], carotid: [21.8, 70.8, 'left'], heart: [31.7, 49.4], lungs: [30.0, 70.8], abdomen: [46.7, 57.9, 'right'], brachial: [35.8, 86.9, 'left'], ivarm: [44.2, 88.0], radial: [50.4, 85.8, 'right'], femoral: [78.3, 53.6], pedal: [94.2, 56.9, 'left'] } },
+    simman: { src: 'img/manikins/simman.jpg', spots: { head: [57.0, 12.0, 'right'], carotid: [49.1, 22.8, 'left'], heart: [56.2, 33.0, 'right'], lungs: [43.0, 33.0, 'below'], abdomen: [53.6, 48.0, 'right'], brachial: [25.0, 34.0, 'left'], ivarm: [20.5, 40.5, 'left'], radial: [14.3, 46.2, 'left'], femoral: [44.6, 68.0, 'left'], pedal: [26.8, 90.0, 'left'] } },
+    simmom: { src: 'img/manikins/simmom.jpg', spots: { head: [44.4, 17.1, 'left'], carotid: [39.3, 21.5, 'left'], heart: [49.4, 28.3, 'right'], lungs: [35.0, 29.2, 'below'], abdomen: [45.1, 43.3, 'left'], brachial: [21.0, 31.5, 'left'], ivarm: [14.5, 37.0, 'left'], radial: [10.4, 42.4, 'left'], ivarm2: [69.7, 36.7, 'right'] } },
+    simjunior: { src: 'img/manikins/simjunior.jpg', spots: { head: [45.7, 15.4, 'left'], carotid: [36.7, 22.5, 'left'], heart: [50.7, 31.7, 'right'], lungs: [36.7, 30.0, 'below'], abdomen: [45.7, 46.7, 'left'], brachial: [61.8, 32.9, 'right'], radial: [72.9, 46.2, 'right'], ivarm: [26.0, 36.7, 'left'] } },
+    simnewb: { src: 'img/manikins/simnewb.jpg', spots: { head: [46.0, 15.3, 'left'], umbilical: [43.0, 44.0, 'left'], heart: [53.0, 36.1, 'right'], lungs: [40.0, 31.2, 'below'], ivarm: [19.0, 40.3, 'left'] } },
+    simbaby: { src: 'img/manikins/simbaby.jpg', spots: { head: [49.0, 18.8, 'left'], fontanelle: [52.0, 13.1, 'right'], brachial: [32.7, 36.2, 'left'], lungs: [45.3, 33.8, 'below'], heart: [56.1, 35.0, 'right'], abdomen: [51.0, 43.8, 'right'], femoral: [44.0, 58.0, 'right'], ivarm: [26.1, 40.2, 'left'] } },
+    adult217: { src: 'img/manikins/simman3g-plus.jpg', spots: { head: [34.3, 15.4, 'right'], carotid: [30.0, 21.3, 'left'], heart: [46.1, 32.5, 'right'], lungs: [23.6, 30.8, 'below'], abdomen: [40.0, 45.0, 'right'], brachial: [11.8, 45.4, 'left'], ivarm: [11.8, 49.4, 'left'], radial: [9.0, 53.6, 'left'], femoral: [34.0, 57.5, 'right'], pedal: [41.8, 93.0, 'right'] } },
   };
 
   // Which manikins students meet in each room (first one is shown first).
