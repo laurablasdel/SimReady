@@ -25,6 +25,8 @@
   const levelNum = () => (state.level === '' || state.level == null ? null : Number(state.level));
   const myRooms = () => LEVEL_ROOMS[levelNum()] || ['211a'];
   const multiRoom = () => myRooms().length > 1;
+  // Room tours (Room check): Level 2 tours 211-A only; the other rooms' tours are on the sim-day prep pages (#/prep).
+  const tourRooms = () => (levelNum() === 2 ? ['211a'] : myRooms());
   const codeRoom = () => (multiRoom() ? 'all' : '211a');
   const shortRoom = (k) => (ROOMS[k] || '').split(' · ')[0];
   // Level 2 (and Level 4 browsing): the first room and manikin are explored in full, the others as a quick look.
@@ -192,7 +194,7 @@
       <li><b>Assess</b> the manikin and know its limits</li>
       <li><b>Call</b> the provider with SBAR and <b>hand off</b> with your completion code</li></ul></div>`;
     const picker = `<form class="levelpick-form"><fieldset class="levelpick"><legend>Choose your level to start your shift</legend><div class="opts">
-      ${[0, 1, 2, 3, 4].map((l) => `<label><input type="radio" name="lvl" value="${l}" ${state.level === String(l) ? 'checked' : ''}><span>Level ${l}<small>${l === 2 ? 'All rooms' : l === 4 ? 'No sim yet' : '211-A'}</small></span></label>`).join('')}
+      ${[0, 1, 2, 3, 4].map((l) => `<label><input type="radio" name="lvl" value="${l}" ${state.level === String(l) ? 'checked' : ''}><span>Level ${l}<small>${l === 2 ? '211-A + prep' : l === 4 ? 'No sim yet' : '211-A'}</small></span></label>`).join('')}
       </div></fieldset></form>
       <p class="note">Your level decides which rooms and manikins you’ll get to know. You can change it later.</p>`;
     const report = lvl === null ? picker : `
@@ -213,13 +215,14 @@
             <p>${STOPS.length} stops, about ${STOPS.reduce((a, s) => a + stopMins(s), 0)} minutes. Walk your real room, gather from the real carts and meet your patient before sim day. You can stop and come back any time.</p></div></div>
         <div class="side">${report}${goals}</div>
       </section>
-      <div class="schedule-head"><h2>Your shift</h2><p>${n} of ${STOPS.length} done</p></div>
-      <ol class="schedule">${STOPS.map((s) => {
+      <div class="schedule-head"><h2>Your shift</h2><p>${lvl === null ? 'Choose your level above to start' : `${n} of ${STOPS.length} done`}</p></div>
+      <ol class="schedule${lvl === null ? ' nolevel' : ''}">${STOPS.map((s) => {
+        if (lvl === null) return `<li class="locked"><span class="row-off"><span class="tm">${s.time}</span><span class="ic" aria-hidden="true" style="--m:url(${iconUrl(s.id)})"></span><span><b>${esc(s.title)}</b><small>${esc(s.objective)}</small></span><span class="st">Choose your level</span></span></li>`;
         const st = stopStatus(s, nx);
         const label = st === 'done' ? '✓ Done' : st === 'now' ? 'Up next' : st === 'locked' ? 'Opens last' : `${stopMins(s)} min`;
         return `<li class="${st}"><a href="#/${s.id}"><span class="tm">${s.time}</span><span class="ic" aria-hidden="true" style="--m:url(${iconUrl(s.id)})"></span><span><b>${esc(s.title)}</b><small>${esc(s.objective)}</small></span><span class="st">${label}</span></a></li>`;
       }).join('')}</ol>
-      ${lvl === 2 || lvl === 4 ? `<section class="prep-home" aria-labelledby="prep-h"><div class="schedule-head"><h2 id="prep-h">Sim-day prep</h2><p>Do it before your sim day in that room</p></div>
+      ${lvl === 2 || lvl === 4 ? `<section class="prep-home" aria-labelledby="prep-h"><div class="schedule-head"><h2 id="prep-h">Sim-day prep</h2><p>Do it before your sim day in that room. Find it later at <a href="#/prep">SimReady › Sim-day prep</a>.</p></div>
         <ul class="prep-list">${Object.entries(window.SIMREADY_PREP || {}).map(([k, p]) => `<li><a href="#/prep/${k}"><b>${esc(p.title)}</b><small>${esc(p.home)} Ends with a PDF report for Blackboard.</small><span>${state.prep[k] && state.prep[k].done ? '✓ Done' : esc(p.time || 'About 20 min')}</span></a></li>`).join('')}</ul></section>` : ''}`);
     frag.querySelectorAll('input[name="lvl"]').forEach((r) => { r.onchange = () => { setLevel(r.value); route(); document.getElementById('home-title')?.focus(); }; });
     const ch = frag.getElementById('change-level');
@@ -477,9 +480,9 @@
   }
 
   // ---- 0730 Room safety check (room data lives in js/room-*.js) ----
-  // Levels 0, 1, 3: 211-A in full. Level 2 (and Level 4 browsing): 211-A in full, then a quick look at 211-E, 211-C and 217.
+  // Levels 0, 1, 2, 3: 211-A in full. Level 4 browsing: 211-A in full, then a quick look at 211-E, 211-C and 217.
   function renderRoom() {
-    const rooms = myRooms();
+    const rooms = tourRooms();
     if (rooms.length === 1) return renderOneRoom(rooms[0], 'full', () => { showComplete('room'); });
     const wrap = h(`<ol class="stepper" aria-label="Rooms on your shift"></ol><div id="room-one"></div>`);
     const step = wrap.querySelector('.stepper'), host = wrap.getElementById('room-one');
@@ -1197,7 +1200,7 @@
     // Room questions come from the rooms on the student's shift.
     const rooms = window.SIMREADY_ROOMS || {};
     const short = (s) => s.name.split(':')[0];
-    pool.room = myRooms().flatMap((k) => {
+    pool.room = tourRooms().flatMap((k) => {
       const R = rooms[k], spots = R.spots.filter((s) => s.todo && !/door/i.test(s.id));
       return spots.map((s) => mc('room', `In ${R.name.split(' · ')[0]}, where do you do this? “${s.todo}”`, short(s), pickN(spots.filter((o) => o !== s && short(o) !== short(s)), 3).map(short), `That’s the ${lowerFirst(short(s))}.`));
     });
@@ -1824,6 +1827,17 @@
     return frag;
   }
 
+  // ---- Sim-day prep list (#/prep): a link faculty can post before each sim day; no level or shift needed ----
+  function renderPrepList() {
+    const base = location.origin + location.pathname.replace(/index\.html$/, '');
+    const items = Object.entries(window.SIMREADY_PREP || {}).map(([k, p]) => `<li><a href="#/prep/${k}"><b>${esc(p.title)}</b><small>${esc(p.home)} Ends with a PDF report for Blackboard.</small><span>${state.prep[k] && state.prep[k].done ? '✓ Done' : (p.time ? esc(p.time) + ' →' : 'Start →')}</span></a><p class="prep-link">Direct link: <code>${esc(base)}#/prep/${k}</code></p></li>`).join('');
+    return h(`<section class="panel prep-index" aria-labelledby="prep-title">
+        <span class="kicker">SimReady</span><h1 id="prep-title">Sim-day prep</h1>
+        <p>Do the prep for your room before your simulation day there. Each one walks you through what is special about that room, lets you practice its equipment, and ends with a PDF report to upload to Blackboard.</p>
+        <ul class="prep-list">${items}</ul>
+        <p class="note"><a href="#/home">Go to your SimReady shift</a></p></section>`);
+  }
+
   // ---- Sim-day prep (js/prep-*.js): room specialties, then each room's own activities, and a PDF report ----
   function renderPrep(key) {
     const P = (window.SIMREADY_PREP || {})[key];
@@ -2144,8 +2158,14 @@
       currentId = 'faculty'; document.body.dataset.tone = 'paper';
       view.replaceChildren(renderFaculty()); document.title = 'Simulation Orientation Checklist · Faculty · SimReady'; window.scrollTo(0, 0); updateProgress(); return;
     }
+    if (id === 'prep' && !location.hash.split('/')[2]) {
+      currentId = 'prep'; document.body.dataset.tone = 'paper';
+      view.replaceChildren(renderPrepList()); document.title = 'Sim-day prep · SimReady · CSLC'; window.scrollTo(0, 0);
+      const ph = view.querySelector('h1'); if (ph) { ph.setAttribute('tabindex', '-1'); if (route.ran) ph.focus({ preventScroll: true }); }
+      route.ran = true; updateProgress(); return;
+    }
     if (id === 'prep') {
-      const key = location.hash.split('/')[2] || '217';
+      const key = location.hash.split('/')[2];
       currentId = 'prep'; document.body.dataset.tone = 'paper';
       view.replaceChildren(renderPrep(key)); document.title = 'Sim-day prep · SimReady · CSLC'; window.scrollTo(0, 0);
       const ph = view.querySelector('h1'); if (ph) { ph.setAttribute('tabindex', '-1'); if (route.ran) ph.focus({ preventScroll: true }); }
@@ -2155,6 +2175,7 @@
       currentId = 'check'; document.body.dataset.tone = 'paper';
       view.replaceChildren(renderChecker()); document.title = 'Check a completion code · SimReady'; updateProgress(); return;
     }
+    if (stop && levelNum() === null) { location.replace('#/home'); route(); setTimeout(() => document.querySelector('input[name="lvl"]')?.focus(), 0); return; }
     currentId = stop ? stop.id : 'home';
     document.body.dataset.tone = stop ? stop.tone : 'paper';
     view.replaceChildren(stop ? stopShell(stop, stop.render(stop)) : renderHome());
