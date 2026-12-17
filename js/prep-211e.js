@@ -1,10 +1,10 @@
-// Sim-day prep: Room 211-E OB. DRAFT for review by the Simulation Technician (2026-12-17).
+// Sim-day prep: Room 211-E OB. Content approved by the Simulation Technician, 2026-12-17.
 // Photos: CSLC Room 211-E, taken by the Simulation Technician, December 2026. Patients and numbers are made up.
 window.SIMREADY_PREP = window.SIMREADY_PREP || {};
 window.SIMREADY_PREP['211e'] = {
   title: 'Room 211-E · OB',
   label: '211-E',
-  draft: true,
+  draft: false, // approved 2026-12-17
   home: 'What makes 211-E different, blood loss by weight, the fetal monitor, hemorrhage first steps and the birthing bed.',
   time: 'About 30 min',
   intro: 'Before your OB simulation, find what makes Room 211-E different, then practice four things you will do there: measure blood loss by weight, set up the fetal monitor, take the first steps in a hemorrhage, and get the birthing bed ready for delivery.',
