@@ -28,7 +28,7 @@
   const codeRoom = () => (multiRoom() ? 'all' : '211a');
   const shortRoom = (k) => (ROOMS[k] || '').split(' · ')[0];
   // Level 2 (and Level 4 browsing): the first room and manikin are explored in full, the others as a quick look.
-  const QUICK_ROOM = { '211e': ['warmer', 'supply', 'computer'], '211c': ['door', 'headwall', 'monitor'], '217': ['computer', 'vent', 'chart'] };
+  const QUICK_ROOM = { '211e': ['warmer', 'nightstand', 'computer'], '211c': ['door', 'headwall', 'monitor'], '217': ['computer', 'vent', 'chart'] };
   const QUICK_MK = { simmom: ['ivarm', 'abdomen'], simnewb: ['umbilical', 'heart'], simjunior: ['brachial', 'lungs'], simbaby: ['fontanelle', 'brachial'], adult217: ['carotid', 'ivarm'] };
   const myManikins = () => myRooms().flatMap((r) => (window.SIMREADY_MANIKINS.BY_ROOM[r] || []).map((m) => ({ key: m, room: r })));
   if (levelNum() !== null && state.room !== codeRoom()) { state.room = codeRoom(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
