@@ -802,7 +802,7 @@
     const showCount = () => {
       const el = document.getElementById('cart-count') || body.getElementById('cart-count');
       if (!el) return;
-      if (cur === '211a') el.innerHTML = `211-A procedures gathered: <b>${Math.min(state.carts.length, CARTS_NEEDED)} of ${CARTS_NEEDED}</b>` + (state.carts.length > CARTS_NEEDED ? ` (${state.carts.length} total)` : '');
+      if (cur === '211a') { el.replaceChildren(track211a()); el.className = 'count gs-count'; }
       else el.innerHTML = `${esc(shortRoom(cur))}: ${roomDone(cur) ? '<b>✓ Done</b> (practice more if you like)' : 'gather <b>1 procedure</b>'}`;
     };
     const drawRooms = () => {
@@ -811,6 +811,18 @@
       ol.innerHTML = rooms.map((r) => `<li class="${roomDone(r) ? 'done' : ''}"><button type="button" data-r="${r}" aria-current="${r === cur}">${esc(shortRoom(r))}<small>${roomDone(r) ? '✓ Done' : r === '211a' ? CARTS_NEEDED + ' procedures' : '1 procedure'}</small></button></li>`).join('');
     };
     const checkAll = () => { drawRooms(); showCount(); if (allDone()) showComplete('carts'); };
+    // 211-A progress: 3 boxes that fill in with each finished procedure's name.
+    const procName = (id) => { const o = host.querySelector(`#cart-task option[value="${id}"]`); return o ? o.dataset.name || o.textContent : id; };
+    const shortProc = (id) => { const s = procName(id).replace(/^Gather for (an? )?/, '').split(' · ')[0]; return s.charAt(0).toUpperCase() + s.slice(1); };
+    const track211a = () => {
+      const n = Math.min(state.carts.length, CARTS_NEEDED);
+      const d = document.createElement('div'); d.className = 'gs-track';
+      d.innerHTML = `<p class="gs-tl"><b>${n} of ${CARTS_NEEDED}</b> procedures done${n >= CARTS_NEEDED ? ' ✓' : ''}</p><ol>${Array.from({ length: CARTS_NEEDED }, (_, i) => {
+        const id = state.carts[i];
+        return `<li class="${id ? 'done' : ''}"><span>${id ? '✓' : i + 1}</span>${id ? esc(shortProc(id)) : 'Procedure ' + (i + 1)}</li>`;
+      }).join('')}</ol>`;
+      return d;
+    };
     const load211a = () => {
       host.innerHTML = '<p style="padding:16px">Loading the supply carts…</p>';
       fetch('game/211a-supply-practice.html')
@@ -822,11 +834,37 @@
           host.querySelectorAll('script').forEach((old) => { const sc = document.createElement('script'); sc.textContent = old.textContent; old.replaceWith(sc); });
           const fb = host.querySelector('#cart-feedback'), task = host.querySelector('#cart-task');
           if (!fb || !task) return;
-          new MutationObserver(() => {
-            if (task.value !== 'restock' && /^Supply (retrieval|selection|collection) complete|^Supply checklist met/.test(fb.textContent) && !state.carts.includes(task.value)) {
-              state.carts.push(task.value); save(); checkAll();
+          // A second tracker beside "Check my supplies", a "Tray complete" banner, and check marks in the procedure list.
+          const near = document.createElement('div'); near.className = 'gs-near';
+          host.querySelector('#cart-check').parentNode.before(near);
+          const win = document.createElement('div'); win.className = 'gs-win'; win.hidden = true; win.setAttribute('role', 'status');
+          fb.after(win);
+          [...task.options].forEach((o) => { o.dataset.name = o.textContent; });
+          const marks = () => [...task.options].forEach((o) => {
+            o.textContent = o.value === 'restock' ? o.dataset.name + ' (optional, doesn’t count)' : (state.carts.includes(o.value) ? '✓ ' : '') + o.dataset.name;
+          });
+          const drawNear = () => { near.replaceChildren(track211a()); marks(); showCount(); };
+          const ok = () => task.value !== 'restock' && /^Supply (retrieval|selection|collection) complete|^Supply checklist met/.test(fb.textContent);
+          const showWin = () => {
+            if (!ok()) { win.hidden = true; return; }
+            const n = Math.min(state.carts.length, CARTS_NEEDED), left = [...task.options].find((o) => o.value !== 'restock' && !state.carts.includes(o.value));
+            const name = esc(shortProc(task.value));
+            if (n < CARTS_NEEDED) {
+              win.innerHTML = `<p><b>✓ Tray complete: ${name}.</b> ${n} of ${CARTS_NEEDED} procedures done. ${CARTS_NEEDED - n} to go.</p>${left ? '<button class="btn primary" type="button">Next procedure →</button>' : ''}`;
+              const b = win.querySelector('button');
+              if (b) b.onclick = () => { task.value = left.value; task.dispatchEvent(new Event('change')); win.hidden = true; task.scrollIntoView({ block: 'center', behavior: 'smooth' }); task.focus({ preventScroll: true }); };
+            } else {
+              const more = multiRoom() && !allDone();
+              win.innerHTML = `<p><b>✓ Tray complete: ${name}.</b> All ${CARTS_NEEDED} procedures done in 211-A.${more ? ' Pick the next room above.' : ''}</p>${more ? '' : '<a class="btn primary" href="#/manikin">Continue to Assess →</a>'}`;
             }
+            win.hidden = false;
+          };
+          drawNear();
+          new MutationObserver(() => {
+            if (ok() && !state.carts.includes(task.value)) { state.carts.push(task.value); save(); checkAll(); }
+            drawNear(); showWin();
           }).observe(fb, { childList: true, characterData: true, subtree: true });
+          task.addEventListener('change', () => { win.hidden = true; });
         })
         .catch(() => { host.innerHTML = '<p style="padding:16px">The supply carts could not be loaded. Please refresh the page.</p>'; });
     };

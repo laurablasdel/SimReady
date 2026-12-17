@@ -129,7 +129,7 @@
         <section class="rc-store" aria-label="Storage in ${esc(R.name)}"></section>
         <section class="rc-trayside"><h4 tabindex="-1" class="rc-trayh">Your supply tray</h4><div class="rc-tray"></div>
           <div class="rc-btns"><button type="button" class="rc-check">Check my supplies</button><button type="button" class="rc-reset">Start again</button></div>
-          <p class="rc-fb" aria-live="polite"></p></section>
+          <p class="rc-fb" aria-live="polite"></p><div class="gs-win" role="status" hidden></div></section>
       </div></div>`;
     const $ = (s) => host.querySelector(s);
 
@@ -142,6 +142,9 @@
     }
     const needLabel = (n) => (n.any ? n.label : ((n[1] || 1) > 1 ? n[1] + ' × ' : '') + n[0]);
     const needItems = (n) => (n.any ? n.any.flat() : [n[0]]);
+    const needCount = (p) => p.need.reduce((s, n) => s + (n.any ? n.any[0].length : (n[1] || 1)), 0);
+    const short = (p) => p.name.split(' · ')[0];
+    function marks() { host.querySelectorAll('.rc-proc option').forEach((o) => { const p = R.procs.find((x) => x.id === o.value); o.textContent = (done.has(p.id) ? '✓ ' : '') + p.name; }); }
 
     function drawStore() {
       const box = $('.rc-store');
@@ -160,6 +163,7 @@
     function drawTray() {
       const c = $('.rc-traycount');
       if (c) c.textContent = tray.length ? `In your tray (${tray.length}): ${tray.join(', ')}` : 'Your tray is empty.';
+      $('.rc-trayh').textContent = `Your supply tray · ${tray.length} of ${needCount(proc)} items`;
       const t = $('.rc-tray');
       t.innerHTML = tray.length ? tray.map((it, i) => `<button type="button" class="rc-chip" data-rm="${i}" aria-label="Remove ${esc(it)} from tray">${esc(it)} <span aria-hidden="true">×</span></button>`).join('') : '<p class="rc-empty">Empty. Open a drawer or shelf and add what you need.</p>';
     }
@@ -186,8 +190,8 @@
       tray = []; open = null; hint = 0;
       $('.rc-proc').value = proc.id;
       $('.rc-prompt').innerHTML = `Gather everything for <b>${esc(proc.name.split(' · ')[0])}</b> from the ${esc(R.name.split(' · ')[0])} storage.${done.has(proc.id) ? ' <span class="rc-donebadge">✓ Done before</span>' : ''}`;
-      $('.rc-fb').textContent = '';
-      drawStore(); drawTray(); drawHint();
+      $('.rc-fb').textContent = ''; $('.gs-win').hidden = true;
+      marks(); drawStore(); drawTray(); drawHint();
     }
     function check() {
       const missing = stillNeeded().map(needLabel);
@@ -202,8 +206,12 @@
         return;
       }
       fb.className = 'rc-fb good';
-      fb.textContent = 'Supply checklist met for ' + proc.name.split(' · ')[0] + '. This checks the supply list only, not technique.';
+      fb.textContent = 'This checks the supply list only, not technique.';
       if (!done.has(proc.id)) { done.add(proc.id); if (opts.onDone) opts.onDone(proc.id); }
+      marks();
+      const left = R.procs.find((p) => !done.has(p.id)), win = $('.gs-win');
+      win.innerHTML = `<p><b>✓ Tray complete: ${esc(short(proc))}.</b> ${done.size === 1 ? 'That’s the 1 procedure you need here.' : `You’ve done ${done.size} procedures here.`}${left ? ' Practice another if you like.' : ''}</p>${left ? '<button class="btn" type="button" data-next>Try another procedure →</button>' : ''}`;
+      win.hidden = false;
     }
 
     host.addEventListener('click', (e) => {
@@ -211,12 +219,13 @@
       if (sp) { open = spots.find((s) => s.id === sp.dataset.spot); drawStore(); drawTray(); $('.rc-openh').focus(); return; }
       if (e.target.closest('.rc-back')) { const was = open.id; open = null; drawStore(); const b = host.querySelector(`[data-spot="${was}"]`); if (b) b.focus(); return; }
       const it = e.target.closest('[data-item]');
-      if (it) { tray.push(it.dataset.item); drawTray(); drawHint(); glow(); $('.rc-fb').textContent = it.dataset.item + ' added to your tray.'; $('.rc-fb').className = 'rc-fb'; return; }
+      if (it) { tray.push(it.dataset.item); drawTray(); drawHint(); glow(); $('.rc-fb').textContent = it.dataset.item + ' added to your tray.'; $('.rc-fb').className = 'rc-fb'; $('.gs-win').hidden = true; return; }
       const rm = e.target.closest('[data-rm]');
       if (rm) { tray.splice(+rm.dataset.rm, 1); drawTray(); drawHint(); glow(); $('.rc-trayh').focus(); return; }
       if (e.target.closest('.rc-hintbtn')) { hint = hint >= 2 ? 0 : hint + 1; drawHint(); glow(); return; }
       if (e.target.closest('.rc-check')) return check();
       if (e.target.closest('.rc-reset')) return setProc(proc.id);
+      if (e.target.closest('[data-next]')) { const left = R.procs.find((p) => !done.has(p.id)); if (left) { setProc(left.id); $('.rc-proc').focus(); $('.rc-proc').scrollIntoView({ block: 'center', behavior: 'smooth' }); } return; }
     });
     $('.rc-proc').addEventListener('change', (e) => setProc(e.target.value));
     setProc(R.procs[0].id);

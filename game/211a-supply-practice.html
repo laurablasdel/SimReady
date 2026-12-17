@@ -144,7 +144,8 @@
  if((mode==='ivpush'||mode==='narcotic'))get('cart-prompt').textContent='Prepare supplies for IV-push medication from a vial. An IV is already in place and the prescribed medication vial is at the bedside. Retrieve supplies only. Add repeated supplies individually; exact medication-syringe and draw-up-device specifications remain to be confirmed.';
  if(mode==='narcotic')get('cart-prompt').textContent='Prepare supplies for an IV-push narcotic from a single-use vial. The prescribed medication and an existing IV are already provided. Retrieve supplies only. Select an appropriately sized Luer-lock medication syringe and a suitable vial draw-up device. Exact device specifications remain to be confirmed. Use the labeled needle and syringe bins.';
  get('iv-kit-details').hidden=mode!=='gather'&&mode!=='blood';
- get('cart-tray-title').textContent=mode!=='restock'?'Your supply tray':'Unused practice supplies';
+ const needN={ivpush:6,narcotic:6,subq:4,im:4,blood:required.length+4,secondary:2,foley:1,gather:required.length}[mode];
+ get('cart-tray-title').textContent=mode!=='restock'?'Your supply tray · '+tray.length+' of '+needN+' items':'Unused practice supplies';
  const choose=i=>{open=i;if(mode==='restock'&&selected){placed[selected]=i;selected=null;}get('cart-feedback').textContent='';render();get('cart-open').focus();};
  get('cart-pink-tub').onclick=()=>choose(pinkZone);get('cart-pink-tub').dataset.zone=pinkZone;
  const zoneButton=(i,label)=>{const b=button(label,()=>choose(i),open===i);b.dataset.zone=i;return b;};

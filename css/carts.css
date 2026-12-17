@@ -80,3 +80,19 @@
 .rc-rooms .done button[aria-current="true"] small{color:#9fe0bd}
 .rc-traycount{margin:0 0 8px;font-size:.85rem;color:#2f6f6a;font-weight:600}
 @media (max-width:520px){.rc{padding:12px}.rc-items{grid-template-columns:1fr 1fr;gap:6px;padding:10px 6px 14px;border-width:6px;border-bottom-width:12px}.rc-item{min-height:110px;padding:6px;font-size:.8rem}.rc .supply-art{transform:scale(.8);margin:-6px 0}.rc-spots{grid-template-columns:1fr}}
+
+/* Gather supplies progress: tracker, "Tray complete" banner. */
+.gs-track{margin:0}
+.gs-track .gs-tl{margin:0 0 6px;font:600 .95rem var(--sans,system-ui)}
+.gs-track .gs-tl b{color:#0b5d3b}
+.gs-track ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gs-track li{display:flex;align-items:center;gap:8px;padding:8px 10px;border:2px dashed #b9c6bf;border-radius:8px;background:#fff;color:#5a6660;font:600 .88rem/1.25 var(--sans,system-ui);min-height:44px}
+.gs-track li span{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid #b9c6bf;font-size:.8rem}
+.gs-track li.done{border:2px solid #0b5d3b;background:#e3efe8;color:#08482e}
+.gs-track li.done span{background:#0b5d3b;border-color:#0b5d3b;color:#fff}
+.gs-near{margin:14px 0 10px}
+.gs-win{margin:12px 0 0;padding:14px 16px;border:2px solid #0b5d3b;border-radius:10px;background:#e3efe8;color:#08482e}
+.gs-win p{margin:0 0 10px}
+.gs-win p:last-child{margin:0}
+.gs-win b{font-size:1.05rem}
+@media (max-width:560px){.gs-track ol{grid-template-columns:1fr}}
