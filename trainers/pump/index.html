@@ -616,6 +616,7 @@ volume/time : mL/h = mL ÷ hours &nbsp;&nbsp;(250 mL over 90 min = 250 ÷ 1.5 = 
 /* SimReady: the CSLC uses the two-channel modular pump. Levels 0 and 1 (?level=0 or 1) practice from the
    Level 1 order bank (basic IV fluids and IVPB secondaries) instead of all specialties. */
 window.IVP_CONFIG = { device: "mod" };
+{ const m = new URLSearchParams(location.search).get("mode") || ""; if (m === "pedsSyr" || m === "pedsMod") { window.IVP_CONFIG.mode = m; if (m === "pedsSyr") window.IVP_CONFIG.device = "syr"; } }
 if (/^[01]$/.test(new URLSearchParams(location.search).get("level") || "")) window.IVP_CONFIG.practiceBank = "level1";
 </script>
 <script src="js/library.js"></script>

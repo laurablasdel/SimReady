@@ -188,4 +188,122 @@
     ],
     debrief: `<p>Self-check only: no score is kept. If anything was hard, go back to <b>Hang the fluids</b> or <b>Alarms: stop the beeping</b>, which walk you through each step.</p>`,
   });
+
+  // ---------------------------------------------------------------- Peds sim-day prep (Room 211-C)
+  // Riley Carter is a made-up practice patient. Orders reviewed with the Simulation Technician before release.
+  const PEDS_PT = { name: "Riley Carter", mrn: "135790", age: "6 y", weight: "20 kg", allergies: "No known allergies", dx: "Community-acquired pneumonia", unit: "Pediatrics", source: "Practice patient (fictional)" };
+
+  // Syringe pump: ampicillin 1,000 mg (50 mg/kg) IV over 30 minutes from a 20 mL B-D syringe.
+  const SYK = (i) => `#syr .syk[data-i="${i}"]`;
+  const SYN = (k) => `#syr [data-sy="${k}"]`;
+  const syPrimed = (S) => S.log.some((e) => e.type === "bedside" && e.action === "prime" && e.volume > 0);
+  function syShow(S) {
+    const sc = S.screen;
+    if (!S.on) return { t: "#syPower", tip: "Press POWER" };
+    const onPage = (pred, what) => {
+      const i = (sc.list || []).findIndex(pred);
+      if (i < 0) return { t: SYK(3), tip: "Press MORE" };
+      const pg = Math.floor(i / 8);
+      if (pg !== sc.page) return { t: SYK(3), tip: `Press MORE to find ${what}` };
+      return { t: SYN(i - pg * 8 + 1), tip: `Press ${i - pg * 8 + 1} for ${what}` };
+    };
+    const d = S.draft;
+    switch (sc.id) {
+      case "profile": return onPage((it) => it.profile === "acuteInt", "AcuteCare Intermittent");
+      case "lib": return onPage((it) => it.from === "A", "A-B");
+      case "program": return onPage((it) => it.drug && it.drug.id === "syr_ampicillin", "ampicillin");
+      case "brand": return onPage((it) => it.brand === "B-D", "B-D");
+      case "load": return { t: SYK(3), tip: "Load the syringe, then press LOAD SYRINGE" };
+      case "recognized": return { t: SYK(3), tip: "B-D 20 mL matches: press CONFIRM" };
+      case "entry": {
+        const v = { weight: "20", weight2: "20", dose: "1000", time: "30" }[d && d.field];
+        if (!v) return null;
+        return S.buffer ? { t: SYN("ENTER"), tip: "Press ENTER" } : { t: SYN(v[0]), tip: `Type ${v}, then ENTER` };
+      }
+      case "ready": return syPrimed(S) ? { t: SYN("START"), tip: "Check the screen, then START" } : { t: SYN("BOLUS"), tip: "Press BOLUS to open the prime screen" };
+      case "prime": return S.primeVol > 0 || S.bolusDownAt ? { t: SYK(0), tip: "Press EXIT when fluid reaches the end of the tubing" } : { t: SYN("BOLUS"), tip: "Press and hold BOLUS" };
+      default: return null;
+    }
+  }
+  const lastOf = (S, type) => S.log.filter((e) => e.type === type).pop();
+  SCENARIOS.push({
+    id: "pedsSyr", level: "SimReady skills", title: "Syringe pump: one intermittent antibiotic", sequential: true, pageOnly: true, noBedside: true,
+    summary: "Program the syringe pump for one intermittent dose: profile, drug, syringe, weight, dose and time, then prime and start.",
+    patient: PEDS_PT,
+    setup: (P) => { P.reset(); P.state.fixedSyringe = true; P.state.syringe = { brand: "B-D", size: 20 }; P.emit(); },
+    order: () => `<ul class="orient-orders"><li><b>Ampicillin 1,000 mg</b> (50 mg/kg) IV over <b>30 minutes</b></li></ul>
+      <p class="policy">Pharmacy sent ampicillin 50 mg/mL in a <b>20 mL B-D syringe</b>. Weight 20 kg. Use the <b>AcuteCare Intermittent</b> profile.</p>`,
+    goals: [
+      { text: "Turn the pump on", how: ["Press <b>POWER</b>.", "Wait for the self test to finish."],
+        check: (S) => S.log.some((e) => e.type === "powerOn"), show: syShow, targets: ["#syPower"] },
+      { text: "Choose the AcuteCare Intermittent profile", how: ["Profiles are listed by number. Press <b>MORE</b> for the next page.", "Press the number for <b>ACUTECARE INTERMITTENT</b>."],
+        check: (S) => S.profile === "acuteInt",
+        wrong: (S) => (S.profile && S.profile !== "acuteInt" ? `The profile is <b>${SYR_PROFILES[S.profile].name}</b>. Riley is on the pediatric floor: press <b>CHG PROFILE</b> and pick <b>AcuteCare Intermittent</b>.` : null),
+        show: syShow, targets: ["#syPower"] },
+      { text: "Choose ampicillin from the drug library", how: ["Press the number for <b>A-B</b>.", "Press the number for <b>AMPICILLIN 50 MG/ML</b>."],
+        check: (S) => S.log.some((e) => e.type === "drugSelected" && e.drugId === "syr_ampicillin"),
+        wrong: (S) => { const e = lastOf(S, "drugSelected"); return e && e.drugId !== "syr_ampicillin" ? "That isn’t ampicillin. Press <b>BACK</b> and choose <b>AMPICILLIN 50 MG/ML</b>." : null; },
+        show: syShow, targets: ["#syPower"] },
+      { text: "Pick B-D, load the syringe and confirm 20 mL", how: ["Press the number for <b>B-D</b>: the syringe in your hand is B-D.", "Load the syringe, then press <b>LOAD SYRINGE</b>.", "Check the screen says <b>B-D 20 ML</b>, then press <b>CONFIRM</b>."],
+        check: (S) => { const t = lastOf(S, "syringeType"), z = lastOf(S, "syringeSize"); return !!t && t.brand === "B-D" && !!z && z.size === 20; },
+        wrong: (S) => { const t = lastOf(S, "syringeType"); return t && t.brand !== "B-D" ? `You picked <b>${t.brand}</b>. The syringe is a <b>B-D</b>: press <b>CHG TYPE</b> and pick B-D. The wrong type makes the pump deliver the wrong amount.` : null; },
+        show: syShow, targets: ["#syPower"] },
+      { text: "Enter the weight twice, then the dose and time", how: ["Weight: type <b>20</b> → <b>ENTER</b>, then <b>20</b> → <b>ENTER</b> again.", "Dose: type <b>1000</b> (mg) → <b>ENTER</b>.", "Time: type <b>30</b> (minutes) → <b>ENTER</b>."],
+        check: (S) => { const d = S.draft; return S.log.some((e) => e.type === "weight" && near(e.kg, 20)) && ((d && near(d.dose, 1000) && near(d.time, 30)) || S.log.some((e) => e.type === "start" && e.drugId === "syr_ampicillin")); },
+        wrong: (S) => { const e = lastOf(S, "weight"); return e && !near(e.kg, 20) ? `The weight entered is ${e.kg} kg. Riley weighs <b>20 kg</b>. Press <b>BACK</b> to fix it.` : null; },
+        show: syShow, targets: ["#syPower"] },
+      { text: "Prime the line", how: ["Press <b>BOLUS</b> once to open the prime screen.", "Press and <b>hold BOLUS</b> until fluid reaches the end of the tubing.", "Press <b>EXIT</b>."],
+        check: syPrimed, show: syShow, targets: ["#syPower"],
+        wrong: (S) => (!syPrimed(S) && S.log.some((e) => e.type === "start") ? "The infusion started before the line was primed. Always prime first: press <b>Restart</b> and try again." : null) },
+      { text: "Start the infusion", how: ["Read the screen against the order: ampicillin <b>1,000 mg</b> over <b>30 minutes</b>.", "Press <b>START</b>."],
+        check: (S) => S.log.some((e) => e.type === "start" && e.drugId === "syr_ampicillin" && near(e.dose, 1000) && near(e.time, 30) && near(e.weight, 20)),
+        wrong: (S) => { const e = lastOf(S, "start"); return e && !(e.drugId === "syr_ampicillin" && near(e.dose, 1000) && near(e.time, 30)) ? "What’s running doesn’t match the order. Press <b>STOP</b>, then <b>MAIN MENU</b>, and program it again." : null; },
+        show: syShow, targets: ["#syPower"] },
+    ],
+    debrief: `<p>You programmed one intermittent dose on the syringe pump. With children, always:</p>
+      <ul><li>Use the drug library and the right profile, so the dose limits fit your patient.</li><li>Match the syringe brand and size on the screen to the syringe in the pump.</li>
+      <li>Enter the weight carefully: pediatric doses are by weight, and the pump asks twice for a reason.</li></ul>`,
+  });
+
+  // Modular pump: D5 ½NS maintenance at 60 mL/hr (the 4-2-1 rate for 20 kg).
+  SCENARIOS.push({
+    id: "pedsMod", level: "SimReady skills", title: "Modular pump: pediatric maintenance fluid", sequential: true, pageOnly: true, noBedside: true,
+    summary: "Turn the pump on, choose the Pediatrics unit, then start Riley’s maintenance fluid on Channel A.",
+    patient: PEDS_PT,
+    setup: (P) => {
+      P.reset();
+      Object.assign(P.state.channels.A.bedside, { primed: true, loaded: true, traced: true, clampOpen: true, primaryBag: 1000, primaryBagName: "Dextrose 5%-NaCl 0.45% 1000 mL" });
+      P.emit();
+    },
+    order: () => `<ul class="orient-orders"><li><b>Dextrose 5% / 0.45% NaCl</b> IV at <b>60 mL/hr</b> maintenance (Channel A)</li></ul>
+      <p class="policy">Riley weighs 20 kg: 60 mL/hr is the 4-2-1 maintenance rate. The bag is hung, primed and loaded on Channel A.</p>`,
+    goals: [
+      { text: "Turn the pump on", how: ["Press <b>SYSTEM ON</b> (round key to the right of the screen).", "Wait for the self test to finish."],
+        check: (S) => S.log.some((e) => e.type === "powerOn"), targets: ["#powerKey"] },
+      { text: "New patient, Pediatrics, patient ID 135790", how: ["<b>New Patient?</b> → <b>Yes</b>.", "Choose <b>Pediatrics</b> → <b>Yes</b>.", "Type <b>135790</b> → <b>CONFIRM</b>."],
+        check: (S) => S.profile === "peds" && S.patientId === "135790",
+        wrong: (S) => (S.profile && S.profile !== "peds" ? `The unit is <b>${PROFILES[S.profile].name}</b>. Riley is a child: turn the pump off and on, answer New Patient? <b>Yes</b>, and choose <b>Pediatrics</b>.` : null),
+        show: (S) => (S.screen.id === "patientId" ? { t: "lcd:CONFIRM", tip: S.buffer ? "Press CONFIRM" : "Type 135790, then CONFIRM" } : null),
+        targets: ["lcd:Yes", "lcd:Pediatrics", "lcd:Yes", "lcd:CONFIRM"] },
+      { text: "Start Channel A: D5 ½NS at 60 mL/hr, VTBI 1000", how: ["Press <b>CHANNEL SELECT</b> on module <b>A</b> → <b>Guardrails IV Fluids</b>.", "<b>A-E</b> → <b>Dextrose 5%-NaCl 0.45%</b> → <b>Yes</b>.", "<b>RATE</b> 60 → <b>VTBI</b> 1000 → <b>START</b>."],
+        check: (S) => { const p = S.channels.A.primary; return !!p && p.drugId === "d5halfns" && near(p.rate, 60) && near(p.vtbi, 1000) && ["running", "alarm"].includes(S.channels.A.state); },
+        wrong: (S) => {
+          const p = S.channels.A.primary;
+          if (!p) return null;
+          if (p.drugId !== "d5halfns") return `Channel A is programmed as <b>${p.drug ? p.drug.name : "a basic infusion"}</b>. The bag is Dextrose 5%-NaCl 0.45%.`;
+          if (!near(p.rate, 60)) return `The rate is ${fmtNum(p.rate, 1)} mL/hr. The order is <b>60 mL/hr</b>. Press <b>CHANNEL SELECT</b> on module A, fix the rate, then <b>START</b>.`;
+          return null;
+        },
+        show: (S) => {
+          const sc = S.screen, d = sc.draft;
+          if (sc.id !== "program" || !d || d.drugId !== "d5halfns") return null;
+          const typing = (f) => d.field === f && S.buffer !== "";
+          if (d.rate == null && !typing("rate")) return { t: "lcd:RATE", tip: "Press RATE, type 60" };
+          if ((d.vtbi == null || Math.abs(d.vtbi - 1000) > 0.01) && !typing("vtbi")) return { t: "lcd:VTBI", tip: "Press VTBI, type 1000" };
+          return { t: "lcd:START", tip: "Check the screen, then START" };
+        },
+        targets: ["mk:A:SELECT", "lcd:Guardrails IV Fluids", "lcd:A-E", "lcd:Dextrose 5%-NaCl 0.45%", "lcd:Yes"] },
+    ],
+    debrief: `<p>You started a pediatric maintenance fluid on the modular pump. Pick the <b>Pediatrics</b> unit so the limits fit a child, and check the rate against the child’s weight.</p>`,
+  });
 })();

@@ -4,6 +4,9 @@ window.SIMREADY_PREP = window.SIMREADY_PREP || {};
 window.SIMREADY_PREP['217'] = {
   title: 'Room 217 · Surgery',
   draft: false, // content approved by the Simulation Technician 2026-12-17
+  home: 'What makes 217 different, the SimCab Rx and a pre-op checklist.',
+  time: 'About 20 min',
+  tasks: [{ type: 'simcab' }, { type: 'checklist' }],
   intro: 'Before your surgical simulation, get to know what makes Room 217 different, practice getting a dose from the SimCab Rx, and work through a pre-op checklist.',
 
   // Part 1: what makes 217 different. at = [yaw, pitch, label side] in the 217 360° photo.

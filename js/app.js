@@ -220,7 +220,7 @@
         return `<li class="${st}"><a href="#/${s.id}"><span class="tm">${s.time}</span><span class="ic" aria-hidden="true" style="--m:url(${iconUrl(s.id)})"></span><span><b>${esc(s.title)}</b><small>${esc(s.objective)}</small></span><span class="st">${label}</span></a></li>`;
       }).join('')}</ol>
       ${lvl === 2 || lvl === 4 ? `<section class="prep-home" aria-labelledby="prep-h"><div class="schedule-head"><h2 id="prep-h">Sim-day prep</h2><p>Do it before your sim day in that room</p></div>
-        <ul class="prep-list"><li><a href="#/prep/217"><b>Room 217 · Surgery</b><small>What makes 217 different, the SimCab Rx and a pre-op checklist. Ends with a PDF report for Blackboard.</small><span>${state.prep['217'] && state.prep['217'].done ? '✓ Done' : 'About 20 min'}</span></a></li></ul></section>` : ''}`);
+        <ul class="prep-list">${Object.entries(window.SIMREADY_PREP || {}).map(([k, p]) => `<li><a href="#/prep/${k}"><b>${esc(p.title)}</b><small>${esc(p.home)} Ends with a PDF report for Blackboard.</small><span>${state.prep[k] && state.prep[k].done ? '✓ Done' : esc(p.time || 'About 20 min')}</span></a></li>`).join('')}</ul></section>` : ''}`);
     frag.querySelectorAll('input[name="lvl"]').forEach((r) => { r.onchange = () => { setLevel(r.value); route(); document.getElementById('home-title')?.focus(); }; });
     const ch = frag.getElementById('change-level');
     if (ch) ch.onclick = () => { setLevel(''); route(); document.querySelector('input[name="lvl"]')?.focus(); };
@@ -1818,41 +1818,35 @@
     return frag;
   }
 
-  // ---- Sim-day prep (js/prep-217.js): room specialties, SimCab Rx, pre-op checklist and a PDF report ----
+  // ---- Sim-day prep (js/prep-*.js): room specialties, then each room's own activities, and a PDF report ----
   function renderPrep(key) {
     const P = (window.SIMREADY_PREP || {})[key];
     if (!P) return h(`<section class="panel"><h1 id="prep-title">Sim-day prep</h1><p>There is no prep for that room yet.</p><a class="btn" href="#/home">Back to your shift</a></section>`);
     state.prep = state.prep || {};
-    const S = state.prep[key] = { room: [], simcab: false, check: {}, name: '', ...(state.prep[key] || {}) };
+    const S = state.prep[key] = { room: [], simcab: false, check: {}, pump: {}, name: '', ...(state.prep[key] || {}) };
+    S.pump = S.pump || {};
     const R = (window.SIMREADY_ROOMS || {})[key] || {};
-    const CL = P.checklist, SRC = Object.fromEntries(P.sources.map((s) => [s.id, s]));
+    const L = P.label || key; // the room as students see it, e.g. 211-C
+    // Each room picks its own activities after the room tour: SimCab Rx, a checklist, or guided pump practice.
+    const TASKS = P.tasks || [{ type: 'simcab' }, { type: 'checklist' }];
+    const CL = P.checklist || [], SRC = Object.fromEntries((P.sources || []).map((s) => [s.id, s]));
     const right = (i) => (i.ok ? 'ok' : 'flag');
-    const parts = () => [P.room.every((r) => S.room.includes(r.id)), !!S.simcab, CL.every((i) => S.check[i.id] && S.check[i.id].ans === right(i))];
-    const pt = P.patient;
-    const frag = h(`
-      <header class="opener prep-open">
-        <span class="tm" aria-hidden="true">PREP</span>
-        <div><span class="kicker">Sim-day prep${P.draft ? ' · Draft for faculty review' : ''}</span><h1 id="prep-title">${esc(P.title)}</h1>
-          <p>${esc(P.intro)}</p><p class="why"><b>When:</b> before your simulation day in Room ${esc(key)}. Finish all three parts, then save your report as a PDF for Blackboard.</p></div>
-        <span class="meta" id="pp-meta" aria-live="polite"></span>
-      </header>
-      <section class="panel" aria-labelledby="pp1-h">
-        <h2 class="ph" id="pp1-h">1 · What makes ${esc(key)} different</h2>
-        <p class="levels">Select each dot in the photo, or use the list under it. Each one tells you where it is and what it’s for.</p>
-        <div class="pano" id="pp-pano"></div>
-        <div class="rck-info" id="pp-info" aria-live="polite"><p>Select a dot to see what it is.</p></div>
-        <ul class="pp-items" id="pp-items" aria-label="Room ${esc(key)} items"></ul>
-      </section>
-      <section class="panel simcab-panel" aria-labelledby="pp2-h">
-        <h2 class="ph" id="pp2-h">2 · Get a dose from the SimCab Rx</h2>
-        <p class="levels">In ${esc(key)} you get medications from the SimCab Rx in the room. Walk through one dose, start to finish.</p>
+    const taskDone = (t) => (t.type === 'simcab' ? !!S.simcab : t.type === 'checklist' ? CL.every((i) => S.check[i.id] && S.check[i.id].ans === right(i)) : !!S.pump[t.id]);
+    const taskName = (t) => t.title || (t.type === 'simcab' ? 'Get a dose from the SimCab Rx' : 'Pre-op checklist');
+    const NPARTS = TASKS.length + 1, WORDS = ['', 'one', 'two', 'three', 'four', 'five'];
+    const parts = () => [P.room.every((r) => S.room.includes(r.id)), ...TASKS.map(taskDone)];
+    const pt = P.patient || {};
+    const taskHtml = (t, n) => {
+      const hid = `pp-t${n}-h`;
+      if (t.type === 'simcab') return `<section class="panel simcab-panel" aria-labelledby="${hid}">
+        <h2 class="ph" id="${hid}">${n} · ${esc(taskName(t))}</h2>
+        <p class="levels">In ${esc(L)} you get medications from the SimCab Rx in the room. Walk through one dose, start to finish.</p>
         <p class="levels" id="pp2-s" aria-live="polite"></p>
         <button class="btn primary" type="button" id="pp2-go"></button>
-        <div id="pp2-mount"></div>
-      </section>
-      <section class="panel" aria-labelledby="pp3-h">
-        <h2 class="ph" id="pp3-h">3 · Pre-op checklist</h2>
-        <p class="levels">It’s ${pt.now}. <b>${esc(pt.name)}</b>, ${pt.age}, is going to the OR at ${pt.time} for a ${esc(pt.procedure.toLowerCase())}. Look at the wristbands, consent, chart and bedside, then mark each checklist item <b>Ready</b> or <b>Problem</b>.</p>
+        <div id="pp2-mount"></div></section>`;
+      if (t.type === 'checklist') return `<section class="panel" aria-labelledby="${hid}">
+        <h2 class="ph" id="${hid}">${n} · ${esc(taskName(t))}</h2>
+        <p class="levels">It’s ${pt.now}. <b>${esc(pt.name)}</b>, ${pt.age}, is going to the OR at ${pt.time} for a ${esc((pt.procedure || '').toLowerCase())}. Look at the wristbands, consent, chart and bedside, then mark each checklist item <b>Ready</b> or <b>Problem</b>.</p>
         <div class="pp-grid">
           <div class="pp-look">
             <div class="pp-tabs" role="group" aria-label="What to look at">${P.sources.map((s, i) => `<button class="btn" type="button" data-src="${s.id}" aria-pressed="${i === 0}">${esc(s.name)}</button>`).join('')}</div>
@@ -1860,10 +1854,31 @@
           </div>
           <ol class="pp-check" id="pp-check"></ol>
         </div>
-        <p class="levels" id="pp3-s" aria-live="polite"></p>
+        <p class="levels" id="pp3-s" aria-live="polite"></p></section>`;
+      return `<section class="panel pump-panel" aria-labelledby="${hid}" data-pump="${t.id}">
+        <h2 class="ph" id="${hid}">${n} · ${esc(taskName(t))}</h2>
+        <p class="levels">${t.intro}</p>
+        <p class="levels pp-ps" aria-live="polite"></p>
+        <div class="row"><button class="btn primary pp-pgo" type="button"></button></div>
+        <div class="pp-pmount"></div></section>`;
+    };
+    const frag = h(`
+      <header class="opener prep-open">
+        <span class="tm" aria-hidden="true">PREP</span>
+        <div><span class="kicker">Sim-day prep${P.draft ? ' · Draft for faculty review' : ''}</span><h1 id="prep-title">${esc(P.title)}</h1>
+          <p>${esc(P.intro)}</p><p class="why"><b>When:</b> before your simulation day in Room ${esc(L)}. Finish all ${WORDS[NPARTS] || NPARTS} parts, then save your report as a PDF for Blackboard.</p></div>
+        <span class="meta" id="pp-meta" aria-live="polite"></span>
+      </header>
+      <section class="panel" aria-labelledby="pp1-h">
+        <h2 class="ph" id="pp1-h">1 · What makes ${esc(L)} different</h2>
+        <p class="levels">Select each dot in the photo, or use the list under it. Each one tells you where it is and what it’s for.</p>
+        <div class="pano" id="pp-pano"></div>
+        <div class="rck-info" id="pp-info" aria-live="polite"><p>Select a dot to see what it is.</p></div>
+        <ul class="pp-items" id="pp-items" aria-label="Room ${esc(L)} items"></ul>
       </section>
+      ${TASKS.map((t, i) => taskHtml(t, i + 2)).join('')}
       <section class="panel" aria-labelledby="pp4-h">
-        <h2 class="ph" id="pp4-h">4 · Your report for Blackboard</h2>
+        <h2 class="ph" id="pp4-h">${NPARTS + 1} · Your report for Blackboard</h2>
         <p class="levels" id="pp4-s"></p>
         <label class="pp-name">Your name for the report <input id="pp-name" autocomplete="name" value="${esc(S.name || '')}"></label>
         <p class="pp-err" id="pp-err" role="alert"></p>
@@ -1873,14 +1888,15 @@
       <div class="pp-print" id="pp-print" aria-hidden="true"></div>`);
 
     const meta = frag.getElementById('pp-meta');
+    const sect4 = frag.getElementById('pp4-s'), pdf = frag.getElementById('pp-pdf');
     const status = () => {
       const p = parts(), n = p.filter(Boolean).length;
-      meta.innerHTML = `${n} of 3 parts done`;
-      sect4.textContent = n === 3 ? 'All three parts are done. Add your name and save your report.' : `Finish all three parts first. Still to do: ${['What makes ' + key + ' different', 'SimCab Rx', 'Pre-op checklist'].filter((_, i) => !p[i]).join(', ')}.`;
-      pdf.disabled = n !== 3;
-      S.done = n === 3; save();
+      meta.innerHTML = `${n} of ${NPARTS} parts done`;
+      const names = ['What makes ' + L + ' different', ...TASKS.map(taskName)];
+      sect4.textContent = n === NPARTS ? `All ${WORDS[NPARTS] || NPARTS} parts are done. Add your name and save your report.` : `Finish all ${WORDS[NPARTS] || NPARTS} parts first. Still to do: ${names.filter((_, i) => !p[i]).join(', ')}.`;
+      pdf.disabled = n !== NPARTS;
+      S.done = n === NPARTS; save();
     };
-    const sect4 = frag.getElementById('pp4-s'), pdf = frag.getElementById('pp-pdf');
 
     // Part 1: the 360° photo, with a list of the same items for keyboard and screen-reader users.
     const info = frag.getElementById('pp-info'), itemsEl = frag.getElementById('pp-items'), panoEl = frag.getElementById('pp-pano');
@@ -1904,70 +1920,100 @@
       setTimeout(() => S.room.forEach((id) => panoEl.querySelector(`.pano-hot[data-id="${id}"]`)?.classList.add('seen')), 1500);
     }, 0);
 
-    // Part 2: the SimCab Rx walkthrough (js/simcab.js).
-    const s2 = frag.getElementById('pp2-s'), go2 = frag.getElementById('pp2-go');
-    const draw2 = () => { s2.textContent = S.simcab ? '✓ Walkthrough complete.' : 'About 4 minutes.'; go2.textContent = S.simcab ? 'Practice again' : 'Start SimCab Rx practice'; };
-    draw2();
-    go2.onclick = () => {
-      go2.hidden = true;
-      window.SimCab.mount(document.getElementById('pp2-mount'), { onDone: () => { S.simcab = true; draw2(); status(); } });
-    };
-
-    // Part 3: the pre-op checklist.
-    const srcEl = frag.getElementById('pp-src'), chk = frag.getElementById('pp-check'), s3 = frag.getElementById('pp3-s');
-    const showSrc = (id) => {
-      srcEl.innerHTML = `<h3>${esc(SRC[id].name)}</h3>${SRC[id].html}`;
-      srcEl.closest('.pp-look').querySelectorAll('[data-src]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.src === id));
-    };
-    srcEl.closest('.pp-look').querySelectorAll('[data-src]').forEach((b) => { b.onclick = () => showSrc(b.dataset.src); });
-    showSrc(P.sources[0].id);
-    const feedback = (i) => {
-      const c = S.check[i.id]; if (!c) return '';
-      if (c.ans !== right(i)) return `<p class="fb no">Not quite. Look again at <b>${esc(SRC[i.look].name)}</b>.</p>`;
-      return `<p class="fb ok">${i.ok ? '✓ Ready. ' : '✓ Right, that’s a problem. '}${esc(i.why)}${i.do ? `<br><b>What you do:</b> ${esc(i.do)}` : ''}</p>`;
-    };
-    const drawCheck = () => {
-      chk.innerHTML = CL.map((i, n) => {
-        const c = S.check[i.id], ok = c && c.ans === right(i);
-        return `<li class="${ok ? 'done' : ''}"><p class="pp-q" id="pp-q-${i.id}">${esc(i.t)}</p>
-          <div class="row" role="group" aria-labelledby="pp-q-${i.id}">
-            <button class="btn" type="button" data-q="${i.id}" data-v="ok" aria-pressed="${!!c && c.ans === 'ok'}" ${ok ? 'disabled' : ''}>Ready</button>
-            <button class="btn" type="button" data-q="${i.id}" data-v="flag" aria-pressed="${!!c && c.ans === 'flag'}" ${ok ? 'disabled' : ''}>Problem</button></div>
-          <div aria-live="polite">${feedback(i)}</div></li>`;
-      }).join('');
-      chk.querySelectorAll('[data-q]').forEach((b) => {
-        b.onclick = () => {
-          const i = CL.find((x) => x.id === b.dataset.q), prev = S.check[i.id];
-          S.check[i.id] = { ans: b.dataset.v, first: prev ? prev.first : b.dataset.v === right(i), tries: (prev ? prev.tries : 0) + 1 };
-          drawCheck(); status();
-          chk.querySelector(`[data-q="${i.id}"][data-v="${b.dataset.v}"]`)?.focus();
+    TASKS.forEach((t) => {
+      if (t.type === 'simcab') {
+        // The SimCab Rx walkthrough (js/simcab.js).
+        const s2 = frag.getElementById('pp2-s'), go2 = frag.getElementById('pp2-go');
+        const draw2 = () => { s2.textContent = S.simcab ? '✓ Walkthrough complete.' : 'About 4 minutes.'; go2.textContent = S.simcab ? 'Practice again' : 'Start SimCab Rx practice'; };
+        draw2();
+        go2.onclick = () => {
+          go2.hidden = true;
+          window.SimCab.mount(document.getElementById('pp2-mount'), { onDone: () => { S.simcab = true; draw2(); status(); } });
         };
-      });
-      const got = CL.filter((i) => S.check[i.id] && S.check[i.id].ans === right(i)).length;
-      const probs = CL.filter((i) => !i.ok).length;
-      s3.textContent = got === CL.length ? `✓ Checklist complete. You found all ${probs} problems.` : `${got} of ${CL.length} items done.`;
-    };
-    drawCheck();
+      } else if (t.type === 'checklist') {
+        const srcEl = frag.getElementById('pp-src'), chk = frag.getElementById('pp-check'), s3 = frag.getElementById('pp3-s');
+        const showSrc = (id) => {
+          srcEl.innerHTML = `<h3>${esc(SRC[id].name)}</h3>${SRC[id].html}`;
+          srcEl.closest('.pp-look').querySelectorAll('[data-src]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.src === id));
+        };
+        srcEl.closest('.pp-look').querySelectorAll('[data-src]').forEach((b) => { b.onclick = () => showSrc(b.dataset.src); });
+        showSrc(P.sources[0].id);
+        const feedback = (i) => {
+          const c = S.check[i.id]; if (!c) return '';
+          if (c.ans !== right(i)) return `<p class="fb no">Not quite. Look again at <b>${esc(SRC[i.look].name)}</b>.</p>`;
+          return `<p class="fb ok">${i.ok ? '✓ Ready. ' : '✓ Right, that’s a problem. '}${esc(i.why)}${i.do ? `<br><b>What you do:</b> ${esc(i.do)}` : ''}</p>`;
+        };
+        const drawCheck = () => {
+          chk.innerHTML = CL.map((i) => {
+            const c = S.check[i.id], ok = c && c.ans === right(i);
+            return `<li class="${ok ? 'done' : ''}"><p class="pp-q" id="pp-q-${i.id}">${esc(i.t)}</p>
+              <div class="row" role="group" aria-labelledby="pp-q-${i.id}">
+                <button class="btn" type="button" data-q="${i.id}" data-v="ok" aria-pressed="${!!c && c.ans === 'ok'}" ${ok ? 'disabled' : ''}>Ready</button>
+                <button class="btn" type="button" data-q="${i.id}" data-v="flag" aria-pressed="${!!c && c.ans === 'flag'}" ${ok ? 'disabled' : ''}>Problem</button></div>
+              <div aria-live="polite">${feedback(i)}</div></li>`;
+          }).join('');
+          chk.querySelectorAll('[data-q]').forEach((b) => {
+            b.onclick = () => {
+              const i = CL.find((x) => x.id === b.dataset.q), prev = S.check[i.id];
+              S.check[i.id] = { ans: b.dataset.v, first: prev ? prev.first : b.dataset.v === right(i), tries: (prev ? prev.tries : 0) + 1 };
+              drawCheck(); status();
+              chk.querySelector(`[data-q="${i.id}"][data-v="${b.dataset.v}"]`)?.focus();
+            };
+          });
+          const got = CL.filter((i) => S.check[i.id] && S.check[i.id].ans === right(i)).length;
+          const probs = CL.filter((i) => !i.ok).length;
+          s3.textContent = got === CL.length ? `✓ Checklist complete. You found all ${probs} problems.` : `${got} of ${CL.length} items done.`;
+        };
+        drawCheck();
+      } else if (t.type === 'pump') {
+        // Guided pump practice in the IV pump trainer (trainers/pump), which reports each step with "ivp-goal".
+        const sec = frag.querySelector(`[data-pump="${t.id}"]`), st = sec.querySelector('.pp-ps'), go = sec.querySelector('.pp-pgo'), mount = sec.querySelector('.pp-pmount');
+        const draw = (msg) => { st.textContent = msg || (S.pump[t.id] ? '✓ Practice complete. You can practice again.' : (t.time || '')); go.textContent = S.pump[t.id] ? 'Practice again' : 'Start practice'; };
+        draw();
+        go.onclick = () => {
+          const fr = document.createElement('iframe');
+          fr.src = 'trainers/pump/index.html?level=' + encodeURIComponent(state.level) + '&mode=' + t.mode + '#practice';
+          fr.title = 'IV pump: ' + taskName(t); fr.className = 'pump-frame'; fr.allow = 'autoplay; fullscreen';
+          fr.addEventListener('load', () => {
+            try {
+              fr.contentWindow.addEventListener('ivp-goal', (ev) => {
+                const d = ev.detail || {};
+                if (d.scenario !== t.mode) return;
+                if (d.done && !S.pump[t.id]) { S.pump[t.id] = true; status(); }
+                draw(d.done ? '✓ Practice complete. You can practice again.' : `${d.met} of ${d.total} steps done.`);
+              });
+            } catch (e) { /* only works when served from the same site */ }
+          });
+          mount.replaceChildren(fr);
+          go.textContent = 'Start over';
+          fr.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        };
+      }
+    });
 
-    // Part 4: the PDF report (printed from this page; the print stylesheet shows only #pp-print).
+    // The PDF report (printed from this page; the print stylesheet shows only #pp-print).
     const nameEl = frag.getElementById('pp-name'), err = frag.getElementById('pp-err');
     nameEl.oninput = () => { S.name = nameEl.value; save(); err.textContent = ''; };
     pdf.onclick = () => {
       const nm = nameEl.value.trim();
       if (!nm) { err.textContent = 'Type your name so your report shows whose it is.'; nameEl.focus(); return; }
-      const firsts = CL.filter((i) => S.check[i.id] && S.check[i.id].first).length;
       const when = new Date().toLocaleString([], { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const taskReport = (t, n) => {
+        if (t.type === 'simcab') return `<h2>${n} · SimCab Rx</h2><p>Walkthrough complete: one dose, start to finish.</p>`;
+        if (t.type === 'pump') return `<h2>${n} · ${esc(taskName(t))}</h2><p>${esc(t.report)}</p>`;
+        const firsts = CL.filter((i) => S.check[i.id] && S.check[i.id].first).length;
+        return `<h2>${n} · ${esc(taskName(t))} for ${esc(pt.name)} (practice patient)</h2>
+          <p>All ${CL.length} items complete. ${firsts} of ${CL.length} right on the first try.</p>
+          <table><thead><tr><th>Checklist item</th><th>Answer</th><th>First try</th></tr></thead><tbody>
+          ${CL.map((i) => `<tr><td>${esc(i.t)}</td><td>${i.ok ? 'Ready' : 'Problem'}</td><td>${S.check[i.id].first ? 'Right' : `Tried ${S.check[i.id].tries} times`}</td></tr>`).join('')}</tbody></table>`;
+      };
       document.getElementById('pp-print').innerHTML = `
         <h1>SimReady · Sim-day prep report</h1>
         <p class="pp-sub">ATU Department of Nursing · Clinical Simulation &amp; Learning Center · Practice activity</p>
         <dl class="pp-dl"><dt>Student</dt><dd>${esc(nm)}</dd><dt>Level</dt><dd>${state.level === '' ? 'Not chosen' : 'Level ' + esc(state.level)}</dd>
         <dt>Prep</dt><dd>${esc(P.title)}</dd><dt>Saved</dt><dd>${esc(when)}</dd></dl>
-        <h2>1 · What makes ${esc(key)} different</h2><p>Found all ${P.room.length} items: ${P.room.map((r) => esc(r.name)).join(', ')}.</p>
-        <h2>2 · SimCab Rx</h2><p>Walkthrough complete: one dose, start to finish.</p>
-        <h2>3 · Pre-op checklist for ${esc(pt.name)} (practice patient)</h2>
-        <p>All ${CL.length} items complete. ${firsts} of ${CL.length} right on the first try.</p>
-        <table><thead><tr><th>Checklist item</th><th>Answer</th><th>First try</th></tr></thead><tbody>
-        ${CL.map((i) => `<tr><td>${esc(i.t)}</td><td>${i.ok ? 'Ready' : 'Problem'}</td><td>${S.check[i.id].first ? 'Right' : `Tried ${S.check[i.id].tries} times`}</td></tr>`).join('')}</tbody></table>
+        <h2>1 · What makes ${esc(L)} different</h2><p>Found all ${P.room.length} items: ${P.room.map((r) => esc(r.name)).join(', ')}.</p>
+        ${TASKS.map((t, i) => taskReport(t, i + 2)).join('')}
         <p class="pp-foot">Made in SimReady on the student’s own device. This is a practice activity; faculty decide how it is used.</p>`;
       document.body.classList.add('printing-prep');
       const off = () => { document.body.classList.remove('printing-prep'); window.removeEventListener('afterprint', off); };
