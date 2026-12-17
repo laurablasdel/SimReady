@@ -5,8 +5,8 @@ window.SIMREADY_PREP['211e'] = {
   title: 'Room 211-E · OB',
   label: '211-E',
   draft: false, // approved 2026-12-17
-  home: 'What makes 211-E different, blood loss by weight, the fetal monitor, hemorrhage first steps and the birthing bed.',
-  time: 'About 30 min',
+  home: 'What makes 211-E different, SimMom and SimNewB, the supply carts, blood loss by weight, the fetal monitor, hemorrhage first steps and the birthing bed.',
+  time: 'About 40 min',
   intro: 'Before your OB simulation, find what makes Room 211-E different, then practice four things you will do there: measure blood loss by weight, set up the fetal monitor, take the first steps in a hemorrhage, and get the birthing bed ready for delivery.',
 
   // Part 1: at = [yaw, pitch, label side] in the 211-E 360° photo (placed by the Simulation Technician).
@@ -35,6 +35,7 @@ window.SIMREADY_PREP['211e'] = {
   ],
 
   tasks: [
+    { type: 'manikin' }, { type: 'cart' },
     { type: 'quiz', id: 'qbl', title: 'Measure blood loss by weight', photo: 'img/prep/211e/scale-pads.jpg',
       photoAlt: 'The baby scale with the dry pad weights sign: green pad 0.12 kg, blue pad 0.04 kg, peri pad 0.01 kg. 1 gram of blood loss equals 1 milliliter.',
       intro: 'In 211-E you measure blood loss by weight, not by guessing. Weigh the soaked pad on the scale, subtract its dry weight from the sign, and convert: <b>1 gram = 1 mL</b>, and 1 kg = 1000 g.<br>Dry weights: <b>green pad 0.12 kg</b>, <b>blue pad 0.04 kg</b>, <b>peri pad 0.01 kg</b>.',

@@ -21,7 +21,8 @@
     all: 'All four rooms: 211-A, 211-E, 211-C and 217',
   };
   const ROOM_ORDER = ['211a', '211e', '211c', '217'];
-  const LEVEL_ROOMS = { 0: ['211a'], 1: ['211a'], 2: ROOM_ORDER, 3: ['211a'], 4: ROOM_ORDER };
+  // Level 2's shift is 211-A only; 211-E, 211-C and 217 (tour, manikins, carts) are on the sim-day prep pages (#/prep).
+  const LEVEL_ROOMS = { 0: ['211a'], 1: ['211a'], 2: ['211a'], 3: ['211a'], 4: ROOM_ORDER };
   const levelNum = () => (state.level === '' || state.level == null ? null : Number(state.level));
   const myRooms = () => LEVEL_ROOMS[levelNum()] || ['211a'];
   const multiRoom = () => myRooms().length > 1;
@@ -29,7 +30,7 @@
   const tourRooms = () => (levelNum() === 2 ? ['211a'] : myRooms());
   const codeRoom = () => (multiRoom() ? 'all' : '211a');
   const shortRoom = (k) => (ROOMS[k] || '').split(' · ')[0];
-  // Level 2 (and Level 4 browsing): the first room and manikin are explored in full, the others as a quick look.
+  // Level 4 browsing: the first room and manikin are explored in full, the others as a quick look.
   const QUICK_ROOM = { '211e': ['warmer', 'nightstand', 'computer'], '211c': ['door', 'headwall', 'monitor'], '217': ['computer', 'vent', 'chart'] };
   const QUICK_MK = { simmom: ['ivarm', 'abdomen'], simnewb: ['umbilical', 'heart'], simjunior: ['brachial', 'lungs'], simbaby: ['fontanelle', 'brachial'], adult217: ['carotid', 'ivarm'] };
   const myManikins = () => myRooms().flatMap((r) => (window.SIMREADY_MANIKINS.BY_ROOM[r] || []).map((m) => ({ key: m, room: r })));
@@ -851,14 +852,16 @@
 
   // ---- 0800 Assess your patient (Meet your manikin; data in js/manikins.js) ----
   // Level 2 (and Level 4 browsing): full exploration of the first manikin, then 2 key spots on each of the others.
-  function renderManikin() {
-    const M = window.SIMREADY_MANIKINS;
-    const list = myManikins(), ids = list.map((m) => m.key), roomOf = Object.fromEntries(list.map((m) => [m.key, m.room]));
-    const isQuick = (k) => ids.length > 1 && k !== ids[0];
+  // opt (from a sim-day prep page): { list: [{ key, room }], onDone } explores each manikin in full, with no care questions.
+  function renderManikin(stop, opt) {
+    opt = opt || {};
+    const M = window.SIMREADY_MANIKINS, prep = !!opt.list;
+    const list = opt.list || myManikins(), ids = list.map((m) => m.key), roomOf = Object.fromEntries(list.map((m) => [m.key, m.room]));
+    const isQuick = (k) => !prep && ids.length > 1 && k !== ids[0];
     let ruleOk = {};
     const allMkDone = () => ids.every((k) => state.mks[k]);
     const body = h(`
-      <p class="callout">${ids.length > 1
+      <p class="callout">${prep ? `In <strong>${esc(ROOMS[roomOf[ids[0]]])}</strong> you’ll care for <strong>${ids.map((k) => esc(M.MANIKINS[k].name)).join('</strong> and <strong>')}</strong>. Find the key spots on ${ids.length > 1 ? 'each one' : 'your patient'}.` : ids.length > 1
         ? `On your shift you’ll meet <strong>${ids.length} manikins</strong>. Explore <strong>${esc(M.MANIKINS[ids[0]].name)}</strong> in full, then find 2 key spots on each of the others.`
         : `In <strong>${esc(ROOMS[ids.length ? roomOf[ids[0]] : '211a'])}</strong> you’ll care for <strong>${esc(M.MANIKINS[ids[0]].name)}</strong>.`}</p>
       ${ids.length > 1 ? `<ol class="stepper" id="mk-steps" aria-label="Manikins on your shift"></ol>` : ''}
@@ -876,9 +879,9 @@
           <div class="panel" id="mk-info"><p>Point at a circle to see its name. Select it to learn what you can assess there.</p></div>
         </div>
       </div>
-      <div class="section-title"><h2>Caring for the manikin: okay or not okay?</h2></div>
+      ${prep ? '' : `<div class="section-title"><h2>Caring for the manikin: okay or not okay?</h2></div>
       <p>Answer all ${M.RULES.length} correctly. Together with the find-it challenges, this checks off the stop.</p>
-      <div class="quiz" id="mk-rules"></div>`);
+      <div class="quiz" id="mk-rules"></div>`}`);
     const nameEl = body.getElementById('mk-name'), svg = body.getElementById('mk-svg'), ask = body.getElementById('mk-ask'), num = body.getElementById('mk-num'), fb = body.getElementById('mk-fb'), info = body.getElementById('mk-info');
     const photoBox = body.getElementById('mk-photo'), photoImg = body.getElementById('mk-img'), viewTabs = body.getElementById('mk-view');
     const photoNote = body.getElementById('mk-photo-note'), drawNote = body.getElementById('mk-draw-note');
@@ -891,7 +894,7 @@
       photoBox.hidden = photoNote.hidden = !usePhoto; drawNote.hidden = usePhoto; svg.toggleAttribute('hidden', usePhoto);
     };
     viewTabs.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => setMkView(b.dataset.v); });
-    const check = () => { if (allMkDone() && M.RULES.every((_, j) => ruleOk[j])) showComplete('manikin'); };
+    const check = () => { if (prep) { if (allMkDone() && opt.onDone) opt.onDone(); return; } if (allMkDone() && M.RULES.every((_, j) => ruleOk[j])) showComplete('manikin'); };
     const steps = body.getElementById('mk-steps'), nextBox = body.getElementById('mk-next');
     const drawSteps = () => {
       if (!steps) return;
@@ -960,7 +963,7 @@
         if (!state.mks[cur.key]) { state.mks[cur.key] = true; save(); drawSteps(); }
         const nk = ids.find((k) => !state.mks[k]);
         if (nk) { nextBox.innerHTML = `<button class="btn primary" type="button">Next: ${esc(M.MANIKINS[nk].name)} →</button>`; nextBox.firstChild.onclick = () => { show(nk); steps?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }; }
-        else if (!M.RULES.every((_, j) => ruleOk[j])) nextBox.innerHTML = '<p class="hint">Now answer the care questions below.</p>';
+        else if (!prep && !M.RULES.every((_, j) => ruleOk[j])) nextBox.innerHTML = '<p class="hint">Now answer the care questions below.</p>';
         check(); return;
       }
       num.textContent = (t + 1) + ' of ' + tasks.length; ask.textContent = tasks[t].ask;
@@ -977,7 +980,7 @@
       else { fb.className = 'fb no'; fb.innerHTML = `<strong>Not that one.</strong> That spot is for ${esc(nm)}. Try again.`; }
     }
     const rules = body.getElementById('mk-rules');
-    M.RULES.forEach((item, i) => {
+    if (rules) M.RULES.forEach((item, i) => {
       const q = h(`<div class="q"><p id="qt-c-${i}">${i + 1}. ${esc(item.q)}</p><div class="row" role="group" aria-labelledby="qt-c-${i}">
         <button class="btn" type="button" data-v="true" aria-pressed="false">Okay</button>
         <button class="btn" type="button" data-v="false" aria-pressed="false">Not okay</button></div>
@@ -1852,17 +1855,29 @@
     const CL = P.checklist || [], SRC = Object.fromEntries((P.sources || []).map((s) => [s.id, s]));
     const right = (i) => (i.ok ? 'ok' : 'flag');
     const qState = (t) => (S.quiz[t.id] = S.quiz[t.id] || {});
-    const taskDone = (t) => (t.type === 'simcab' ? !!S.simcab
+    const roomMks = () => (window.SIMREADY_MANIKINS.BY_ROOM[key] || []).map((m) => ({ key: m, room: key }));
+    const taskDone = (t) => (t.type === 'manikin' ? roomMks().every((m) => state.mks[m.key])
+      : t.type === 'cart' ? (state.roomCarts[key] || []).length >= 1
+      : t.type === 'simcab' ? !!S.simcab
       : t.type === 'checklist' ? CL.every((i) => S.check[i.id] && S.check[i.id].ans === right(i))
       : t.type === 'quiz' ? t.qs.every((_, i) => qState(t)[i] && qState(t)[i].ok)
       : t.type === 'order' ? !!(S.order[t.id] && S.order[t.id].ok)
       : !!S.pump[t.id]);
-    const taskName = (t) => t.title || (t.type === 'simcab' ? 'Get a dose from the SimCab Rx' : 'Pre-op checklist');
-    const NPARTS = TASKS.length + 1, WORDS = ['', 'one', 'two', 'three', 'four', 'five'];
+    const taskName = (t) => t.title || (t.type === 'manikin' ? 'Meet your manikin' : t.type === 'cart' ? 'Gather supplies' : t.type === 'simcab' ? 'Get a dose from the SimCab Rx' : 'Pre-op checklist');
+    const NPARTS = TASKS.length + 1, WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
     const parts = () => [P.room.every((r) => S.room.includes(r.id)), ...TASKS.map(taskDone)];
     const pt = P.patient || {};
     const taskHtml = (t, n) => {
       const hid = `pp-t${n}-h`;
+      if (t.type === 'manikin') return `<section class="panel" aria-labelledby="${hid}" data-mk="1">
+        <h2 class="ph" id="${hid}">${n} · ${esc(taskName(t))}</h2>
+        <p class="levels pp-ms" aria-live="polite"></p>
+        <div class="pp-mmount"></div></section>`;
+      if (t.type === 'cart') return `<section class="panel" aria-labelledby="${hid}" data-cart="1">
+        <h2 class="ph" id="${hid}">${n} · ${esc(taskName(t))}</h2>
+        <p class="levels">Gather the supplies for one procedure from the ${esc(L)} carts, so you know where this room keeps them. Practice more if you like.</p>
+        <p class="levels pp-cs" aria-live="polite"></p>
+        <div class="game-host pp-cmount"><p style="padding:16px">Loading the supply carts…</p></div></section>`;
       if (t.type === 'simcab') return `<section class="panel simcab-panel" aria-labelledby="${hid}">
         <h2 class="ph" id="${hid}">${n} · ${esc(taskName(t))}</h2>
         <p class="levels">In ${esc(L)} you get medications from the SimCab Rx in the room. Walk through one dose, start to finish.</p>
@@ -2082,6 +2097,24 @@
         };
         if (O.ok) fb.innerHTML = `<p class="fb ok">✓ That’s the order. ${esc(t.done || '')}</p>`;
         draw();
+      } else if (t.type === 'manikin') {
+        // The room's manikins, from the Assess stop, each explored in full.
+        const sec = frag.querySelector('[data-mk]'), st = sec.querySelector('.pp-ms');
+        const draw = () => { st.textContent = taskDone(t) ? '✓ Done. You know where to assess your patient.' : ''; };
+        draw();
+        sec.querySelector('.pp-mmount').replaceChildren(renderManikin(null, { list: roomMks(), onDone: () => { draw(); status(); } }));
+      } else if (t.type === 'cart') {
+        // This room's supply carts (game/room-carts.js): one procedure checks the part off.
+        const sec = frag.querySelector('[data-cart]'), st = sec.querySelector('.pp-cs'), host = sec.querySelector('.pp-cmount');
+        const draw = () => { const n = (state.roomCarts[key] || []).length; st.innerHTML = n ? `<b>✓ Done.</b> ${n} procedure${n > 1 ? 's' : ''} gathered in ${esc(L)}.` : `Gather <b>1 procedure</b>.`; };
+        draw();
+        const go = () => window.SimRoomCarts.mount(host, key, { done: state.roomCarts[key] || [], onDone: (id) => {
+          const list = state.roomCarts[key] = state.roomCarts[key] || [];
+          if (!list.includes(id)) { list.push(id); save(); draw(); status(); }
+        } });
+        if (window.SimRoomCarts) setTimeout(go, 0);
+        else { const sc = document.createElement('script'); sc.src = 'game/room-carts.js'; sc.onload = go;
+          sc.onerror = () => { host.innerHTML = '<p style="padding:16px">The supply carts could not be loaded. Please refresh the page.</p>'; }; document.head.appendChild(sc); }
       } else if (t.type === 'pump') {
         // Guided pump practice in the IV pump trainer (trainers/pump), which reports each step with "ivp-goal".
         const sec = frag.querySelector(`[data-pump="${t.id}"]`), st = sec.querySelector('.pp-ps'), go = sec.querySelector('.pp-pgo'), mount = sec.querySelector('.pp-pmount');
@@ -2116,6 +2149,8 @@
       if (!nm) { err.textContent = 'Type your name so your report shows whose it is.'; nameEl.focus(); return; }
       const when = new Date().toLocaleString([], { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
       const taskReport = (t, n) => {
+        if (t.type === 'manikin') return `<h2>${n} · ${esc(taskName(t))}</h2><p>Found the key assessment spots on ${esc(roomMks().map((m) => window.SIMREADY_MANIKINS.MANIKINS[m.key].name).join(' and '))}.</p>`;
+        if (t.type === 'cart') { const c = (state.roomCarts[key] || []).length; return `<h2>${n} · ${esc(taskName(t))}</h2><p>Gathered ${c} procedure${c > 1 ? 's' : ''} from the ${esc(L)} supply carts.</p>`; }
         if (t.type === 'simcab') return `<h2>${n} · SimCab Rx</h2><p>Walkthrough complete: one dose, start to finish.</p>`;
         if (t.type === 'pump') return `<h2>${n} · ${esc(taskName(t))}</h2><p>${esc(t.report)}</p>`;
         if (t.type === 'quiz') { const Q = qState(t), f = t.qs.filter((_, i) => Q[i] && Q[i].first).length;
