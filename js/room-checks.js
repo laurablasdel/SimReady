@@ -55,7 +55,7 @@ window.SIMREADY_CHECKS = (function () {
       { id: 'gel', t: 'Gel' }, { id: 'monitors', t: 'Monitors' }, { id: 'warmer', t: 'Warmer' }, { id: 'humid', t: 'Oxygen' }, { id: 'where', t: 'Where supplies are' }] },
     '211c': { title: 'Peds Room', items: [
       { id: 'humid', t: 'Humidified oxygen' }, { id: 'pulseox', t: 'Pulse oximeter' }, { id: 'syringe', t: 'Syringe pump and BD syringes' },
-      { id: 'bed', t: 'Bed' }, { id: 'position', t: 'Patient positioning' }, { id: 'teddy', t: 'Teddy bear book' }] },
+      { id: 'bed', t: 'Bed' }, { id: 'position', t: 'Patient positioning' }, { id: 'teddy', t: 'Teddy Bear Book (Pediatric Injectable Drugs)' }] },
     '211a': { title: 'Med-Surg Room', items: [{ id: 'folder', t: 'Patient education folder' }] },
   };
   // Where each check is in the room's 360° photo: [yaw, pitch, label side?, where it is].
