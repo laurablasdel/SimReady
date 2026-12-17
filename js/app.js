@@ -1207,7 +1207,6 @@
     const pool = {
       howsim: [
         mc('howsim', 'Someone is actually hurt or ill during a scenario. What do you say?', '“This is not a simulation.”', ['“Pause, please.”', '“Code blue.”', '“Time out.”'], 'Anyone can stop a scenario with that phrase. Call 911 for a life-threatening emergency.'),
-        mc('howsim', 'When do you complete the Simulation Survey?', 'At the end of the semester', ['Before prebrief', 'During the scenario', 'Only if you fail the Ready check']),
         mc('howsim', 'Where does most of the learning in simulation happen?', 'In the debrief', ['In the prebrief', 'Before you arrive', 'In the hallway afterwards'], 'Right after the scenario, faculty lead a structured discussion of what happened, why, and what you would do next time.'),
         mc('howsim', 'What do you do with a used needle?', 'Drop it straight into a red sharps container without recapping', ['Recap it, then put it on the tray', 'Leave it on the bed for faculty', 'Put it in the trash can'], 'Real needles are used in sim. Never recap.'),
         mc('howsim', 'You pulled a medication you did not give, for example an acetaminophen tablet. What do you do with it?', 'Return it to the external return bin by the medication machine', ['Throw it in the trash', 'Put it back in the machine drawer', 'Keep it in your pocket for later'], 'Unused medications go in the external return bin next to the medication dispensing machine. Simulated medications are not for human use and never leave the CSLC.'),
@@ -1234,6 +1233,7 @@
         mc('carts', 'Which supply set is for Levels II–IV only?', 'Blood infusion', ['Peripheral IV start', 'Subcutaneous injection', 'IM injection'], 'Gathering for a blood infusion is practiced at Levels II–IV.'),
       ],
       practice: [
+        mc('practice', 'You took a set of vital signs. Where do you go in the chart to document them?', 'The Worklist: check the Vital Signs box for that time, then Document', ['The Vital Signs Flowsheet tab', 'The nursing note', 'The MAR'], 'Vital signs are documented from the Worklist. The Flowsheet shows what has been charted, but you can’t enter vital signs there.'),
         mc('practice', 'In the practice chart, you give a scheduled medication on the MAR. What do you scan first?', 'The patient’s wristband', ['The medication label', 'The room number on the door', 'Nothing; you only tap Save'], 'Scan the wristband first to confirm the right patient, then scan each medication label, then Save.'),
         mc('practice', 'Where in the chart do you find the patient’s allergies and code status?', 'The patient panel beside the chart tabs', ['The nursing note', 'The vital signs flowsheet', 'The pump screen'], 'Special Indicators and Allergies sit in the patient panel beside the chart tabs, on every screen of the chart.'),
       ],
