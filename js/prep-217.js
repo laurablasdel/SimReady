@@ -23,6 +23,8 @@ window.SIMREADY_PREP['217'] = {
       what: 'Near the head of the bed. The same modular two-channel pump you practice on in SimReady.' },
     { id: 'simcab', at: [38.3, -39.4], name: 'SimCab Rx',
       what: 'Just inside the door. In 217 you get medications here, in the room, not from the hallway machine.' },
+    { id: 'cabinet', at: [11.3, -11.3, 'right'], name: 'Gray supply cabinet', photo: 'img/carts/217-cabinet.jpg', alt: 'The tall gray supply cabinet with glass doors in Room 217',
+      what: 'The tall gray cabinet with glass doors. In 217 this is where you get your IV fluids (normal saline and lactated Ringer’s), IV tubing, IV start supplies, syringes and kits such as the Foley tray. Fluids and supplies come from here, not the hallway.' },
     { id: 'chart', at: [-54.3, -6], name: 'Chart computer',
       what: 'On the small wood stand behind the IV pump. Where you chart, including the pre-op checklist.' },
     { id: 'crash', at: [66.2, -12.3], name: 'Crash cart',
