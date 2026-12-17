@@ -42,7 +42,7 @@ window.SIMREADY_ROOMS['211a'] = {
       info: 'Rolling patient tray table at the foot of the bed.',
       todo: 'Set up your supplies here at the bedside.',
       svg: `<rect class="table" x="142" y="186" width="160" height="18" rx="4"/>` },
-    { id: 'headwall', name: 'Headwall: oxygen and suction', label: [220, 504],
+    { id: 'headwall', name: 'Oxygen hookup', label: [220, 504],
       info: 'The wall behind the bed has working oxygen flowmeters and suction.',
       todo: 'Connect oxygen or suction here when your patient needs it.',
       svg: `<rect class="headwall" x="146" y="464" width="148" height="14" rx="3"/><circle class="o2" cx="170" cy="471" r="6"/><circle class="o2" cx="188" cy="471" r="6"/><rect class="suction" x="236" y="465" width="22" height="12" rx="3"/><rect class="suction" x="262" y="465" width="22" height="12" rx="3"/>` },

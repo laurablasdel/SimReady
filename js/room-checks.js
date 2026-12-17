@@ -62,10 +62,10 @@ window.SIMREADY_CHECKS = (function () {
   // Shared checks use "s-" + id; room checks use "r-" + id. Anything not listed here is shown as "On sim day, also check".
   const PLACES = {
     '211a': {
-      's-monitor': [176, -7, 'right', 'Bedside monitor, right of the headwall.'],
+      's-monitor': [176, -7, 'right', 'Bedside monitor, right of the oxygen hookup.'],
       's-phone': [-132, -34, 'below', 'On the medication cart, left of the keyboard.'],
       's-calc': [-153, -11, null, 'The whiteboard.'],
-      's-o2': [161.5, -3, null, 'The headwall behind the bed.'],
+      's-o2': [161.5, -3, null, 'The oxygen hookup behind the bed.'],
       's-extra': [-55, -40, null, 'The white wire cart by the door.'],
       's-tempbg': [167.1, -3.3, null, ''],
     },
