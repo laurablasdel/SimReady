@@ -37,7 +37,7 @@ window.SIMREADY_ROOMS['211c'] = {
       info: 'Hospital crib with the SimBaby infant manikin, near the control room window.',
       todo: 'Assess and care for your infant patient here. Keep the crib rails up whenever you step away.',
       svg: `<rect class="bed" x="40" y="252" width="90" height="90" rx="8"/><rect class="blanket" x="48" y="260" width="74" height="50" rx="6"/><circle class="head" cx="85" cy="324" r="11"/><ellipse class="body" cx="85" cy="296" rx="14" ry="18"/>` },
-    { id: 'headwall', move: [0, -2], name: 'Headwall: oxygen and suction', label: [240, 384],
+    { id: 'headwall', move: [0, -2], name: 'Oxygen hookup', label: [240, 384],
       info: 'The wall behind the beds has working oxygen flowmeters and suction.',
       todo: 'Connect oxygen or suction here when your patient needs it.',
       svg: `<rect class="headwall" x="150" y="344" width="180" height="14" rx="3"/><circle class="o2" cx="174" cy="351" r="6"/><circle class="o2" cx="192" cy="351" r="6"/><rect class="suction" x="280" y="345" width="20" height="12" rx="3"/><rect class="suction" x="304" y="345" width="20" height="12" rx="3"/>` },
