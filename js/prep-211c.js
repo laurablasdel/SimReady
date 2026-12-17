@@ -1,11 +1,11 @@
-// Sim-day prep: Room 211-C Pediatrics. DRAFT for review by the Simulation Technician (2026-12-17).
+// Sim-day prep: Room 211-C Pediatrics. Orders approved by the Simulation Technician, 2026-12-17.
 // Riley Carter is a fictional practice patient (not one of the CSLC's sim patients).
 // The pump practices live in trainers/pump/js/simready-scenarios.js ("pedsSyr" and "pedsMod").
 window.SIMREADY_PREP = window.SIMREADY_PREP || {};
 window.SIMREADY_PREP['211c'] = {
   title: 'Room 211-C · Pediatrics',
   label: '211-C',
-  draft: true,
+  draft: false, // approved 2026-12-17
   home: 'What makes 211-C different, the syringe pump and the modular pump.',
   time: 'About 25 min',
   intro: 'Before your pediatric simulation, get to know what makes Room 211-C different, then practice both pumps you will use with a child: the syringe pump for a small-volume antibiotic and the modular pump for maintenance fluid.',
