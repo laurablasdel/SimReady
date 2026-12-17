@@ -153,7 +153,7 @@
       const s = Store.session();
       const pts = Model.allPatients().filter(Screens.canSee);
       const instructor = Store.instructorUnlocked();
-      const levels = [1, 2, 3];
+      const lvq = new URLSearchParams(location.search).get('level'); const levels = /^[0-4]$/.test(lvq || '') ? [Number(lvq)] : [1, 2, 3];   // SimReady: only the student's level
       if (levelTab == null) levelTab = pts.some(p => p.level === 3) ? 3 : (pts[0] && pts[0].level) || 3;
       const shown = pts.filter(p => (p.level || 3) === levelTab);
       const now = Date.now();

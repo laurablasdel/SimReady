@@ -7,6 +7,10 @@
 
   const STATUS_TEXT = { given: 'Given', notgiven: 'Not given', due: 'Due', overdue: 'Overdue', future: 'Scheduled', notdue: 'Not due today', notyet: 'Starts tomorrow — not available yet', dc: 'DC\'d', hold: 'Held' };
   const INFUSION_ACTIONS = ['Started / hung', 'Rate verified', 'Rate change', 'Paused', 'Resumed', 'Bolus completed', 'Stopped / discontinued'];
+  const TIMING = {
+    late: ['Patient off the unit for a test or procedure', 'Patient asked for a later time', 'Waiting on the medication from pharmacy', 'Higher-priority patient care', 'Other (explain in Comment)'],
+    early: ['Provider asked for the dose now', 'Patient leaving the unit for a test or procedure', 'Other (explain in Comment)']
+  };
   const NOT_GIVEN = ['Held — hold parameters met', 'Held — provider notified', 'Patient refused', 'Patient NPO', 'Patient off unit', 'Medication unavailable', 'Clarification needed with provider', 'Allergy — not given', 'Other (see comment)'];
   const SITES = ['', 'Right arm', 'Left arm', 'Right hand', 'Left hand', 'Abdomen — RUQ', 'Abdomen — LUQ', 'Abdomen — RLQ', 'Abdomen — LLQ', 'Right thigh', 'Left thigh', 'Right deltoid', 'Left deltoid', 'Right ventrogluteal', 'Left ventrogluteal', 'PIV — right', 'PIV — left', 'Central line', 'Other'];
   const PRE = {
@@ -231,7 +235,7 @@
         <div><strong>${esc(m.freq)} ${t}</strong></div>
         ${cur ? `<div><strong>Current Dose: ${esc(cur)}</strong></div>` : ''}
         <div class="mg-give">Give: ${esc(m.dose)}</div>
-        ${m.indication ? `<div class="mg-give">PRN Reason: ${esc(m.indication)}</div>` : ''}
+        ${m.indication ? `<div class="mg-give">${m.type === 'prn' ? 'PRN Reason' : 'Indication'}: ${esc(m.indication)}</div>` : ''}
         <div class="mg-rx">Rx#: ${esc(m.barcode)}</div>
         ${icons(p, m)}
         ${m.instructions ? `<div class="mg-label"><strong>Label Comments:</strong> ${esc(m.instructions)}</div>` : ''}
@@ -483,10 +487,11 @@
     const conflicts = Model.allergyConflicts(p, med);
     const now = p.clock.now();
     const warnings = [];
+    let offTime = '';
     if (med.status !== 'Active') warnings.push(`This order is <strong>${esc(med.status)}</strong>${med.holdReason ? ': ' + esc(med.holdReason) : ''}. Do not administer without a current, active order.`);
     if (mode === 'dose' && dt) {
       const diff = Math.round((now - dt.time) / 60000);
-      if (Math.abs(diff) > C.medWindowMinutes) warnings.push(`Dose is <strong>${Math.abs(diff)} minutes ${diff < 0 ? 'early' : 'late'}</strong> (scheduled ${U.fmtTime(dt.time)}). Document the reason.`);
+      if (Math.abs(diff) > C.medWindowMinutes) { offTime = diff < 0 ? 'early' : 'late'; warnings.push(`Dose is <strong>${Math.abs(diff)} minutes ${offTime}</strong> (scheduled ${U.fmtTime(dt.time)}). Choose the reason it is ${offTime}.`); }
       if (dt.notToday) warnings.push('This medication is not due today.');
     }
     if (mode === 'prn' && med.minIntervalHr) {
@@ -538,6 +543,7 @@
           ${mode === 'prn' ? `<label class="field"><span>PRN reason</span><input name="prnReason" value="${esc(med.indication || '')}"></label>` : ''}
         </div>
         ${med.weightDose ? `<div class="wcalc" data-wcalc>= ${esc(Views.protocol.bolusCalc(p, med, (Scan.parseDose(med.dose) || {}).value))}</div>` : ''}
+        ${offTime ? `<label class="field given-only"><span>Reason the dose is ${offTime}</span><select name="timingReason" data-off="${offTime}">${UI.options(TIMING[offTime])}</select></label>` : ''}
         <label class="field not-given" hidden><span>Reason not given</span><select name="reason">${UI.options(NOT_GIVEN)}</select></label>
         ${med.highAlert ? `<label class="check"><input type="checkbox" name="doubleCheck" data-single="1"> Independent double check completed (high-alert medication)</label>
           <label class="field"><span>Second RN / verifier</span><input name="verifier"></label>` : ''}`;
@@ -556,7 +562,7 @@
   function wireItem(el, p, med, mode) {
     const q = sel => el.querySelector(sel);
     const act = q('select[name="action"]');
-    if (act && mode === 'dose') act.addEventListener('change', () => { q('.not-given').hidden = act.value !== 'Not Given'; });
+    if (act && mode === 'dose') act.addEventListener('change', () => { q('.not-given').hidden = act.value !== 'Not Given'; const g = q('.given-only'); if (g) g.hidden = act.value === 'Not Given'; });
     const wc = q('[data-wcalc]');
     if (wc) el.addEventListener('input', () => {
       if (med.weightDose) { const n = Number(q('[name="dose"]').value); wc.textContent = n ? '= ' + Views.protocol.bolusCalc(p, med, n) : 'Enter the dose you calculated from the protocol weight.'; }
@@ -584,6 +590,8 @@
     if (given && conflicts.length && !v.allergyOverride) return fail('Allergy alert: review the alert. Either choose "Not Given" or document an override.');
     if (given && conflicts.length && !v.allergyReason) return fail('Enter the allergy override reason.');
     if (mode === 'dose' && v.action === 'Not Given' && !v.reason) return fail('Select the reason the dose was not given.');
+    const offSel = el.querySelector('[name="timingReason"]');
+    if (given && offSel && !v.timingReason) return fail(`Select the reason the dose is ${offSel.dataset.off}.`);
     if (given && med.highAlert && !v.doubleCheck) return fail('High-alert medication: document the independent double check.');
     // Weight-based protocol doses must be entered and are checked against the protocol limits.
     let weightNote = '';
@@ -624,7 +632,7 @@
       data: {
         medId: med.id, medName: med.name, doseKey: dt ? dt.key : null, prn: mode === 'prn', infusion: mode === 'infusion',
         action: v.action,
-        dose: v.dose, route: v.route, site: v.site, rate: v.rate, prnReason: v.prnReason, reason: v.action === 'Not Given' ? v.reason : '',
+        dose: v.dose, route: v.route, site: v.site, rate: v.rate, prnReason: v.prnReason, reason: v.action === 'Not Given' ? v.reason : (given && v.timingReason ? v.timingReason : ''),
         scan: { patient: sc.ptOK ? 'verified' : 'not scanned', med: medOK ? 'verified' : 'not scanned', units: scans.map(x => x.code), unableReason: sc.noScan ? sc.noScanReason : '' },
         override: (sc.noScan || (conflicts.length && v.allergyOverride)) ? true : false,
         allergyOverride: conflicts.length && v.allergyOverride ? v.allergyReason : '',
@@ -780,16 +788,21 @@
   }
 
   function effectiveness(p, med, refId) {
+    const doseEntry = Store.doc(p.id).mar.find(e => e.id === refId);
+    const doseTime = doseEntry ? doseEntry.time : p.clock.now();
+    const earliest = doseTime + 30 * 60000;
     UI.modal({
       title: 'PRN Effectiveness — ' + med.name,
-      body: `<div class="form-grid">
-          ${UI.timeField(p, 'Date/time reassessed')}
+      body: `<p class="muted small">Recheck 30 to 60 minutes after the dose (given at ${U.fmtTime(doseTime)}). For practice, the time is set to 30 minutes after the dose.</p>
+        <div class="form-grid">
+          ${UI.timeField(p, 'Date/time reassessed').replace(/value="[^"]*"/, 'value="' + U.toInput(Math.max(earliest, 0)) + '"')}
           <label class="field"><span>Response</span><select name="response">${UI.options(['Effective', 'Partially effective', 'Not effective'], null, false)}</select></label>
           <label class="field"><span>Pain score after (if applicable)</span><input type="number" name="painAfter" min="0" max="10"></label>
         </div>
         <label class="field"><span>Comment</span><textarea name="comment" rows="2"></textarea></label>`,
       buttons: [{ label: 'Cancel' }, { label: 'Save', cls: 'btn-primary', onClick: api => {
         const v = U.formValues(api.el);
+        if (UI.readTime(p, api.el) < earliest) { UI.toast('Reassess at least 30 minutes after the dose (' + U.fmtTime(earliest) + ' or later).'); return false; }
         Store.add(p.id, 'mar', { medId: med.id, medName: med.name, action: 'Effectiveness', refId, response: v.response, painAfter: v.painAfter, comment: v.comment }, UI.readTime(p, api.el), p.clock.now());
         UI.toast('Reassessment documented.');
         App.render();

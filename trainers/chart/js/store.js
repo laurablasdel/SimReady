@@ -38,6 +38,9 @@
     scenarioStart(pid) {
       let s = read('sim.' + pid, null);
       if (!s) { s = { realStart: Date.now() }; write('sim.' + pid, s); if (shared()) Shared.startClock(pid, s.realStart); }
+      else if (pid === 'practice' && !shared() && Date.now() - s.realStart > 2 * 3600000 && !((read('doc.' + pid, {}).mar || []).length)) {
+        s = { realStart: Date.now() }; write('sim.' + pid, s);
+      }
       return s.realStart;
     },
     restartScenario(pid) { const t = Date.now(); write('sim.' + pid, { realStart: t }); if (shared()) Shared.restartClock(pid, t); },

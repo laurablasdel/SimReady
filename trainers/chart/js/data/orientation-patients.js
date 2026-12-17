@@ -7,8 +7,9 @@
  *   prac-cbc     the lab panel holding the latest Hgb (11.8)
  *   prac-apap    the PRN medication
  * Times work as in js/data/patients.js (scenarioStart = the time the chart opens at).
- * The scheduled meds use fixedTimes with a dose at "at: 0", so they are due whenever a student
- * opens the chart (instead of at 0900 real time, which would be overdue in an afternoon class).
+ * The scheduled meds use fixedTimes. Dose "at" minutes count from admission (1800 the day before),
+ * so "at: 900" is the scenario start: the doses are due whenever a student opens the chart
+ * (instead of at 0900 real time, which would be overdue in an afternoon class).
  */
 window.SIM_PATIENTS = [
   {
@@ -70,9 +71,9 @@ window.SIM_PATIENTS = [
     meds: [
       { id: 'prac-ns', name: '0.9% Sodium chloride', dose: '75 mL/hr', route: 'IV', freq: 'Continuous', type: 'continuous', rate: '75 mL/hr', ordered: { time: '18:00', day: -1 } },
       { id: 'prac-ceftriaxone', name: 'Ceftriaxone', dose: '1 g', route: 'IVPB', freq: 'Daily', type: 'scheduled', tags: ['cephalosporin'], indication: 'Pneumonia', ordered: { time: '18:00', day: -1 },
-        fixedTimes: true, doses: [{ at: 0 }, { at: 1440 }] },
+        fixedTimes: true, doses: [{ at: 900 }, { at: 2340 }] },
       { id: 'prac-lisinopril', name: 'Lisinopril', dose: '10 mg', route: 'PO', freq: 'Daily', type: 'scheduled', preAssess: ['SBP', 'HR'], holdIf: [{ p: 'SBP', op: '<', v: 100 }], ordered: { time: '18:00', day: -1 },
-        fixedTimes: true, doses: [{ at: 0 }, { at: 1440 }] },
+        fixedTimes: true, doses: [{ at: 900 }, { at: 2340 }] },
       { id: 'prac-apap', name: 'Acetaminophen', dose: '650 mg', route: 'PO', freq: 'Every 6 hours PRN', type: 'prn', indication: 'Pain or temperature > 100.4 °F', preAssess: ['Pain'], minIntervalHr: 6, ordered: { time: '18:00', day: -1 } }
     ],
     vitals: [
@@ -81,12 +82,12 @@ window.SIM_PATIENTS = [
     ],
     labs: [
       { id: 'prac-cbc0', panel: 'Complete Blood Count', time: '19:00', day: -1, results: [
-        { t: 'WBC', v: 15.6, u: 'x10³/µL', lo: 4.5, hi: 11 },
+        { t: 'WBC', v: 12.1, u: 'x10³/µL', lo: 4.5, hi: 11 },
         { t: 'Hgb', v: '12.1', u: 'g/dL', lo: 12, hi: 16 },
         { t: 'HCT', v: 36, u: '%', lo: 36, hi: 46 },
         { t: 'Platelets', v: 248, u: 'x10³/µL', lo: 150, hi: 400 }] },
       { id: 'prac-cbc', panel: 'Complete Blood Count', time: '05:00', results: [
-        { t: 'WBC', v: 14.2, u: 'x10³/µL', lo: 4.5, hi: 11 },
+        { t: 'WBC', v: 15.2, u: 'x10³/µL', lo: 4.5, hi: 11 },
         { t: 'Hgb', v: '11.8', u: 'g/dL', lo: 12, hi: 16 },
         { t: 'HCT', v: 35, u: '%', lo: 36, hi: 46 },
         { t: 'Platelets', v: 255, u: 'x10³/µL', lo: 150, hi: 400 }] },
@@ -114,3 +115,9 @@ window.SIM_PATIENTS = [
     events: []
   }
 ];
+
+// SimReady: ?level=N shows the practice patient under the student's own level on the status board.
+(function () {
+  const lv = new URLSearchParams(location.search).get('level');
+  if (lv !== null && /^[0-4]$/.test(lv)) window.SIM_PATIENTS.forEach(function (pt) { if (pt.id === 'practice') pt.level = Number(lv); });
+})();

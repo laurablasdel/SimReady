@@ -1077,7 +1077,8 @@
     {
       const short = String(state.level) === '2';
       const total = short ? 3 : 9;
-      const qs = short ? '?tasks=open,vitals,sched' : '';
+      const lvq = /^[0-4]$/.test(String(state.level)) ? 'level=' + state.level : '';
+      const qs = '?' + [short ? 'tasks=open,vitals,sched' : '', lvq].filter(Boolean).join('&');
       const panel = h(`<section class="panel pump-panel" aria-labelledby="chart-h">
           <h2 class="ph" id="chart-h">Practice chart</h2>
           <p class="levels">Chart on Taylor Morgan, the same practice patient from the Patient ID check and the SBAR call. Sign in with your name, then follow the task list beside the chart. <b>Show me</b> points to the next thing to tap.</p>
