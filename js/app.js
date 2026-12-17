@@ -127,6 +127,7 @@
   let openPanos = [];
   function makePano(el, P, names, onPick) {
     if (!window.pannellum) { el.innerHTML = '<p class="pano-fail">The 360° photo could not load. Use the Map view.</p>'; return null; }
+    el.setAttribute('role', 'region'); el.setAttribute('aria-label', '360° photo. Use the arrow keys to look around, and Tab to reach each dot.');
     const v = window.pannellum.viewer(el, {
       type: 'equirectangular', panorama: P.src, autoLoad: true, compass: false, showFullscreenCtrl: true,
       yaw: P.yaw || 0, pitch: -8, hfov: 100, minHfov: 50, maxHfov: 110,
@@ -294,7 +295,7 @@
     const quiz = body.getElementById('quiz');
     const answers = {};
     QUIZ.forEach((item, i) => {
-      const q = h(`<div class="q" id="q${i}"><p>${i + 1}. ${esc(item.q)}</p><div class="row" role="group" aria-label="Question ${i + 1}">
+      const q = h(`<div class="q" id="q${i}"><p id="qt-a-${i}">${i + 1}. ${esc(item.q)}</p><div class="row" role="group" aria-labelledby="qt-a-${i}">
         <button class="btn" type="button" data-v="true" aria-pressed="false">True</button>
         <button class="btn" type="button" data-v="false" aria-pressed="false">False</button></div>
         <p class="fb" aria-live="polite"></p></div>`).firstElementChild;
@@ -369,7 +370,7 @@
     const answers = {};
     QS.forEach((item, i) => {
       const opts = shuffle([item.a, ...pickN(ROLES.map((r) => r.id).filter((x) => x !== item.a), 3)]);
-      const q = h(`<div class="q"><p>${i + 1}. ${esc(item.q)}</p><div class="row" role="group" aria-label="Question ${i + 1}">${opts.map((o) => `<button class="btn" type="button" data-v="${o}" aria-pressed="false">${esc(name(o))}</button>`).join('')}</div><p class="fb" aria-live="polite"></p></div>`).firstElementChild;
+      const q = h(`<div class="q"><p id="qt-b-${i}">${i + 1}. ${esc(item.q)}</p><div class="row" role="group" aria-labelledby="qt-b-${i}">${opts.map((o) => `<button class="btn" type="button" data-v="${o}" aria-pressed="false">${esc(name(o))}</button>`).join('')}</div><p class="fb" aria-live="polite"></p></div>`).firstElementChild;
       q.querySelectorAll('button').forEach((b) => b.onclick = () => {
         const ok = b.dataset.v === item.a;
         answers[i] = ok;
@@ -972,7 +973,7 @@
     }
     const rules = body.getElementById('mk-rules');
     M.RULES.forEach((item, i) => {
-      const q = h(`<div class="q"><p>${i + 1}. ${esc(item.q)}</p><div class="row" role="group" aria-label="Question ${i + 1}">
+      const q = h(`<div class="q"><p id="qt-c-${i}">${i + 1}. ${esc(item.q)}</p><div class="row" role="group" aria-labelledby="qt-c-${i}">
         <button class="btn" type="button" data-v="true" aria-pressed="false">Okay</button>
         <button class="btn" type="button" data-v="false" aria-pressed="false">Not okay</button></div>
         <p class="fb" aria-live="polite"></p></div>`).firstElementChild;
@@ -1019,7 +1020,7 @@
       const pumpDone = () => REQ.every((x) => state.tools[x.id]);
       state.tools.pump = pumpDone();
       const pumpPanel = h(`<section class="panel pump-panel" aria-labelledby="pump-h">
-          <h3 id="pump-h">IV infusion pump</h3>
+          <h2 class="ph" id="pump-h">IV infusion pump</h2>
           <p class="levels">This is the two-channel modular pump used in the Simulation &amp; Learning Center: Channel A on the left, Channel B on the right. Finish the first three activities to check the pump off.</p>
           <p class="levels">${esc(pumpTip)}</p>
           <ol class="pump-acts">${ACTS.map((x) => `<li class="pump-act${state.tools[x.id] ? ' done' : ''}" data-act="${x.id}">
@@ -1076,7 +1077,7 @@
       const total = short ? 3 : 9;
       const qs = short ? '?tasks=open,vitals,sched' : '';
       const panel = h(`<section class="panel pump-panel" aria-labelledby="chart-h">
-          <h3 id="chart-h">Practice chart</h3>
+          <h2 class="ph" id="chart-h">Practice chart</h2>
           <p class="levels">Chart on Taylor Morgan, the same practice patient from the Patient ID check and the SBAR call. Sign in with your name, then follow the task list beside the chart. <b>Show me</b> points to the next thing to tap.</p>
           <p class="levels">${short ? 'Level 2: 3 tasks. Open your patient, chart a set of vital signs and give a scheduled medication.' : '9 tasks: allergies and code status, a lab result, a new order, vital signs, an assessment, a scheduled and a PRN medication, and a nursing note.'}</p>
           <p class="levels" id="chart-status" aria-live="polite">${state.tools.chart ? '\u2713 Practice chart complete. You can keep practicing.' : 'About ' + (short ? 10 : 25) + ' minutes. Your charting stays on this device.'}</p>
@@ -1108,7 +1109,7 @@
       const slot = body.getElementById('simcab-slot');
       const panel = h(`<section class="panel simcab-panel" aria-labelledby="scx-h"><div class="row">
           <img src="img/simcab/cabinet.jpg" alt="The SimCab Rx medication cart in Room 217, with its monitor on top and numbered drawers below." width="120" height="167" style="border-radius:6px">
-          <div style="flex:1;min-width:220px"><h3 id="scx-h">SimCab Rx · Room 217</h3>
+          <div style="flex:1;min-width:220px"><h2 class="ph" id="scx-h">SimCab Rx · Room 217</h2>
           <p class="levels">In 217 you get medications from the SimCab Rx in the room. Walk through one dose, start to finish.</p>
           <p class="levels" id="scx-status">${state.tools.simcab ? '✓ Walkthrough complete.' : 'About 4 minutes.'}</p>
           <button class="btn primary" id="scx-start">${state.tools.simcab ? 'Practice again' : 'Start SimCab Rx practice'}</button></div></div>
@@ -1126,7 +1127,7 @@
     // Clinical cabinet practice (optional): the MedStation trainer runs inside SimReady (trainers/medstation).
     // It practices Pyxis-style and Omnicell-style cabinets used at clinical sites; it is not the hallway SimServe Rx.
     TOOLS.forEach((t) => {
-      const el = h(`<section class="panel pump-panel" aria-labelledby="tool-${t.id}-h"><h3 id="tool-${t.id}-h">${esc(t.name)}</h3>
+      const el = h(`<section class="panel pump-panel" aria-labelledby="tool-${t.id}-h"><h2 class="ph" id="tool-${t.id}-h">${esc(t.name)}</h2>
         <p class="levels">${esc(t.note)}</p>
         <div class="row"><button class="btn" data-open>${'Open cabinet practice'}</button><button class="btn" data-full hidden>Full screen</button></div>
         <div data-mount></div></section>`).firstElementChild;
@@ -1603,7 +1604,7 @@
         </div>
         <aside class="chart-card" aria-label="Your patient">
           <span class="kicker">Before you call</span>
-          <h3>Taylor Morgan · Room ${P.room}</h3>
+          <h2>Taylor Morgan · Room ${P.room}</h2>
           <dl>
             <dt>Age</dt><dd>58</dd><dt>Admitted</dt><dd>Last evening, from the ED</dd><dt>Diagnosis</dt><dd>Right lower lobe pneumonia</dd>
             <dt>Treatment</dt><dd>Ceftriaxone 1 g IV daily</dd><dt>Code</dt><dd>Full code</dd><dt>Allergy</dt><dd>Sulfa (rash)</dd>
@@ -1776,6 +1777,7 @@
       root.querySelectorAll('[data-room]').forEach((b) => b.setAttribute('aria-selected', b.dataset.room === k));
       openPanos.forEach((v) => { try { v.destroy(); } catch {} }); openPanos = []; pEl.innerHTML = '';
       const P = (window.SIMREADY_ROOMS||{})[k].photo;
+      pEl.setAttribute('role', 'region'); pEl.setAttribute('aria-label', '360° photo. Use the arrow keys to look around, and Tab to reach each dot.');
       viewer = window.pannellum ? window.pannellum.viewer(pEl, { type: 'equirectangular', panorama: P.src, autoLoad: true, compass: false, showFullscreenCtrl: false, yaw: P.yaw || 0, pitch: -8, hfov: 100, minHfov: 40, maxHfov: 110, minPitch: -70, maxPitch: 60, mouseZoom: true, hotSpots: [] }) : null;
       if (viewer) { openPanos.push(viewer); viewer.on('load', drawDots); }
       drawList();
