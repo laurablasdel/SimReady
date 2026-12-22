@@ -53,7 +53,7 @@
     { id: 'howsim', time: '0700', short: 'Report', title: 'Report', kicker: 'How simulation works', mins: 4, tone: 'paper',
       objective: 'Know the five steps of simulation, what to bring and how to stay safe.', why: 'Arrive prepared, and know that anyone can stop everything with “This is not a simulation.”', render: renderHowSim },
     { id: 'roles', time: '0710', short: 'Your role', title: 'Your role on the team', kicker: 'Roles and duties', mins: 4, tone: 'paper',
-      objective: 'Know the seven sim roles, what each one does, and where to find your assignment.', why: 'Everyone knows their job when the scenario starts.', render: renderRoles },
+      objective: 'Know the sim roles, what each one does, and where to find your assignment.', why: 'Everyone knows their job when the scenario starts.', render: renderRoles },
     { id: 'map', time: '0715', short: 'Find your unit', title: 'Find your unit', kicker: 'Simulation Suite 211', mins: 3, tone: 'paper',
       objective: 'Find your room, the medication machine, IV fluids and the debrief room.', why: 'No time lost looking for your room or supplies on sim day.', render: renderMap },
     { id: 'room', time: '0730', short: 'Room check', title: 'Room safety check', kicker: 'Before you touch the patient', mins: 7, tone: 'night',
@@ -350,8 +350,15 @@
 
   // ---- 0710 Your role: roles and duties (faculty Simulation Orientation Checklist) ----
   function renderRoles() {
-    const C = window.SIMREADY_CHECKS, ROLES = C.ROLES;
-    const QS = [
+    const C = window.SIMREADY_CHECKS, L3 = levelNum() === 3, ROLES = L3 ? C.ROLES_L3 : C.ROLES;
+    const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][ROLES.length];
+    const QS = L3 ? [
+      { q: 'Who leads the assessment and coordinates care at the bedside?', a: 'primary' },
+      { q: 'An antibiotic is due and the Primary Nurse is finishing the assessment. Who can verify the order and give it?', a: 'secondary' },
+      { q: 'The patient becomes unresponsive and an emergency team is called. Who responds and helps stabilize?', a: 'met' },
+      { q: 'The team isn’t sure who to call about a change in the patient. Who helps with questions and escalation?', a: 'charge' },
+      { q: 'Who shares the family’s concerns or what they noticed about the patient?', a: 'family' },
+    ] : [
       { q: 'An antibiotic is due. Who verifies the order and gives it?', a: 'med' },
       { q: 'Who leads the assessment and coordinates care at the bedside?', a: 'primary' },
       { q: 'The team needs to record the assessment, the medication given and how the patient responded. Whose job is it?', a: 'doc' },
@@ -365,9 +372,9 @@
       <section class="rl-board" aria-labelledby="rl-board-h">
         <div><span class="kicker">On sim day</span><h2 id="rl-board-h">Find your role on the assignment board</h2>
           <p>Faculty post everyone’s role on the <b>assignment board</b> before the scenario. Pick up the <b>badge</b> for your role and wear it so the team, and the faculty watching, know who is doing what. Roles change between scenarios, so learn them all.</p></div>
-        <div class="rl-badge" aria-hidden="true"><span>SIM ROLE</span><b>Med Nurse</b><small>Verifies orders · gives meds</small></div>
+        <div class="rl-badge" aria-hidden="true"><span>SIM ROLE</span>${L3 ? '<b>Primary Nurse</b><small>Leads assessment · coordinates care</small>' : '<b>Med Nurse</b><small>Verifies orders · gives meds</small>'}</div>
       </section>
-      <div class="section-title"><h2>The seven roles</h2></div>
+      <div class="section-title"><h2>The ${NUM} roles</h2></div>
       <ul class="rl-cards">${ROLES.map((r) => `<li><b>${esc(r.name)}</b><span>${esc(r.duty)}</span></li>`).join('')}</ul>
       <div class="section-title"><h2>Match each role to its duty</h2></div>
       <p>Select a role, then select its duty. Matched pairs turn green.</p>
@@ -397,7 +404,7 @@
       if (d.dataset.duty === pickRole) {
         matched.add(pickRole); mfb.className = 'fb ok'; mfb.innerHTML = `<strong>✓ Match.</strong> ${esc(name(pickRole))}: ${esc(ROLES.find((x) => x.id === pickRole).duty)}`;
         pickRole = null; drawMatch();
-        if (matched.size === ROLES.length) { mfb.innerHTML = '<strong>✓ All seven matched.</strong> Now try some situations.'; quizWrap.hidden = false; quizWrap.querySelector('h2').setAttribute('tabindex', '-1'); quizWrap.querySelector('h2').focus(); }
+        if (matched.size === ROLES.length) { mfb.innerHTML = `<strong>✓ All ${NUM} matched.</strong>`+' Now try some situations.'; quizWrap.hidden = false; quizWrap.querySelector('h2').setAttribute('tabindex', '-1'); quizWrap.querySelector('h2').focus(); }
         else colR.querySelector('button:not([disabled])')?.focus();
       } else { mfb.className = 'fb no'; mfb.innerHTML = `<strong>Not that one.</strong> That duty belongs to another role. Try again.`; }
     });
@@ -1271,7 +1278,7 @@
       ],
       roles: [
         mc('roles', 'A medication is on the calculation sheet and the machine lets you pull it. Can you give it?', 'Not until you verify there is an active order', ['Yes, the machine checks the order', 'Yes, if it’s on the calculation sheet', 'Yes, if the Med Nurse agrees'], 'A calculation sheet or the medication machine does not mean there is an order. Verify the active order.', true),
-        mc('roles', 'Which role verifies orders and medication safety, and gives medications?', 'Med Nurse', ['Primary Nurse', 'Documentation Nurse', 'Charge Nurse'], 'The Med Nurse verifies orders and medication safety and gives medications.'),
+        levelNum() === 3 ? mc('roles', 'On your Level 3 team, who gives medications, performs interventions and documents?', 'The Primary and Secondary Nurse', ['A separate Med Nurse', 'The Charge Nurse', 'The MET/Code Team'], 'At Level 3, the Primary and Secondary Nurse share medications, interventions and documentation.') : mc('roles', 'Which role verifies orders and medication safety, and gives medications?', 'Med Nurse', ['Primary Nurse', 'Documentation Nurse', 'Charge Nurse'], 'The Med Nurse verifies orders and medication safety and gives medications.'),
         mc('roles', 'Where do you find your role on sim day?', 'On the assignment board', ['In your prep work', 'You choose when you arrive', 'In the debrief room'], 'Faculty post roles on the assignment board; wear the badge for your role.'),
       ],
       map: [

@@ -34,6 +34,11 @@ window.SIMREADY_CHECKS = (function () {
     { id: 'charge', name: 'Charge Nurse', duty: 'Supports team workflow; helps with questions and escalation.' },
     { id: 'met', name: 'MET/Code Team', duty: 'Responds to emergencies; assists with stabilization.' },
   ];
+  // Level 3 teams: the Primary and Secondary Nurse share medications, interventions and documentation.
+  const ROLES_L3 = [
+    { id: 'primary', name: 'Primary Nurse', duty: 'Leads assessment and coordinates care; shares medications, interventions and documentation with the Secondary Nurse.' },
+    { id: 'secondary', name: 'Secondary Nurse', duty: 'Works with the Primary Nurse to verify orders, give medications, perform interventions and document.' },
+  ].concat(ROLES.filter((r) => ['family', 'charge', 'met'].includes(r.id)));
   const SHARED = [
     { id: 'monitor', t: 'Monitor and vital signs' },
     { id: 'phone', t: 'Phone: state who you are and who you are calling' },
@@ -121,5 +126,5 @@ window.SIMREADY_CHECKS = (function () {
     '211e': { 'r-where': 'The wooden cabinet and the medication cart.' },
   };
   const ROOM_ORDER = ['217', '211e', '211c', '211a'];
-  return { FLOW, BASIC1, BASIC2, ROLES, SHARED, ROOM, ROOM_ORDER, PLACES, LATER };
+  return { FLOW, BASIC1, BASIC2, ROLES, ROLES_L3, SHARED, ROOM, ROOM_ORDER, PLACES, LATER };
 })();
