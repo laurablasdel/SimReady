@@ -729,7 +729,7 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
   let poleSel = null;
   function renderPole(S) {
     const list = scn.bags || [];
-    const shelf = `<div class="pole-shelf"><h4>Supply tray: IV bags</h4><p>Select a bag, then choose which hook to hang it on. It appears on the pole above the pump.</p><div class="pole-bags">${list.map((bg, i) =>
+    const shelf = `<div class="pole-shelf"><h4>Supply tray: IV bags</h4><p>Select a bag, then choose <b>Hang here</b> on a channel below, or tap a hook on the pole.</p><div class="pole-bags">${list.map((bg, i) =>
       `<button class="pole-bag${bg.secondary ? " sec" : ""}" data-pole="pick" data-i="${i}" aria-pressed="${poleSel === i}"><span class="mini-bag" aria-hidden="true" style="--tint:${fluidTint(bg.name)}"><i></i></span><span class="pb-txt">${bg.name}<small>${bg.secondary ? "Piggyback (secondary set)" : "Primary (pump set)"}</small></span></button>`).join("")}</div></div>`;
     const sel = poleSel != null ? list[poleSel] : null;
     const cols = CHANNEL_IDS.map((id) => {
@@ -995,7 +995,16 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
     }
   }
 
+  // Pole practice: the bedside controls sit above the pole and pump so students don't scroll down for them.
+  function placeBedside(top) {
+    const sec = $(".bedside"), wrap = $(".pump-wrap");
+    if (!sec || !wrap) return;
+    sec.classList.toggle("top", top);
+    if (top && sec.nextElementSibling !== wrap) wrap.before(sec);
+    if (!top && wrap.nextElementSibling !== sec) wrap.after(sec);
+  }
   function renderBedside(S) {
+    placeBedside(!!(scn && scn.pole));
     if (scn && scn.pole) return renderPole(S);
     const html = CHANNEL_IDS.map((id) => {
       const ch = S.channels[id], b = ch.bedside;

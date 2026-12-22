@@ -71,7 +71,7 @@
       <p class="policy">Hang and prime each bag, load each set in the right module, and hang the piggyback above Channel A's primary.</p>`,
     goals: [
       { text: "Channel A: hang the 0.9% sodium chloride, spike and prime it",
-        how: ["On the IV pole, select the <b>0.9% Sodium Chloride</b> bag, then <b>Hang here</b> on Channel A.", "Press <b>Spike &amp; prime</b>."],
+        how: ["In the Supply tray, select the <b>0.9% Sodium Chloride</b> bag, then <b>Hang here</b> on Channel A.", "Press <b>Spike &amp; prime</b>."],
         check: (S) => bagIs(S.channels.A.bedside, NS) && S.channels.A.bedside.primed,
         wrong: (S) => { const b = S.channels.A.bedside; return b.primaryBagName && !bagIs(b, NS) ? `Channel A has <b>${b.primaryBagName}</b>. The order for Channel A is 0.9% sodium chloride. Use <b>Take down</b>, then hang the right bag.` : null; } },
       { text: "Channel A: load the set, open the roller clamp, trace the line",

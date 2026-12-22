@@ -191,3 +191,15 @@
 .nb-n{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:2px solid currentColor;font-weight:800;font-size:12px}
 .nb-steps li.ok .nb-n{background:#2f8f5b;border-color:#2f8f5b;color:#fff}
 @media (max-width:700px){.nb-steps{grid-template-columns:1fr 1fr}}
+
+/* Bedside controls above the pole (pole practice): compact so the pole and pump stay close. */
+.bedside.top{margin:0 0 14px}
+.bedside.top>h2{font-size:15px;margin:0 0 8px}
+.bedside.top .bedside-grid{gap:10px}
+.bedside.top .pole-shelf{padding:8px 10px}
+.bedside.top .pole-shelf p{margin:2px 0 6px}
+.bedside.top .pole-ch{padding:8px 10px}
+.bedside.top .pole-ch h4{font-size:15px;margin-bottom:4px}
+.bedside.top .hang-ctl{margin:4px 0 6px;gap:8px}
+.bedside.top .chips{gap:4px;margin-bottom:6px}
+.bedside.top .acts{gap:5px}

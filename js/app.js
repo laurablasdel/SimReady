@@ -4,7 +4,7 @@
 
   // ---- Saved progress (this browser only) ----
   const KEY = 'simready.v1';
-  const blank = { done: {}, room: '', level: '', carts: [], roomCarts: {}, tools: {}, rooms: {}, mks: {}, prep: {} };
+  const blank = { done: {}, room: '', level: '', name: '', carts: [], roomCarts: {}, tools: {}, rooms: {}, mks: {}, prep: {} };
   let state = load();
   function load() {
     try { const s = { ...blank, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; s.rooms = s.rooms || {}; s.mks = s.mks || {}; s.roomCarts = s.roomCarts || {}; s.prep = s.prep || {}; return s; }
@@ -194,12 +194,17 @@
       <li><b>Gather</b> supplies and <b>check</b> your patient’s ID</li>
       <li><b>Assess</b> the manikin and know its limits</li>
       <li><b>Call</b> the provider with SBAR and <b>hand off</b> with your completion code</li></ul></div>`;
-    const picker = `<form class="levelpick-form"><fieldset class="levelpick"><legend>Choose your level to start your shift</legend><div class="opts">
+    const noName = !state.name;
+    const picker = `<form class="levelpick-form" novalidate>
+      <label class="namepick"><span>1 · Your name <small>as it appears on your class roster</small></span><input id="stu-name" type="text" autocomplete="name" maxlength="60" value="${esc(state.name || '')}" aria-describedby="name-note"></label>
+      <p class="note" id="name-note">Your name goes on your shift report at the end. It stays in this browser; nothing is sent.</p>
+      <fieldset class="levelpick"${noName ? ' disabled' : ''}><legend>2 · Choose your level to start your shift${noName ? '<small> Type your name first.</small>' : ''}</legend><div class="opts">
       ${[0, 1, 2, 3, 4].map((l) => `<label><input type="radio" name="lvl" value="${l}" ${state.level === String(l) ? 'checked' : ''}><span>Level ${l}<small>${l === 2 ? '211-A + prep' : l === 4 ? 'No sim yet' : '211-A'}</small></span></label>`).join('')}
       </div></fieldset></form>
       <p class="note">Your level decides which rooms and manikins you’ll get to know. You can change it later.</p>`;
     const report = lvl === null ? picker : `
-      <div class="band"><span class="bc" aria-hidden="true"></span><span><b>STUDENT NURSE</b> · Level ${lvl} · ${esc(roomText)}</span><button type="button" id="change-level">Change level</button></div>
+      ${state.name ? '' : `<form class="namepick late" id="late-name"><label><span>Add your name for your shift report</span><input id="stu-name" type="text" autocomplete="name" maxlength="60" required></label><button class="btn" type="submit">Save name</button></form>`}
+      <div class="band"><span class="bc" aria-hidden="true"></span><span><b>${state.name ? esc(state.name.toUpperCase()) : 'STUDENT NURSE'}</b> · Level ${lvl} · ${esc(roomText)}</span><button type="button" id="change-level">Change name or level</button></div>
       ${lvl === 4 ? '<p class="notice">Level 4 doesn’t have an active simulation right now. Everything here is optional: explore any room you like.</p>' : ''}
       <dl class="report">
         <dt>Unit</dt><dd>${multiRoom() ? 'Simulation Suite 211 and Room 217' : esc(ROOMS[rooms[0]])}</dd>
@@ -225,9 +230,18 @@
       }).join('')}</ol>
       ${lvl === 2 || lvl === 4 ? `<section class="prep-home" aria-labelledby="prep-h"><div class="schedule-head"><h2 id="prep-h">Sim-day prep</h2><p>Do it before your sim day in that room. Find it later at <a href="#/prep">SimReady › Sim-day prep</a>.</p></div>
         <ul class="prep-list">${Object.entries(window.SIMREADY_PREP || {}).map(([k, p]) => `<li><a href="#/prep/${k}"><b>${esc(p.title)}</b><small>${esc(p.home)} Ends with a PDF report for Blackboard.</small><span>${state.prep[k] && state.prep[k].done ? '✓ Done' : esc(p.time || 'About 20 min')}</span></a></li>`).join('')}</ul></section>` : ''}`);
-    frag.querySelectorAll('input[name="lvl"]').forEach((r) => { r.onchange = () => { setLevel(r.value); route(); document.getElementById('home-title')?.focus(); }; });
+    const clean = (v) => v.trim().replace(/\s+/g, ' ');
+    const nameIn = frag.getElementById('stu-name'), lateForm = frag.getElementById('late-name');
+    if (nameIn && !lateForm) nameIn.oninput = () => {
+      state.name = clean(nameIn.value); save();
+      const fs = document.querySelector('.levelpick'), lg = fs && fs.querySelector('legend small');
+      if (fs) fs.disabled = !state.name;
+      if (lg) lg.hidden = !!state.name;
+    };
+    if (lateForm) lateForm.onsubmit = (e) => { e.preventDefault(); const v = clean(nameIn.value); if (!v) return nameIn.focus(); state.name = v; save(); route(); };
+    frag.querySelectorAll('input[name="lvl"]').forEach((r) => { r.onchange = () => { if (!state.name) return; setLevel(r.value); route(); document.getElementById('home-title')?.focus(); }; });
     const ch = frag.getElementById('change-level');
-    if (ch) ch.onclick = () => { setLevel(''); route(); document.querySelector('input[name="lvl"]')?.focus(); };
+    if (ch) ch.onclick = () => { setLevel(''); route(); document.getElementById('stu-name')?.focus(); };
     return frag;
   }
 
@@ -410,8 +424,8 @@
     const TASKS = [
       { ask: multiRoom() ? `Your shift starts in ${mine.label}. Find it.` : `Your simulation is in ${mine.label}. Find your room.`, id: mine.id },
       { ask: 'After the scenario, where do you go to debrief?', id: '212' },
-      { ask: 'You need a bag of IV fluids. Where do you get it?', id: 'fluids' },
-      { ask: 'Where do you retrieve simulated medications?', id: 'simserve' },
+      { ask: 'In the 211 suite, where do you get a bag of IV fluids?', id: 'fluids' },
+      { ask: 'In the 211 suite, where do you get simulated medications?', id: 'simserve' },
       { ask: 'Your patient asks for something to eat. Where do you go?', id: 'nutrition' },
     ];
     let t = 0;
@@ -1213,8 +1227,8 @@
         mc('howsim', 'Who can view the recordings of your scenario?', 'Only DON faculty and CSLC staff', ['Any nursing student', 'Your clinical site', 'Anyone with the link'], 'Recordings are viewed only by DON faculty and CSLC staff and are kept about 14 days.'),
       ],
       map: [
-        mc('map', 'Where do you retrieve simulated medications?', 'SimServe, in the hallway', ['Supply room 211-D', 'Control room 211-B', 'Debrief Room 212'], 'SimServe, the medication machine, is in the hallway.'),
-        mc('map', 'You need a bag of IV fluids. Where do you get it?', 'The IV fluids tower next to SimServe', ['Supply room 211-D', 'The nutrition station', 'Control room 211-F'], 'The IV fluids tower in the hallway holds D5 ½ NS, 0.9% normal saline and lactated Ringer’s.'),
+        mc('map', 'In the 211 suite, where do you get simulated medications?', 'SimServe, in the hallway', ['Supply room 211-D', 'Control room 211-B', 'Debrief Room 212'], 'SimServe, the medication machine, is in the hallway.'),
+        mc('map', 'In the 211 suite, where do you get a bag of IV fluids?', 'The IV fluids tower next to SimServe', ['Supply room 211-D', 'The nutrition station', 'Control room 211-F'], 'The IV fluids tower in the hallway holds D5 ½ NS, 0.9% normal saline and lactated Ringer’s.'),
         mc('map', 'After the scenario, where do you go to debrief?', 'Debrief Room 212', ['Control room 211-B', 'Supply room 211-D', 'Stay in the simulation room'], 'Prebriefing and debriefing are held in Room 212.'),
         mc('map', 'Your patient asks for something to eat. Where do you go?', 'The nutrition station, outside control room 211-B', ['SimServe', 'Supply room 211-D', 'Debrief Room 212'], 'Simulated food is kept at the nutrition station in the hallway.'),
         mc('map', 'Can you go into supply room 211-D on your own?', 'Only if you are given permission', ['Yes, any time', 'Only during your scenario', 'Only after debrief'], 'Storage areas are open only to faculty, staff and course instructors unless you are given permission.'),
@@ -1229,8 +1243,8 @@
         mc('roles', 'The provider orders a chest X-ray during your scenario. What do you do?', 'Call X-ray, as you would for lab or respiratory therapy', ['Wait for faculty to do it', 'Skip it: it’s only a simulation', 'Ask the Family Member to call'], 'Call lab, X-ray or respiratory therapy as needed, just as you would on the unit.'),
       ],
       carts: [
-        mc('carts', 'You gathered supplies you did not use. What do you do with them?', 'Return them to where they belong on the cart', ['Take them home to practice', 'Leave them on the bed', 'Throw them away'], 'Returning unused practice supplies keeps the carts ready for the next group. You practiced this in the Supply carts stop.'),
-        mc('carts', 'Which supply set is for Levels II–IV only?', 'Blood infusion', ['Peripheral IV start', 'Subcutaneous injection', 'IM injection'], 'Gathering for a blood infusion is practiced at Levels II–IV.'),
+        mc('carts', 'You gathered supplies you did not use. What do you do with them?', 'Return them to where they belong on the cart', ['Take them home to practice', 'Leave them on the bed', 'Throw them away'], 'Returning unused practice supplies keeps the carts ready for the next group. You practiced this in Gather supplies.'),
+        mc('carts', 'Which supply set is for Levels 2–4 only?', 'Blood infusion', ['Peripheral IV start', 'Subcutaneous injection', 'IM injection'], 'Gathering for a blood infusion is practiced at Levels 2–4.'),
       ],
       practice: [
         mc('practice', 'You took a set of vital signs. Where do you go in the chart to document them?', 'The Worklist: check the Vital Signs box for that time, then Document', ['The Vital Signs Flowsheet tab', 'The nursing note', 'The MAR'], 'Vital signs are documented from the Worklist. The Flowsheet shows what has been charted, but you can’t enter vital signs there.'),
@@ -1242,20 +1256,35 @@
     const rooms = window.SIMREADY_ROOMS || {};
     const short = (s) => s.name.split(':')[0];
     pool.room = tourRooms().flatMap((k) => {
-      const R = rooms[k], spots = R.spots.filter((s) => s.todo && !/door/i.test(s.id));
-      return spots.map((s) => mc('room', `In ${R.name.split(' · ')[0]}, where do you do this? “${s.todo}”`, short(s), pickN(spots.filter((o) => o !== s && short(o) !== short(s)), 3).map(short), `That’s the ${lowerFirst(short(s))}.`));
+      const R = rooms[k], byId = (id) => R.spots.find((s) => s.id === id);
+      const spots = R.spots.filter((s) => !/door/i.test(s.id));
+      return (R.tasks || []).filter((t) => byId(t.id)).map((t) => {
+        const s = byId(t.id);
+        return mc('room', `In ${R.name.split(' · ')[0]}: ${t.ask}`, short(s), pickN(spots.filter((o) => o !== s && short(o) !== short(s)), 3).map(short), `That’s the ${lowerFirst(short(s))}.`);
+      });
     });
     // Manikin questions come from the manikins on the student's shift.
     const M = window.SIMREADY_MANIKINS;
     const ids = myManikins().map((m) => m.key);
     pool.manikin = [];
-    ids.forEach((k) => {
-      const m = M.MANIKINS[k];
-      M.TASKS.filter((t) => m.spots.includes(t.id)).forEach((t) => {
-        const name = (id) => M.SPOTS[id].name;
-        pool.manikin.push(mc('manikin', `${m.name}: ${t.ask}`, name(t.id), pickN(m.spots.filter((x) => !x.startsWith(t.id) && !t.id.startsWith(x)), 3).map(name), (m.notes && m.notes[t.id]) || M.SPOTS[t.id].info));
-      });
-    });
+    const WHERE = {
+      carotid: ['Where do you feel a carotid pulse?', 'The side of the neck'],
+      brachial: ['Where do you feel a brachial pulse?', 'The inside of the upper arm'],
+      radial: ['Where do you feel a radial pulse?', 'The wrist, on the thumb side'],
+      femoral: ['Where do you feel a femoral pulse?', 'The groin'],
+      pedal: ['Where do you feel a pedal pulse?', 'The top of the foot'],
+      umbilical: ['Where do you feel a newborn’s pulse on SimNewB?', 'The umbilical cord'],
+      fontanelle: ['Where do you check an infant’s fontanelle?', 'The soft spot on top of the head'],
+      abdomen: ['Where do you listen for bowel sounds?', 'Over the abdomen'],
+    };
+    const places = Object.values(WHERE).map((w) => w[1]);
+    const seen = new Set();
+    ids.forEach((k) => M.MANIKINS[k].spots.forEach((id) => {
+      if (!WHERE[id] || seen.has(id)) return;
+      seen.add(id);
+      pool.manikin.push(mc('manikin', WHERE[id][0], WHERE[id][1], pickN(places.filter((p) => p !== WHERE[id][1]), 3), M.SPOTS[id].info));
+    }));
+    if (ids.some((k) => M.MANIKINS[k].spots.includes('head'))) pool.manikin.push(mc('manikin', 'When you talk to your manikin, who answers you?', 'A faculty member, through a speaker in the manikin', ['No one: manikins can’t talk', 'A recording that plays the same answers', 'The classmate playing the Family Member'], 'Introduce yourself and ask questions as you would with a real patient. A faculty member is the patient’s voice.'));
     M.RULES.forEach((r) => pool.manikin.push({ stop: 'manikin', q: `Okay or not okay? ${r.q}`, right: r.ok ? 'Okay' : 'Not okay', opts: ['Okay', 'Not okay'], why: r.why }));
     // 10 in all: 2 each from How sim, room and manikin; 1 each from roles, map, carts and practice.
     const plan = { howsim: 2, roles: 1, map: 1, room: 2, carts: 1, manikin: 2, practice: 1 };
@@ -1267,8 +1296,44 @@
       return h(`<div class="panel"><h2>Hand-off opens at the end of your shift</h2><p>The Ready check asks about every stop. You still have:</p>
         <ul class="chklist">${left.map((s) => `<li><span class="box" aria-hidden="true"></span><a href="#/${s.id}"><span class="mono">${s.time}</span> ${esc(s.title)}</a></li>`).join('')}</ul></div>`);
     }
-    const body = h(`<div id="ready-area"></div>`);
+    const body = h(`<div id="ready-area"></div><div class="pp-print" id="ho-print" aria-hidden="true"></div>`);
     const area = body.getElementById('ready-area');
+    // The shift report: everything the student did, in the same PDF style as the sim-day prep reports.
+    const CART_NAMES = { gather: 'Peripheral IV start', foley: 'Foley catheter insertion', secondary: 'Secondary infusion', subq: 'Subcutaneous injection', im: 'IM injection', ivpush: 'IV-push medication', narcotic: 'IV-push narcotic', blood: 'Blood infusion' };
+    const DID = {
+      howsim: 'Reviewed the five steps of simulation, the fictional contract and safety rules, and answered the true-or-false check.',
+      roles: 'Matched each simulation role to its duties and learned where to find the role assignment.',
+      map: 'Found the simulation room, Debrief Room 212, the IV fluids, the medication machine and the nutrition station.',
+      room: () => `Completed the room safety check and orientation checklist in ${tourRooms().map(shortRoom).join(', ')}.`,
+      carts: () => `Gathered complete supply trays for: ${state.carts.map((c) => CART_NAMES[c] || c).join(', ') || 'none recorded'}.`,
+      manikin: () => `Found the pulse and assessment points on ${myManikins().map((m) => window.SIMREADY_MANIKINS.MANIKINS[m.key].name).join(', ')} and reviewed the manikin care rules.`,
+      patientid: 'Checked two identifiers, read the patient’s bands, stopped a mismatched blood unit and checked orientation.',
+      practice: () => ['IV pump practice' + (state.tools.pump ? ' (complete)' : ''), 'practice chart' + (state.tools.chart ? ' (complete)' : ''), ...(state.tools.simcab ? ['SimCab Rx walkthrough (complete)'] : [])].join('; ') + '.',
+      sbar: 'Called the provider with an SBAR report, recommended a plan and read back the orders.',
+    };
+    const printShift = (r) => {
+      const when = new Date().toLocaleString([], { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const rows = STOPS.filter((s) => s.id !== 'ready').map((s) => {
+        const d = DID[s.id], txt = typeof d === 'function' ? d() : d;
+        return `<tr><td>${esc(s.time)} ${esc(s.title)}</td><td>${state.done[s.id] ? 'Done' : 'Not done'}</td><td>${esc(txt || '')}</td></tr>`;
+      }).join('');
+      const prep = Object.entries(window.SIMREADY_PREP || {}).filter(([k]) => state.prep[k] && state.prep[k].done).map(([, p]) => esc(p.title));
+      document.getElementById('ho-print').innerHTML = `
+        <h1>SimReady · Shift report</h1>
+        <p class="pp-sub">ATU Department of Nursing · Clinical Simulation &amp; Learning Center · Orientation</p>
+        <dl class="pp-dl"><dt>Student</dt><dd>${esc(r.name)}</dd><dt>Level</dt><dd>${r.level != null && r.level !== '' ? 'Level ' + esc(r.level) : 'Not chosen'}</dd>
+        <dt>${r.room === 'all' ? 'Rooms' : 'Room'}</dt><dd>${esc(ROOMS[r.room] || 'Not chosen')}</dd>
+        <dt>Ready check</dt><dd>${r.score} of ${READY_COUNT} (passed ${esc(new Date(r.date + 'T12:00').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }))})</dd>
+        <dt>Completion code</dt><dd>${esc(r.code)}</dd><dt>Saved</dt><dd>${esc(when)}</dd></dl>
+        <h2>Shift stops</h2>
+        <table><thead><tr><th>Stop</th><th>Status</th><th>What you did</th></tr></thead><tbody>${rows}</tbody></table>
+        ${prep.length ? `<h2>Sim-day prep</h2><p>Completed: ${prep.join(', ')}. Each prep page has its own report.</p>` : ''}
+        <p class="pp-foot">Made in SimReady on the student’s own device. This is a practice activity; faculty decide how it is used.</p>`;
+      document.body.classList.add('printing-prep');
+      const off = () => { document.body.classList.remove('printing-prep'); window.removeEventListener('afterprint', off); };
+      window.addEventListener('afterprint', off);
+      window.print();
+    };
     const cert = (r) => {
       const M = window.SIMREADY_MANIKINS, first = myRooms()[0];
       const mk = myManikins().find((m) => M.PHOTOS[m.key]);
@@ -1285,8 +1350,8 @@
           </dl>
           <p class="kicker">Completion code</p>
           <span class="cert-code">${esc(r.code)}</span>
-          <p class="cert-note">Screenshot or print this page and turn it in the way your instructor asks. Nothing is sent from SimReady.</p>
-          <div class="row no-print"><button class="btn primary" type="button" id="print">Print shift report</button><button class="btn" type="button" id="again">Take the check again</button></div>
+          <p class="cert-note">Select <b>Save shift report as PDF</b>, choose <b>Save as PDF</b> as the printer, and upload the PDF to Blackboard the way your instructor asks. Nothing is sent from SimReady.</p>
+          <div class="row no-print"><button class="btn primary" type="button" id="print">Save shift report as PDF</button><button class="btn" type="button" id="again">Take the check again</button></div>
         </div>
         <div>
           <span class="kicker">Before sim day</span><h2>Three things to do next</h2>
@@ -1303,19 +1368,20 @@
             </div></div>
         </div></div>`;
       aimPhotos(area);
-      area.querySelector('#print').onclick = () => window.print();
+      area.querySelector('#print').onclick = () => printShift(r);
       area.querySelector('#again').onclick = start;
     };
     const askName = (score) => {
       area.innerHTML = `<div class="panel"><h2>You passed: ${score} of ${READY_COUNT}</h2>
         <p>Type your name as it appears on your class roster. It shows on your completion page and stays in this browser.</p>
-        <form id="name-form" class="row"><label class="grow">Your name<input id="ready-name" type="text" autocomplete="name" required maxlength="60"></label>
+        <form id="name-form" class="row"><label class="grow">Your name<input id="ready-name" type="text" autocomplete="name" required maxlength="60" value="${esc(state.name || '')}"></label>
         <button class="btn primary" type="submit">Show my completion code</button></form></div>`;
       area.querySelector('#ready-name').focus();
       area.querySelector('#name-form').onsubmit = (e) => {
         e.preventDefault();
         const name = area.querySelector('#ready-name').value.trim().replace(/\s+/g, ' ');
         if (!name) return;
+        state.name = name;
         const d = new Date(), date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         const room = levelNum() === null ? '211a' : codeRoom();
         state.ready = { name, date, room, level: state.level, score, code: readyCode(name, date, room) };
@@ -1970,7 +2036,7 @@
       <section class="panel" aria-labelledby="pp4-h">
         <h2 class="ph" id="pp4-h">${NPARTS + 1} · Your report for Blackboard</h2>
         <p class="levels" id="pp4-s"></p>
-        <label class="pp-name">Your name for the report <input id="pp-name" autocomplete="name" value="${esc(S.name || '')}"></label>
+        <label class="pp-name">Your name for the report <input id="pp-name" autocomplete="name" value="${esc(S.name || state.name || '')}"></label>
         <p class="pp-err" id="pp-err" role="alert"></p>
         <div class="row"><button class="btn primary" type="button" id="pp-pdf">Save report as PDF</button></div>
         <p class="levels">In the print window, choose <b>Save as PDF</b> (or <b>Microsoft Print to PDF</b>) as the printer, save the file, then upload it to your course in Blackboard. Your report is made on this device; nothing is sent anywhere.</p>

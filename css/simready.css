@@ -850,3 +850,16 @@ h2.ph{font-family:inherit;font-size:1.05rem;font-weight:700;line-height:1.15}
 .schedule.nolevel .st{font-size:.82rem}
 .prep-index .prep-list li{margin-bottom:14px}
 .prep-link{margin:6px 4px 0;font-size:.82rem;color:var(--ink-soft,#4a5558);overflow-wrap:anywhere}
+
+/* Home: name first, then level */
+.namepick{display:flex;flex-direction:column;gap:6px;margin:0 0 4px}
+.namepick>span,.namepick label>span{font-weight:700}
+.namepick small{font-weight:400;opacity:.85;margin-left:4px}
+.namepick input{font:inherit;font-size:1.05rem;padding:10px 12px;border-radius:var(--r-ctl);border:1.5px solid var(--night-edge);background:#fff;color:#14232a;max-width:420px}
+.namepick input:focus-visible{outline:3px solid var(--route);outline-offset:2px}
+.namepick.late{flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:0 0 12px}
+.namepick.late label{display:flex;flex-direction:column;gap:6px;flex:1 1 220px}
+.levelpick[disabled]{opacity:.55}
+.levelpick[disabled] input{cursor:not-allowed}
+.levelpick legend small{display:block;font-weight:400;font-size:.85rem;margin-top:2px}
+.levelpick legend small[hidden]{display:none}

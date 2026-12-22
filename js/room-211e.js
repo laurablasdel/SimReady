@@ -36,7 +36,7 @@ window.SIMREADY_ROOMS['211e'] = {
       todo: 'Receive and warm the newborn here after delivery.',
       svg: `<rect class="warmer" x="104" y="278" width="52" height="66" rx="6"/><rect class="warmer-bed" x="110" y="296" width="40" height="40" rx="4"/><circle class="head" cx="130" cy="306" r="7"/><ellipse class="body" cx="130" cy="322" rx="9" ry="11"/>` },
     { id: 'computer', move: [70, 106], name: 'Chart computer', label: [171, 176],
-      info: 'Computer workstation on wheels near the head of the bed. This is where you chart in Meditech.',
+      info: 'Computer workstation on wheels near the head of the bed. This is where you chart.',
       todo: 'Document your assessments, medications and care here.',
       svg: `<rect class="stand" x="150" y="184" width="42" height="28" rx="3"/><rect class="screen" x="155" y="186" width="32" height="8" rx="2"/>` },
     { id: 'monitor', move: [104, 27], size: [1.61, 1], name: 'Patient monitor', label: [190, 290],

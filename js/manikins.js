@@ -128,7 +128,7 @@ window.SIMREADY_MANIKINS = (() => {
 
   // Find-it challenges: the first five this manikin has are used.
   const TASKS = [
-    { ask: 'Introduce yourself to your patient. Where will the answer come from?', id: 'head' },
+    { ask: 'Introduce yourself to your patient. Where does your patient’s voice come from?', id: 'head' },
     { ask: 'Listen to your patient’s lung sounds.', id: 'lungs' },
     { ask: 'Check your newborn’s pulse at the umbilical cord.', id: 'umbilical' },
     { ask: 'Check the fontanelle on your infant patient.', id: 'fontanelle' },
@@ -142,7 +142,7 @@ window.SIMREADY_MANIKINS = (() => {
 
   // Care rules: okay or not okay? (revised CSLC manual, section 2.15, and the fiction contract)
   const RULES = [
-    { q: 'Writing the patient’s vital signs on the manikin’s arm with a pen so you don’t forget them.', ok: false, why: 'Never mark a manikin with pens, pencils or markers. Write on your notes or chart in Meditech instead.' },
+    { q: 'Writing the patient’s vital signs on the manikin’s arm with a pen so you don’t forget them.', ok: false, why: 'Never mark a manikin with pens, pencils or markers. Write it in your notes or in the chart instead.' },
     { q: 'Giving an injection only at a designated injection site on the manikin.', ok: true, why: 'Puncture the manikin only at designated injection sites. Your facilitator will show you where they are.' },
     { q: 'Sitting on the edge of the bed next to the manikin while you talk with the patient.', ok: false, why: 'No one may sit or lie in a bed occupied by a simulator. Pull up a chair instead.' },
     { q: 'Moving the manikin to another bed yourself so it is easier to reach.', ok: false, why: 'Only trained personnel move simulators. They are heavy. Ask your facilitator for help.' },

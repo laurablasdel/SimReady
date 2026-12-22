@@ -66,7 +66,7 @@ window.SIMREADY_ROOMS['217'] = {
       todo: 'Get your patient’s medications here.',
       svg: `<rect class="cart white" x="430" y="110" width="66" height="86" rx="4"/><path class="drawers" d="M430 132h66M430 152h66M430 172h66"/><rect class="screen" x="438" y="114" width="50" height="10" rx="2"/>` },
     { id: 'chart', move: [5, -13], name: 'Chart computer', label: [65, 335],
-      info: 'Computer on a small wood stand, behind the IV pump. This is where you chart in Meditech.',
+      info: 'Computer on a small wood stand, behind the IV pump. This is where you chart.',
       todo: 'Document your assessments, medications and care here.',
       svg: `<rect class="stand" x="24" y="340" width="34" height="52" rx="3"/><rect class="screen" x="29" y="346" width="24" height="14" rx="2"/>` },
   ],
