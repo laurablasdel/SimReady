@@ -108,6 +108,7 @@ window.SIMREADY_PREP['211e'] = {
         'Break down the foot of the bed',
       ],
       // A short how-to students read first, one entry per step in the right order (DRAFT for faculty review).
+      game: 'bed', // then practice it on the drawn bed (js/bedgame.js)
       learnTitle: 'New to the birthing bed? Read how it’s done',
       video: { url: 'https://www.youtube.com/watch?v=82vadD62o3Y&t=19s', title: 'AFFINITY 4 Birthing Bed In-Service Video', by: 'Baxter', mins: 9 },
       learn: [
@@ -121,8 +122,8 @@ window.SIMREADY_PREP['211e'] = {
           why: 'Her hips need to be at the end of the bed for the delivery, and covering her protects her dignity.' },
         { how: 'With a second person, lift both legs into the stirrups together, then check that she’s comfortable.',
           why: 'Lifting one leg at a time can strain her hips and lower back.' },
-        { how: 'Tell her what you’re doing. With her legs in the stirrups, release the foot section of the bed and lower it under the bed, keeping hold of it so it doesn’t drop.',
-          why: 'Doing this last keeps her legs supported the whole time, and it opens the end of the bed so the provider can reach the delivery. Ask faculty to show you this bed’s release handles on sim day.' },
+        { how: 'Tell her what you’re doing. With her legs in the stirrups, squeeze the release at the foot end, pull the foot section straight off the end of the bed, and set it aside out of the way.',
+          why: 'Doing this last keeps her legs supported the whole time, and it opens the end of the bed so the provider can reach the delivery. Ask faculty to show you this bed’s release on sim day.' },
       ],
       done: 'Lock, warm up, set the stirrups, move her down, lift both legs together, then break down the foot of the bed last.' },
   ],

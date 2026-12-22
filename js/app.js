@@ -2001,7 +2001,7 @@
       : t.type === 'simcab' ? !!S.simcab
       : t.type === 'checklist' ? CL.every((i) => S.check[i.id] && S.check[i.id].ans === right(i))
       : t.type === 'quiz' ? t.qs.every((_, i) => qState(t)[i] && qState(t)[i].ok)
-      : t.type === 'order' ? !!(S.order[t.id] && S.order[t.id].ok)
+      : t.type === 'order' ? !!(S.order[t.id] && S.order[t.id].ok && (!t.game || S.order[t.id].game))
       : !!S.pump[t.id]);
     const taskName = (t) => t.title || (t.type === 'manikin' ? 'Meet your manikin' : t.type === 'cart' ? 'Gather supplies' : t.type === 'simcab' ? 'Get a dose from the SimCab Rx' : 'Pre-op checklist');
     const NPARTS = TASKS.length + 1, WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
@@ -2051,7 +2051,9 @@
         <ol class="pp-order"></ol>
         <div class="row"><button class="btn primary pp-ocheck" type="button">Check the order</button>${t.learn ? '<button class="btn pp-ohint" type="button">Need a hint?</button>' : ''}</div>
         <div class="pp-ohintbox" aria-live="polite"></div>
-        <div class="pp-ofb" aria-live="polite"></div></section>`;
+        <div class="pp-ofb" aria-live="polite"></div>
+        ${t.game ? `<div class="pp-game" hidden><h3 tabindex="-1">Now do it on the bed</h3>
+          <p class="levels">For each step, tap the part of the bed you would use, on the drawing or with the part buttons under it.</p><div class="pp-gamemount"></div></div>` : ''}</section>`;
       return `<section class="panel pump-panel" aria-labelledby="${hid}" data-pump="${t.id}">
         <h2 class="ph" id="${hid}">${n} · ${esc(taskName(t))}</h2>
         <p class="levels">${t.intro}</p>
@@ -2253,10 +2255,18 @@
           const right = O.list.filter((s, i) => s === i).length;
           O.tries = (O.tries || 0) + 1; if (O.first == null) O.first = right === n;
           O.ok = right === n; if (O.ok && hintB) hintB.disabled = true;
-          fb.innerHTML = O.ok ? `<p class="fb ok">✓ That’s the order. ${esc(t.done || '')}</p>` : `<p class="fb no">${right} of ${n} steps are in the right place. Move the others and check again.</p>`;
-          draw(); status();
+          fb.innerHTML = O.ok ? `<p class="fb ok">✓ That’s the order. ${esc(t.done || '')}${t.game ? ' Now do it on the bed below.' : ''}</p>` : `<p class="fb no">${right} of ${n} steps are in the right place. Move the others and check again.</p>`;
+          draw(); status(); if (O.ok) showGame(true);
         };
-        if (O.ok) { fb.innerHTML = `<p class="fb ok">✓ That’s the order. ${esc(t.done || '')}</p>`; if (hintB) hintB.disabled = true; }
+        // After the order is right, practice it on the drawn bed (part 7 needs both).
+        const gameBox = sec.querySelector('.pp-game');
+        const showGame = (focus) => {
+          if (!gameBox || !window.BedGame || !gameBox.hidden) return;
+          gameBox.hidden = false;
+          window.BedGame.mount(gameBox.querySelector('.pp-gamemount'), { done: !!O.game, onDone: (r) => { if (!O.game) { O.game = { wrong: r.wrong }; save(); status(); } } });
+          if (focus) gameBox.querySelector('h3').focus();
+        };
+        if (O.ok) { fb.innerHTML = `<p class="fb ok">✓ That’s the order. ${esc(t.done || '')}</p>`; if (hintB) hintB.disabled = true; showGame(false); }
         draw();
       } else if (t.type === 'manikin') {
         // The room's manikins, from the Assess stop, each explored in full.
@@ -2322,7 +2332,7 @@
         if (t.type === 'quiz') { const Q = qState(t), f = t.qs.filter((_, i) => Q[i] && Q[i].first).length;
           return `<h2>${n} · ${esc(taskName(t))}</h2><p>${esc(t.report)} All ${t.qs.length} questions right; ${f} of ${t.qs.length} on the first try.</p>`; }
         if (t.type === 'order') { const O = S.order[t.id] || {};
-          return `<h2>${n} · ${esc(taskName(t))}</h2><p>${esc(t.report)} ${O.first ? 'Right on the first try.' : `Right after ${O.tries} tries.`}</p>`; }
+          return `<h2>${n} · ${esc(taskName(t))}</h2><p>${esc(t.report)} ${O.first ? 'Right on the first try.' : `Right after ${O.tries} tries.`}${t.game && O.game ? ` Then set up the drawn bed with ${O.game.wrong ? `${O.game.wrong} wrong tap${O.game.wrong === 1 ? '' : 's'}` : 'no wrong taps'}.` : ''}</p>`; }
         const firsts = CL.filter((i) => S.check[i.id] && S.check[i.id].first).length;
         return `<h2>${n} · ${esc(taskName(t))} for ${esc(pt.name)} (practice patient)</h2>
           <p>All ${CL.length} items complete. ${firsts} of ${CL.length} right on the first try.</p>
