@@ -19,9 +19,9 @@
           { id: 'tubing', short: 'Wire shelf', box: [18,33,58,13], label: 'Wire shelf', tag: 'PRIMARY TUBING · SECONDARY TUBING · BLOOD TUBING', items: ['Primary tubing', 'Secondary tubing', 'Y-type blood administration set'], photo: 'img/carts/211e-tubing.jpg' },
           { id: 'extra', short: 'Bottom drawer', box: [12,46,68,23], label: 'Bottom drawer', tag: 'EXTRA SUPPLIES', items: ['Bedpan', 'Emesis basin'], photo: 'img/carts/211e-cart.jpg' },
         ] },
-        { name: 'Wooden supply cabinet (by the door)', photo: 'img/carts/211e-cabinet.jpg', spots: [
-          { id: 'cabtop', label: 'Top shelf', tag: '', items: ['Washcloths', 'Towels', 'Foley catheter tray'], photo: 'img/carts/211e-cabinet.jpg' },
-          { id: 'cabmid', label: 'Middle shelf', tag: '', items: ['Clean gloves', 'Underpads (chux)'], photo: 'img/carts/211e-cab-mid.jpg' },
+        { name: 'Wooden supply cabinet (by the door)', photo: 'img/carts/211e-cabinet.jpg', cabinet: true, crop: [0, 33, 92, 52], spots: [
+          { id: 'cabtop', short: 'Top shelf', box: [29,39,43,9], label: 'Top shelf', tag: '', items: ['Washcloths', 'Towels', 'Foley catheter tray'], photo: 'img/carts/211e-cabinet.jpg' },
+          { id: 'cabmid', short: 'Middle shelf', box: [30,48.5,40,8.5], label: 'Middle shelf', tag: '', items: ['Clean gloves', 'Underpads (chux)'], photo: 'img/carts/211e-cab-mid.jpg' },
         ] },
       ],
       procs: [
@@ -40,11 +40,11 @@
     '211c': {
       name: '211-C · Peds',
       units: [
-        { name: 'Medication cart', photo: 'img/carts/211c-cart.jpg', spots: [
-          { id: 'b1', label: 'Bin row 1', tag: 'ALCOHOL PREP PADS · 1 ML SYRINGE / NEEDLES · 3 ML SYRINGE/NEEDLE · 5 ML · 10 ML SYRINGE', items: ['Alcohol prep pads', '1 mL syringe', 'Needle', '3 mL syringe with needle', '5 mL syringe', '10 mL syringe'], photo: 'img/carts/211c-bins.jpg' },
-          { id: 'b2', label: 'Bin row 2', tag: 'TAPE / CALCULATORS · PO MED SYRINGES · FILTER NEEDLES · 20 / 30 ML · 60 ML SYRINGE', items: ['Medical tape', 'Calculator', 'PO medication syringe', 'Filter needle', '20 mL syringe', '60 mL syringe'], photo: 'img/carts/211c-bins.jpg' },
-          { id: 'iv', label: 'Drawer 1', tag: 'IV CATHETER / IV EXTENSION · IV START KIT / BAND-AIDS · NS FLUSHES', items: ['IV catheter', 'IV extension set', 'IV Start Kit', 'Band-Aid', 'Normal saline flush syringe'], photo: 'img/carts/211c-iv.jpg' },
-          { id: 'tubing', label: 'Drawer 2', tag: 'PRIMARY TUBING · BLOOD TUBING · SECONDARY TUBING', items: ['Primary tubing', 'Y-type blood administration set', 'Secondary tubing'], photo: 'img/carts/211c-tubing.jpg' },
+        { name: 'Medication cart', photo: 'img/carts/211c-cart.jpg', cabinet: true, crop: [22, 42, 56, 33], tip: 'Select a bin row or drawer to open it.', spots: [
+          { id: 'b1', short: 'Bin row 1', box: [24,44.6,50,4.6], label: 'Bin row 1', tag: 'ALCOHOL PREP PADS · 1 ML SYRINGE / NEEDLES · 3 ML SYRINGE/NEEDLE · 5 ML · 10 ML SYRINGE', items: ['Alcohol prep pads', '1 mL syringe', 'Needle', '3 mL syringe with needle', '5 mL syringe', '10 mL syringe'], photo: 'img/carts/211c-bins.jpg' },
+          { id: 'b2', short: 'Bin row 2', box: [24,49.2,50,4.4], label: 'Bin row 2', tag: 'TAPE / CALCULATORS · PO MED SYRINGES · FILTER NEEDLES · 20 / 30 ML · 60 ML SYRINGE', items: ['Medical tape', 'Calculator', 'PO medication syringe', 'Filter needle', '20 mL syringe', '60 mL syringe'], photo: 'img/carts/211c-bins.jpg' },
+          { id: 'iv', short: 'Drawer 1', box: [25,53.6,49,7.8], label: 'Drawer 1', tag: 'IV CATHETER / IV EXTENSION · IV START KIT / BAND-AIDS · NS FLUSHES', items: ['IV catheter', 'IV extension set', 'IV Start Kit', 'Band-Aid', 'Normal saline flush syringe'], photo: 'img/carts/211c-iv.jpg' },
+          { id: 'tubing', short: 'Drawer 2', box: [26,61.5,46,9], label: 'Drawer 2', tag: 'PRIMARY TUBING · BLOOD TUBING · SECONDARY TUBING', items: ['Primary tubing', 'Y-type blood administration set', 'Secondary tubing'], photo: 'img/carts/211c-tubing.jpg' },
         ] },
         { name: 'Wall by the door', photo: null, spots: [
           { id: 'gloves', label: 'Glove box', tag: '', items: ['Clean gloves'], photo: null },

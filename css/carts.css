@@ -109,3 +109,4 @@
 .rc-hot:focus-visible{outline:3px solid #b86b00;outline-offset:2px}
 .rc-hot.hint-glow{border-color:#ffd54f;box-shadow:0 0 0 4px rgba(255,213,79,.7)}
 @media (max-width:520px){.rc-hot span{font-size:.66rem;padding:1px 4px}}
+@media (max-width:520px){.rc-cabunit{border-width:5px;border-bottom-width:10px;padding:8px 4px}}
