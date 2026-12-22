@@ -978,3 +978,5 @@ h2.ph{font-family:inherit;font-size:1.05rem;font-weight:700;line-height:1.15}
 .pp-learn ol{margin:10px 0 6px;padding-left:22px;display:grid;gap:8px}
 .pp-learn .pp-why{display:block;font-size:.9em;color:#44535a}
 .pp-ohintbox:empty{display:none}
+.pp-restart{margin-top:8px;font-size:.85rem}
+.pp-restart.warn{border-color:#b3261e;color:#b3261e}

@@ -2057,6 +2057,7 @@
         <div><span class="kicker">Sim-day prep${P.draft ? ' · Draft for faculty review' : ''}</span><h1 id="prep-title">${esc(P.title)}</h1>
           <p>${esc(P.intro)}</p><p class="why"><b>When:</b> before your simulation day in Room ${esc(L)}. Finish all ${WORDS[NPARTS] || NPARTS} parts, then save your report as a PDF for Blackboard.</p></div>
         <span class="meta" id="pp-meta" aria-live="polite"></span>
+        <button class="btn pp-restart" type="button" id="pp-restart" ${S.room.length || Object.keys(S.mks || {}).length || (S.carts || []).length || S.done ? '' : 'hidden'}>Start this prep over</button>
       </header>
       <section class="panel" aria-labelledby="pp1-h">
         <h2 class="ph" id="pp1-h">1 · What makes ${esc(L)} different</h2>
@@ -2077,6 +2078,12 @@
       <div class="pp-print" id="pp-print" aria-hidden="true"></div>`);
 
     const meta = frag.getElementById('pp-meta');
+    // Start over: clears only this room's prep in this browser (two taps, so it can't happen by accident)
+    const restart = frag.getElementById('pp-restart');
+    restart.onclick = () => {
+      if (!restart.dataset.sure) { restart.dataset.sure = '1'; restart.textContent = 'Tap again to clear your progress in this prep'; restart.classList.add('warn'); return; }
+      delete state.prep[key]; save(); route(); window.scrollTo(0, 0);
+    };
     const sect4 = frag.getElementById('pp4-s'), pdf = frag.getElementById('pp-pdf');
     const status = () => {
       const p = parts(), n = p.filter(Boolean).length;
