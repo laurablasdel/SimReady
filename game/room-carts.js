@@ -13,11 +13,11 @@
     '211e': {
       name: '211-E · OB',
       units: [
-        { name: 'Medication cart', photo: 'img/carts/211e-cart.jpg', drawn: 'med', tip: 'Select a drawer or shelf to open it.', spots: [
+        { name: 'Medication cart', photo: 'img/carts/211e-cart.jpg', drawn: 'med', locked: 'EXTRA SUPPLIES', tip: 'Select a drawer or shelf to open it.', spots: [
           { id: 'top', kind: 'drawer', label: 'Top drawer', tag: 'SYRINGES · NEEDLES · GLUCOMETER · ALCOHOL PREP PADS', items: ['Scenario-matched syringe and needle', 'Insulin syringe', 'Filter needle', 'Alcohol prep pads', 'Glucometer'], photo: 'img/carts/211e-top.jpg' },
           { id: 'iv', kind: 'drawer', label: 'Drawer 2', tag: 'IV CATHETER · IV EXTENSION · IV START KIT · NS FLUSH', items: ['IV catheter', 'IV extension set', 'IV Start Kit', 'Normal saline flush syringe'], photo: 'img/carts/211e-iv.jpg' },
           { id: 'tubing', kind: 'wire', label: 'Wire shelf', tag: 'PRIMARY TUBING · SECONDARY TUBING · BLOOD TUBING', items: ['Primary tubing', 'Secondary tubing', 'Y-type blood administration set'], photo: 'img/carts/211e-tubing.jpg' },
-          { id: 'extra', kind: 'drawer', label: 'Bottom drawer', tag: 'EXTRA SUPPLIES', items: ['Bedpan', 'Emesis basin'], photo: 'img/carts/211e-cart.jpg' },
+          { id: 'extra', kind: 'open', label: 'Open shelf', tag: '', items: ['Bedpan', 'Emesis basin'], photo: 'img/carts/211e-cart.jpg' },
         ] },
         { name: 'Wooden supply cabinet (by the door)', photo: 'img/carts/211e-cabinet.jpg', drawn: 'wood', spots: [
           { id: 'cabtop', kind: 'shelf', label: 'Top shelf', tag: '', items: ['Washcloths', 'Towels', 'Foley catheter tray'], photo: 'img/carts/211e-cabinet.jpg' },
@@ -40,9 +40,9 @@
     '211c': {
       name: '211-C · Peds',
       units: [
-        { name: 'Medication cart', photo: 'img/carts/211c-cart.jpg', drawn: 'med', tip: 'Select a bin row or drawer to open it.', spots: [
-          { id: 'b1', kind: 'bins', label: 'Bin row 1', tag: 'ALCOHOL PREP PADS · 1 ML SYRINGE / NEEDLES · 3 ML SYRINGE/NEEDLE · 5 ML · 10 ML SYRINGE', items: ['Alcohol prep pads', '1 mL syringe', 'Needle', '3 mL syringe with needle', '5 mL syringe', '10 mL syringe'], photo: 'img/carts/211c-bins.jpg' },
-          { id: 'b2', kind: 'bins', label: 'Bin row 2', tag: 'TAPE / CALCULATORS · PO MED SYRINGES · FILTER NEEDLES · 20 / 30 ML · 60 ML SYRINGE', items: ['Medical tape', 'Calculator', 'PO medication syringe', 'Filter needle', '20 mL syringe', '60 mL syringe'], photo: 'img/carts/211c-bins.jpg' },
+        { name: 'Medication cart', photo: 'img/carts/211c-cart.jpg', drawn: 'med', locked: 'EXTRA SUPPLIES', tip: 'Select a bin row or drawer to open it.', spots: [
+          { id: 'b1', kind: 'bins', label: 'Bin row 1', tag: 'ALCOHOL PREP PADS · 1 ML SYRINGE / VARIOUS NEEDLE SIZES · 3 ML SYRINGE / NEEDLE · 5 ML SYRINGE · 10 ML SYRINGE', items: ['Alcohol prep pads', '1 mL syringe', 'Needle', '3 mL syringe with needle', '5 mL syringe', '10 mL syringe'], photo: 'img/carts/211c-bins.jpg' },
+          { id: 'b2', kind: 'bins', label: 'Bin row 2', tag: 'TAPE / CALCULATORS · PO MED SYRINGES · FILTER NEEDLES · 20 ML SYRINGE / 30 ML SYRINGE · 60 ML SYRINGE', items: ['Medical tape', 'Calculator', 'PO medication syringe', 'Filter needle', '20 mL syringe', '60 mL syringe'], photo: 'img/carts/211c-bins.jpg' },
           { id: 'iv', kind: 'drawer', label: 'Drawer 1', tag: 'IV CATHETER / IV EXTENSION · IV START KIT / BAND-AIDS · NS FLUSHES', items: ['IV catheter', 'IV extension set', 'IV Start Kit', 'Band-Aid', 'Normal saline flush syringe'], photo: 'img/carts/211c-iv.jpg' },
           { id: 'tubing', kind: 'drawer', label: 'Drawer 2', tag: 'PRIMARY TUBING · BLOOD TUBING · SECONDARY TUBING', items: ['Primary tubing', 'Y-type blood administration set', 'Secondary tubing'], photo: 'img/carts/211c-tubing.jpg' },
         ] },
@@ -68,11 +68,11 @@
       noHall: true,
       units: [
         { name: 'Gray supply cabinet (glass doors)', photo: 'img/carts/217-cabinet.jpg', drawn: 'metal', spots: [
-          { id: 's1', kind: 'bins blue', label: 'Shelf 1 · blue bins', tag: 'PRIMARY · BLOOD · SECONDARY TUBING · IV FLUIDS: NORMAL SALINE · LACTATED RINGERS', items: ['Primary tubing', 'Y-type blood administration set', 'Secondary tubing', '0.9% normal saline bag', 'Lactated Ringer’s bag'], photo: 'img/carts/217-tubing.jpg', photo2: 'img/carts/217-fluids.jpg' },
-          { id: 's2f', kind: 'bins dark', label: 'Shelf 2 · front row', tag: 'IV CATH · NEEDLES · 1 ML · 3 ML WITH NEEDLE · 3 ML · 5 ML · 10 ML SYRINGE · NS FLUSH', items: ['IV catheter', 'Needle', '1 mL syringe', '3 mL syringe with needle', '10 mL syringe', 'Normal saline flush syringe', 'Alcohol prep pads'], photo: 'img/carts/217-front.jpg' },
+          { id: 's1', kind: 'bins blue', label: 'Shelf 1 · blue bins', tag: 'PRIMARY TUBING · BLOOD TUBING · SECONDARY TUBING · NORMAL SALINE · LACTATED RINGERS', bins: [['PRIMARY TUBING', 'BLOOD TUBING', 'SECONDARY TUBING'], ['NORMAL SALINE · IV FLUIDS', 'LACTATED RINGERS · IV FLUIDS']], items: ['Primary tubing', 'Y-type blood administration set', 'Secondary tubing', '0.9% normal saline bag', 'Lactated Ringer’s bag'], photo: 'img/carts/217-tubing.jpg', photo2: 'img/carts/217-fluids.jpg' },
+          { id: 's2f', kind: 'bins dark', label: 'Shelf 2 · front row', tag: 'IV CATH · NEEDLES · 1 ML SYRINGE · 3 ML SYRINGE WITH NEEDLE · 3 ML SYRINGE · 5 ML SYRINGE · 10 ML SYRINGE · NS FLUSH', items: ['IV catheter', 'Needle', '1 mL syringe', '3 mL syringe with needle', '10 mL syringe', 'Normal saline flush syringe', 'Alcohol prep pads'], photo: 'img/carts/217-front.jpg' },
           { id: 's2b', kind: 'bins dark', label: 'Shelf 2 · back row', tag: 'IV START KIT · EXTENSION SET · ABD PADS / 4X4 · 20 ML · INSULIN / TB SYRINGE', items: ['IV Start Kit', 'IV extension set', 'ABD pads / 4×4 gauze', '20 mL syringe', 'Insulin syringe'], photo: 'img/carts/217-back.jpg' },
-          { id: 's3', kind: 'bins clear', label: 'Shelf 3 · clear bins', tag: 'GRADUATED CYLINDER / EMESIS BASIN', items: ['Graduated cylinder', 'Emesis basin', 'Urinal', 'Bedpan', 'CHG prep cloths'], photo: 'img/carts/217-bins.jpg' },
-          { id: 's4', kind: 'shelf', label: 'Shelf 4 · kits', tag: '', items: ['Foley catheter tray', 'NG tube (Salem sump)', 'Tracheostomy clean-and-care kit', 'Dressing tray', 'Wound care tray'], photo: 'img/carts/217-kits.jpg' },
+          { id: 's3', kind: 'bins clear', label: 'Shelf 3 · clear bins', tag: 'SCD / TED HOSE · BEDPAN / URINAL · GRADUATED CYLINDER / EMESIS BASIN', items: ['Graduated cylinder', 'Emesis basin', 'Urinal', 'Bedpan', 'CHG prep cloths'], photo: 'img/carts/217-bins.jpg' },
+          { id: 's4', kind: 'shelf', label: 'Shelf 4 · kits', tag: 'TRACH CARE KIT · SALEM SUMP NGT · FOLEY CATHETER · DRESSING CHANGE KIT', items: ['Foley catheter tray', 'NG tube (Salem sump)', 'Tracheostomy clean-and-care kit', 'Dressing tray', 'Wound care tray'], photo: 'img/carts/217-kits.jpg' },
           { id: 's5', kind: 'shelf', label: 'Shelf 5 · bottom', tag: '', items: ['Bag-valve mask'], photo: 'img/carts/217-cabinet.jpg' },
         ] },
         { name: 'Wall by the door', photo: null, spots: [
@@ -158,19 +158,28 @@
         // Carts and cabinets marked "drawn" are drawn like the 211-A cart: tiles with the real label text, one tile per bin,
         // one wide button per drawer or shelf, and the unit's name under it. The real photo stays under the drawing.
         const tags = (s) => (s.tag || '').split(' · ').filter(Boolean);
-        const nice = (x) => { const l = x.toLowerCase().replace(/\b(ml|iv|ns|po|tb|abd|4x4)\b/g, (w) => ({ ml: 'mL', iv: 'IV', ns: 'NS', po: 'PO', tb: 'TB', abd: 'ABD', '4x4': '4×4' })[w]); return (l.charAt(0).toUpperCase() + l.slice(1)).replace(/\//g, '/\u200b'); };
+        const nice = (x) => { const l = x.toLowerCase().replace(/\b(ml|iv|ns|po|tb|abd|4x4|scd|ted|ngt)\b/g, (w) => ({ ml: 'mL', iv: 'IV', ns: 'NS', po: 'PO', tb: 'TB', abd: 'ABD', '4x4': '4×4', scd: 'SCD', ted: 'TED', ngt: 'NGT' })[w]); return (l.charAt(0).toUpperCase() + l.slice(1)).replace(/\//g, '/\u200b'); };
         const aria = (s, x) => `${esc(s.label)}${x ? ': ' + esc(nice(x)) : s.tag ? ': ' + esc(tags(s).map(nice).join(', ')) : ''}`;
         const kinds = (s) => (s.kind || 'drawer').split(' ').map((k) => 'dc-k-' + k).join(' ');
         const spotHtml = (s) => {
           const k = (s.kind || 'drawer').split(' ')[0];
-          if (k === 'bins') return `<div class="dc-row ${kinds(s)}" role="group" aria-label="${esc(s.label)}">${tags(s).map((x) =>
-            `<button type="button" class="dc-spot dc-bin" data-spot="${s.id}" aria-label="${aria(s, x)}">${esc(nice(x))}</button>`).join('')}</div>`;
+          if (k === 'bins') {
+            // A bin can carry more than one label (the 217 blue bins); otherwise one bin per label
+            const bins = s.bins || tags(s).map((x) => [x]);
+            return `<div class="dc-row ${kinds(s)}${s.bins ? ' dc-big' : ''}" role="group" aria-label="${esc(s.label)}">${bins.map((b) =>
+              `<button type="button" class="dc-spot dc-bin" data-spot="${s.id}" aria-label="${aria(s, b.join(', '))}">${b.map((x) => `<span class="dc-lab">${esc(nice(x))}</span>`).join('')}</button>`).join('')}</div>`;
+          }
+          const stuff = '<span class="dc-stuff" aria-hidden="true"><b></b><b></b><b></b><b></b></span>';
+          if (k === 'open') return `<button type="button" class="dc-spot ${kinds(s)}" data-spot="${s.id}" aria-label="${aria(s)}: ${esc(s.items.join(', ').toLowerCase())}"><span class="dc-basins" aria-hidden="true"><b></b><b></b></span><span>${esc(s.label)}</span></button>`;
+          if (k === 'shelf') return `<button type="button" class="dc-spot ${kinds(s)}" data-spot="${s.id}" aria-label="${aria(s)}">${stuff}${s.tag ? `<span class="dc-edge">${tags(s).map((x) => `<i>${esc(nice(x))}</i>`).join('')}</span>` : `<span>${esc(s.label)}</span>`}</button>`;
           const text = s.tag ? tags(s).map(nice).join(' / ') : s.label;
-          return `<button type="button" class="dc-spot ${kinds(s)}" data-spot="${s.id}" aria-label="${aria(s)}">${k === 'shelf' && !s.tag ? '<span class="dc-stuff" aria-hidden="true"><b></b><b></b><b></b><b></b></span>' : ''}<span>${esc(text)}</span></button>`;
+          return `<button type="button" class="dc-spot ${kinds(s)}" data-spot="${s.id}" aria-label="${aria(s)}"><span>${esc(text)}</span></button>`;
         };
+        // A locked drawer (Extra supplies) is drawn but can't be opened in the practice
+        const lockedHtml = (u) => (u.locked ? `<div class="dc-locked" aria-hidden="true"><span>${esc(nice(u.locked))}</span><b>🔒</b></div>` : '');
         const drawn = (u) => `<div class="rc-unit rc-dunit"><h4>${esc(u.name)}</h4><p class="rc-cabtip">${esc(u.tip || 'Select a shelf to open it.')}</p>
           <div class="dc-scene"><div class="rc-drawn rc-${u.drawn}">${u.drawn === 'med' ? '<div class="dc-monitor" aria-hidden="true">ATU<br>Simulation Hospital</div><div class="dc-top" aria-hidden="true"></div>' : ''}
-            <div class="dc-body">${u.spots.map(spotHtml).join('')}</div>
+            <div class="dc-body">${u.spots.map(spotHtml).join('')}${lockedHtml(u)}</div>
             ${u.drawn === 'med' ? '<div class="dc-wheels" aria-hidden="true"><span></span><span></span></div>' : ''}<p class="dc-cap">${esc(u.name)}</p></div></div>
           ${u.photo ? `<details class="rc-photo"><summary>See the real ${u.drawn === 'med' ? 'cart' : 'cabinet'}</summary><img src="${u.photo}" alt="Photo of the ${esc(u.name.toLowerCase())}" loading="lazy"></details>` : ''}</div>`;
         box.innerHTML = units.map((u) => u.drawn ? drawn(u) : `<div class="rc-unit${u.name === 'Hallway' ? ' hall' : ''}"><h4>${esc(u.name)}</h4><div class="rc-spots">${u.spots.map((s) =>

@@ -137,4 +137,18 @@
 .rc-wood:before{left:0}.rc-wood:after{right:0}
 .rc-wood .dc-body{background:#7a5a34;border:5px solid #4d361d;border-top-width:14px;border-radius:6px}
 .rc-wood .dc-k-shelf{min-height:60px;background:#efe4cf}
+.dc-lab{display:block}
+.dc-lab+.dc-lab{margin-top:4px}
+.dc-big .dc-bin{min-height:86px;gap:3px}
+.dc-big .dc-lab{background:#fff;border:1px solid #9aa5a4;padding:1px 4px;font-size:10px}
+.dc-edge{display:flex;flex-wrap:wrap;justify-content:space-around;gap:3px;width:100%;border-top:6px solid #a7afb4;padding-top:4px}
+.dc-edge i{font-style:normal;background:#fff;border:1px solid #9aa5a4;padding:0 4px;font-size:10px}
+.rc-med .dc-k-open{background:#e7e2cf;box-shadow:none;border-bottom-width:3px}
+.dc-basins{display:flex;gap:10px;justify-content:center}
+.dc-basins b{width:46px;height:20px;border:3px solid var(--edge);border-radius:8px 8px 20px 20px;background:#b9c3c6}
+.dc-basins b+b{background:#5fb7b0}
+.dc-locked{display:flex;justify-content:space-between;align-items:center;min-height:50px;padding:6px 10px;background:#5f8f80;border:1px solid var(--edge);border-bottom:7px solid var(--edge);border-radius:2px 2px 7px 7px;color:#fff;font-size:11px;opacity:.85}
+.dc-locked span{background:#fff;color:#111;padding:0 4px}
 @media (max-width:520px){.rc-dunit{border-width:5px;border-bottom-width:10px;padding:8px 4px}.dc-scene{padding:16px 6px 12px}.dc-row{grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:6px 3px}.dc-spot{font-size:10px;padding:6px 2px}.dc-bin{overflow-wrap:anywhere;font-size:9.5px}}
+/* 211-C bins carry orange labels on the real cart */
+.rc-med .dc-k-bins .dc-lab{background:#ffab8f;padding:2px 3px;border-radius:2px}
