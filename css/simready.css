@@ -971,3 +971,10 @@ h2.ph{font-family:inherit;font-size:1.05rem;font-weight:700;line-height:1.15}
   .ssv-tab{padding-right:22px}.ssv-sq{min-width:60px;min-height:44px}
 }
 .ssv-coach .ssv-grn{color:#9be39b}.ssv-coach .ssv-red{color:#ffb3a8}.ssv-coach .ssv-yel{color:#1d2b36}
+
+/* "Read how it's done" guide before an order activity */
+.pp-learn{margin:10px 0 14px;padding:10px 14px;border:1px solid var(--line,#c9d3d6);border-radius:8px;background:#f4f8f8}
+.pp-learn summary{cursor:pointer;font-weight:700}
+.pp-learn ol{margin:10px 0 6px;padding-left:22px;display:grid;gap:8px}
+.pp-learn .pp-why{display:block;font-size:.9em;color:#44535a}
+.pp-ohintbox:empty{display:none}

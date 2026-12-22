@@ -2037,8 +2037,12 @@
       if (t.type === 'order') return `<section class="panel" aria-labelledby="${hid}" data-order="${t.id}">
         <h2 class="ph" id="${hid}">${n} · ${esc(taskName(t))}</h2>
         <div class="pp-qhead">${pic}<p class="levels">${t.intro}</p></div>
+        ${t.learn ? `<details class="pp-learn" open><summary>${esc(t.learnTitle || 'Read how it’s done')}</summary>
+          <ol>${t.learn.map((l, i) => `<li><b>${esc(t.steps[i])}.</b> ${esc(l.how)} <span class="pp-why">Why: ${esc(l.why)}</span></li>`).join('')}</ol>
+          <p class="levels">When you’ve read it, close this guide and put the steps in order from memory.</p></details>` : ''}
         <ol class="pp-order"></ol>
-        <div class="row"><button class="btn primary pp-ocheck" type="button">Check the order</button></div>
+        <div class="row"><button class="btn primary pp-ocheck" type="button">Check the order</button>${t.learn ? '<button class="btn pp-ohint" type="button">Need a hint?</button>' : ''}</div>
+        <div class="pp-ohintbox" aria-live="polite"></div>
         <div class="pp-ofb" aria-live="polite"></div></section>`;
       return `<section class="panel pump-panel" aria-labelledby="${hid}" data-pump="${t.id}">
         <h2 class="ph" id="${hid}">${n} · ${esc(taskName(t))}</h2>
@@ -2221,14 +2225,23 @@
           draw(`[data-${up ? 'up' : 'down'}="${to}"]:not(:disabled)`) ;
           if (!ol.contains(document.activeElement)) ol.querySelector(`[data-${up ? 'down' : 'up'}="${to}"]`)?.focus();
         });
+        // Hints: name the first step that's out of place and why it comes there.
+        const hintB = sec.querySelector('.pp-ohint'), hintBox = sec.querySelector('.pp-ohintbox');
+        if (hintB) hintB.onclick = () => {
+          const k = O.list.findIndex((s, i) => s !== i);
+          hintBox.innerHTML = k < 0 ? '<p class="hint">Everything is in place. Select <b>Check the order</b>.</p>'
+            : `<p class="hint"><b>Hint:</b> step ${k + 1} is “${esc(t.steps[k])}.” ${esc(t.learn[k].why)}</p>`;
+          O.hints = (O.hints || 0) + 1; save();
+        };
         chkB.onclick = () => {
+          if (hintBox) hintBox.innerHTML = '';
           const right = O.list.filter((s, i) => s === i).length;
           O.tries = (O.tries || 0) + 1; if (O.first == null) O.first = right === n;
-          O.ok = right === n;
+          O.ok = right === n; if (O.ok && hintB) hintB.disabled = true;
           fb.innerHTML = O.ok ? `<p class="fb ok">✓ That’s the order. ${esc(t.done || '')}</p>` : `<p class="fb no">${right} of ${n} steps are in the right place. Move the others and check again.</p>`;
           draw(); status();
         };
-        if (O.ok) fb.innerHTML = `<p class="fb ok">✓ That’s the order. ${esc(t.done || '')}</p>`;
+        if (O.ok) { fb.innerHTML = `<p class="fb ok">✓ That’s the order. ${esc(t.done || '')}</p>`; if (hintB) hintB.disabled = true; }
         draw();
       } else if (t.type === 'manikin') {
         // The room's manikins, from the Assess stop, each explored in full.
