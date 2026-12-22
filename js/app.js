@@ -60,7 +60,7 @@
     { id: 'sbar', time: '0825', short: 'SBAR call', title: 'SBAR call', kicker: 'Calling the provider', mins: 7, tone: 'paper',
       objective: 'Report a change in your patient’s condition using SBAR, and recommend what she needs.', why: 'Clear, confident communication during the scenario.', render: renderSbar },
     { id: 'ready', time: '0830', short: 'Hand-off', title: 'Hand-off: Ready check', kicker: 'End of shift', mins: 5, tone: 'paper',
-      objective: '10 questions from every stop. Pass to get your shift report and completion code.', why: 'Your proof of completion for faculty.', render: renderReady },
+      objective: '10 questions: one from every stop, plus one more on safety. Pass to get your shift report and completion code.', why: 'Your proof of completion for faculty.', render: renderReady },
   ];
   const stopMins = (s) => (s.id === 'room' && multiRoom() ? 14 : s.id === 'manikin' && multiRoom() ? 10 : s.mins);
 
@@ -1243,7 +1243,7 @@
     return body;
   }
 
-  // ---- Stop 7: Ready check (10 questions from every stop; 8 to pass, set by the Simulation Technician) ----
+  // ---- Stop 7: Ready check (one question from each stop plus one safety question; 8 of 10 to pass, set by the Simulation Technician) ----
   const READY_COUNT = 10, READY_PASS = 8;
   const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const pickN = (a, n) => shuffle(a).slice(0, n);
@@ -1255,79 +1255,62 @@
     let s = ''; for (let i = 0; i < 6; i++) { s += abc[x % abc.length]; x = Math.floor(x / abc.length) || (x ^ 0x5bd1e995) >>> 0; }
     return 'SR-' + s.slice(0, 3) + '-' + s.slice(3);
   }
+  // Ready check (set by the Simulation Technician, Dec 2026): one high-priority question from each of the
+  // nine stops, plus one more from the safety set. Each topic is written once, so no topic repeats.
   function readyPool() {
-    const mc = (stop, q, right, wrong, why) => ({ stop, q, right, opts: shuffle([right, ...wrong]), why });
+    const mc = (stop, q, right, wrong, why, safety) => ({ stop, q, right, opts: shuffle([right, ...wrong]), why, safety: !!safety });
+    const M = window.SIMREADY_MANIKINS;
+    const pen = M.RULES[0];
     const pool = {
       howsim: [
-        mc('howsim', 'Someone is actually hurt or ill during a scenario. What do you say?', '“This is not a simulation.”', ['“Pause, please.”', '“Code blue.”', '“Time out.”'], 'Anyone can stop a scenario with that phrase. Call 911 for a life-threatening emergency.'),
+        mc('howsim', 'Someone is actually hurt or ill during a scenario. What do you say?', '“This is not a simulation.”', ['“Pause, please.”', '“Code blue.”', '“Time out.”'], 'Anyone can stop a scenario with that phrase. Call 911 for a life-threatening emergency.', true),
         mc('howsim', 'Where does most of the learning in simulation happen?', 'In the debrief', ['In the prebrief', 'Before you arrive', 'In the hallway afterwards'], 'Right after the scenario, faculty lead a structured discussion of what happened, why, and what you would do next time.'),
-        mc('howsim', 'What do you do with a used needle?', 'Drop it straight into a red sharps container without recapping', ['Recap it, then put it on the tray', 'Leave it on the bed for faculty', 'Put it in the trash can'], 'Real needles are used in sim. Never recap.'),
         mc('howsim', 'You pulled a medication you did not give, for example an acetaminophen tablet. What do you do with it?', 'Return it to the external return bin by the medication machine', ['Throw it in the trash', 'Put it back in the machine drawer', 'Keep it in your pocket for later'], 'Unused medications go in the external return bin next to the medication dispensing machine. Simulated medications are not for human use and never leave the CSLC.'),
-        mc('howsim', 'Who can view the recordings of your scenario?', 'Only DON faculty and CSLC staff', ['Any nursing student', 'Your clinical site', 'Anyone with the link'], 'Recordings are viewed only by DON faculty and CSLC staff and are kept about 14 days.'),
+      ],
+      roles: [
+        mc('roles', 'A medication is on the calculation sheet and the machine lets you pull it. Can you give it?', 'Not until you verify there is an active order', ['Yes, the machine checks the order', 'Yes, if it’s on the calculation sheet', 'Yes, if the Med Nurse agrees'], 'A calculation sheet or the medication machine does not mean there is an order. Verify the active order.', true),
+        mc('roles', 'Which role verifies orders and medication safety, and gives medications?', 'Med Nurse', ['Primary Nurse', 'Documentation Nurse', 'Charge Nurse'], 'The Med Nurse verifies orders and medication safety and gives medications.'),
+        mc('roles', 'Where do you find your role on sim day?', 'On the assignment board', ['In your prep work', 'You choose when you arrive', 'In the debrief room'], 'Faculty post roles on the assignment board; wear the badge for your role.'),
       ],
       map: [
         mc('map', 'In the 211 suite, where do you get simulated medications?', 'SimServe, in the hallway', ['Supply room 211-D', 'Control room 211-B', 'Debrief Room 212'], 'SimServe, the medication machine, is in the hallway.'),
         mc('map', 'In the 211 suite, where do you get a bag of IV fluids?', 'The IV fluids tower next to SimServe', ['Supply room 211-D', 'The nutrition station', 'Control room 211-F'], 'The IV fluids tower in the hallway holds D5 ½ NS, 0.9% normal saline and lactated Ringer’s.'),
         mc('map', 'After the scenario, where do you go to debrief?', 'Debrief Room 212', ['Control room 211-B', 'Supply room 211-D', 'Stay in the simulation room'], 'Prebriefing and debriefing are held in Room 212.'),
-        mc('map', 'Your patient asks for something to eat. Where do you go?', 'The nutrition station, outside control room 211-B', ['SimServe', 'Supply room 211-D', 'Debrief Room 212'], 'Simulated food is kept at the nutrition station in the hallway.'),
-        mc('map', 'Can you go into supply room 211-D on your own?', 'Only if you are given permission', ['Yes, any time', 'Only during your scenario', 'Only after debrief'], 'Storage areas are open only to faculty, staff and course instructors unless you are given permission.'),
       ],
-      roles: [
-        mc('roles', 'Which role verifies orders and medication safety, and gives medications?', 'Med Nurse', ['Primary Nurse', 'Documentation Nurse', 'Charge Nurse'], 'The Med Nurse verifies orders and medication safety and gives medications.'),
-        mc('roles', 'Which role leads assessment and coordinates bedside care?', 'Primary Nurse', ['Med Nurse', 'Interventionalist', 'Charge Nurse'], 'The Primary Nurse leads assessment and coordinates bedside care.'),
-        mc('roles', 'Which role records assessments, interventions, medications and responses?', 'Documentation Nurse', ['Primary Nurse', 'Med Nurse', 'Family Member'], 'The Documentation Nurse records the care as it happens.'),
-        mc('roles', 'Which role supports team workflow and helps with questions and escalation?', 'Charge Nurse', ['Primary Nurse', 'MET/Code Team', 'Interventionalist'], 'The Charge Nurse supports the team’s workflow and helps with questions and escalation.'),
-        mc('roles', 'Where do you find your role on sim day?', 'On the assignment board', ['In your prep work', 'You choose when you arrive', 'In the debrief room'], 'Faculty post roles on the assignment board; wear the badge for your role.'),
-        mc('roles', 'A medication is on the calculation sheet and the machine lets you pull it. Can you give it?', 'Not until you verify there is an active order', ['Yes, the machine checks the order', 'Yes, if it’s on the calculation sheet', 'Yes, if the Med Nurse agrees'], 'A calculation sheet or the medication machine does not mean there is an order. Verify the active order.'),
-        mc('roles', 'The provider orders a chest X-ray during your scenario. What do you do?', 'Call X-ray, as you would for lab or respiratory therapy', ['Wait for faculty to do it', 'Skip it: it’s only a simulation', 'Ask the Family Member to call'], 'Call lab, X-ray or respiratory therapy as needed, just as you would on the unit.'),
+      room: [
+        mc('room', 'You have a used needle. What do you do?', 'Drop it straight into the red sharps container without recapping', ['Recap it, then put it on the tray', 'Leave it on the bed for faculty', 'Put it in the trash can'], 'Real needles are used in sim. Never recap.', true),
+        mc('room', 'Before you touch the patient or the equipment, what do you do?', 'Perform hand hygiene, then put on gloves', ['Put on gloves, then wash your hands afterward', 'Nothing: the manikin isn’t a real patient', 'Wear gloves only for sterile procedures'], 'Hand hygiene and gloves come first, just as in clinical.'),
+        mc('room', 'Your patient’s oxygen saturation is dropping. Where do you connect oxygen?', 'The oxygen hookup on the wall by the bed', ['The crash cart', 'The IV pole', 'The supply cart'], 'Connect oxygen or suction at the oxygen hookup on the wall.'),
       ],
       carts: [
         mc('carts', 'You gathered supplies you did not use. What do you do with them?', 'Return them to where they belong on the cart', ['Take them home to practice', 'Leave them on the bed', 'Throw them away'], 'Returning unused practice supplies keeps the carts ready for the next group. You practiced this in Gather supplies.'),
-        mc('carts', 'Which supply set is for Levels 2–4 only?', 'Blood infusion', ['Peripheral IV start', 'Subcutaneous injection', 'IM injection'], 'Gathering for a blood infusion is practiced at Levels 2–4.'),
+        mc('carts', 'Why gather a complete supply tray before you go into the room?', 'So you don’t leave the patient in the middle of a procedure to find supplies', ['So faculty can grade your tray', 'Because you can’t bring supplies in later', 'So you can take the extras home'], 'A complete tray means fewer trips out of the room during the scenario.'),
+      ],
+      manikin: [
+        mc('manikin', 'When you talk to your manikin, who answers you?', 'A faculty member, through a speaker in the manikin', ['No one: manikins can’t talk', 'A recording that plays the same answers', 'The classmate playing the Family Member'], 'Introduce yourself and ask questions as you would with a real patient. A faculty member is the patient’s voice.'),
+        { stop: 'manikin', q: `Okay or not okay? ${pen.q}`, right: pen.ok ? 'Okay' : 'Not okay', opts: ['Okay', 'Not okay'], why: pen.why, safety: false },
+        mc('manikin', 'Where do you feel a carotid pulse?', 'The side of the neck', ['The inside of the upper arm', 'The wrist, on the thumb side', 'The groin'], M.SPOTS.carotid.info),
+      ],
+      patientid: [
+        mc('patientid', 'How do you ask your patient to confirm who they are?', '“Can you tell me your full name and date of birth?”', ['“Are you the patient in bed 101-1?”', '“You’re Taylor Morgan, right?”', 'Check the room number on the door'], 'An open question lets the patient give you the information, so you can compare it with the wristband. A room or bed number is never an identifier.'),
+        mc('patientid', 'The blood bank number on the patient’s band and on the blood unit have two digits swapped. Everything else matches. What do you do?', 'Don’t hang it: keep it out of the line and call the blood bank', ['Hang it: the name, DOB and MRN match', 'Hang it, then tell the provider', 'Ask the patient whether it’s their blood'], 'Never hang blood with any mismatch.', true),
+        mc('patientid', 'Which band tells everyone the patient needs fall precautions?', 'The yellow fall-risk band', ['The red allergy band', 'The white ID band', 'The blood bank band'], 'Yellow means fall risk: bed low and locked, call light in reach, non-skid socks, and help when getting up.'),
       ],
       practice: [
-        mc('practice', 'You took a set of vital signs. Where do you go in the chart to document them?', 'The Worklist: check the Vital Signs box for that time, then Document', ['The Vital Signs Flowsheet tab', 'The nursing note', 'The MAR'], 'Vital signs are documented from the Worklist. The Flowsheet shows what has been charted, but you can’t enter vital signs there.'),
+        mc('practice', 'The IV pump starts alarming. What do you do?', 'Press SILENCE, read the message, fix the cause, then restart the infusion', ['Turn the pump off and back on', 'Press SILENCE and wait for faculty', 'Open the door and reload the tubing'], 'SILENCE quiets it for two minutes. Read the message, fix the cause at the bedside, then get it infusing again.'),
         mc('practice', 'In the practice chart, you give a scheduled medication on the MAR. What do you scan first?', 'The patient’s wristband', ['The medication label', 'The room number on the door', 'Nothing; you only tap Save'], 'Scan the wristband first to confirm the right patient, then scan each medication label, then Save.'),
-        mc('practice', 'Where in the chart do you find the patient’s allergies and code status?', 'The patient panel beside the chart tabs', ['The nursing note', 'The vital signs flowsheet', 'The pump screen'], 'Special Indicators and Allergies sit in the patient panel beside the chart tabs, on every screen of the chart.'),
+        mc('practice', 'You took a set of vital signs. Where do you go in the chart to document them?', 'The Worklist: check the Vital Signs box for that time, then Document', ['The Vital Signs Flowsheet tab', 'The nursing note', 'The MAR'], 'Vital signs are documented from the Worklist. The Flowsheet shows what has been charted, but you can’t enter vital signs there.'),
+      ],
+      sbar: [
+        mc('sbar', 'You call the provider about your patient. The provider asks, “What would you like me to do?” What is the best answer?', 'A specific request, such as a stat chest X-ray, an arterial blood gas and a respiratory therapy evaluation', ['“Could you come and evaluate her?”', '“Whatever you think is best.”', '“Should I keep turning her oxygen up?”'], 'You’re at the bedside. Recommend what you think the patient needs.'),
+        mc('sbar', 'The provider gives you new orders over the phone. What do you do?', 'Read the orders back and say when you’ll reassess', ['Say “okay” and hang up', 'Write them down after you finish your care', 'Wait for the orders to appear in the chart'], 'Reading back catches errors, and a reassessment time closes the loop.'),
       ],
     };
-    // Room questions come from the rooms on the student's shift.
-    const rooms = window.SIMREADY_ROOMS || {};
-    const short = (s) => s.name.split(':')[0];
-    pool.room = tourRooms().flatMap((k) => {
-      const R = rooms[k], byId = (id) => R.spots.find((s) => s.id === id);
-      const spots = R.spots.filter((s) => !/door/i.test(s.id));
-      return (R.tasks || []).filter((t) => byId(t.id)).map((t) => {
-        const s = byId(t.id);
-        return mc('room', `In ${R.name.split(' · ')[0]}: ${t.ask}`, short(s), pickN(spots.filter((o) => o !== s && short(o) !== short(s)), 3).map(short), `That’s the ${lowerFirst(short(s))}.`);
-      });
-    });
-    // Manikin questions come from the manikins on the student's shift.
-    const M = window.SIMREADY_MANIKINS;
-    const ids = myManikins().map((m) => m.key);
-    pool.manikin = [];
-    const WHERE = {
-      carotid: ['Where do you feel a carotid pulse?', 'The side of the neck'],
-      brachial: ['Where do you feel a brachial pulse?', 'The inside of the upper arm'],
-      radial: ['Where do you feel a radial pulse?', 'The wrist, on the thumb side'],
-      femoral: ['Where do you feel a femoral pulse?', 'The groin'],
-      pedal: ['Where do you feel a pedal pulse?', 'The top of the foot'],
-      umbilical: ['Where do you feel a newborn’s pulse on SimNewB?', 'The umbilical cord'],
-      fontanelle: ['Where do you check an infant’s fontanelle?', 'The soft spot on top of the head'],
-      abdomen: ['Where do you listen for bowel sounds?', 'Over the abdomen'],
-    };
-    const places = Object.values(WHERE).map((w) => w[1]);
-    const seen = new Set();
-    ids.forEach((k) => M.MANIKINS[k].spots.forEach((id) => {
-      if (!WHERE[id] || seen.has(id)) return;
-      seen.add(id);
-      pool.manikin.push(mc('manikin', WHERE[id][0], WHERE[id][1], pickN(places.filter((p) => p !== WHERE[id][1]), 3), M.SPOTS[id].info));
-    }));
-    if (ids.some((k) => M.MANIKINS[k].spots.includes('head'))) pool.manikin.push(mc('manikin', 'When you talk to your manikin, who answers you?', 'A faculty member, through a speaker in the manikin', ['No one: manikins can’t talk', 'A recording that plays the same answers', 'The classmate playing the Family Member'], 'Introduce yourself and ask questions as you would with a real patient. A faculty member is the patient’s voice.'));
-    M.RULES.forEach((r) => pool.manikin.push({ stop: 'manikin', q: `Okay or not okay? ${r.q}`, right: r.ok ? 'Okay' : 'Not okay', opts: ['Okay', 'Not okay'], why: r.why }));
-    // 10 in all: 2 each from How sim, room and manikin; 1 each from roles, map, carts and practice.
-    const plan = { howsim: 2, roles: 1, map: 1, room: 2, carts: 1, manikin: 2, practice: 1 };
-    return shuffle(Object.entries(plan).flatMap(([k, n]) => pickN(pool[k], n)));
+    // One from each stop, then one more safety question that wasn't already picked.
+    const picked = Object.values(pool).map((qs) => pickN(qs, 1)[0]);
+    const extra = pickN(Object.values(pool).flat().filter((q) => q.safety && !picked.includes(q)), 1);
+    const more = extra.length ? extra : pickN(Object.values(pool).flat().filter((q) => !picked.includes(q)), 1);
+    return shuffle([...picked, ...more]);
   }
   function renderReady() {
     const left = STOPS.filter((s) => s.id !== 'ready' && !state.done[s.id]);
