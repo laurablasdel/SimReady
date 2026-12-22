@@ -12,8 +12,8 @@ window.SIMREADY_PREP['211c'] = {
 
   // Part 1: what makes 211-C different. at = [yaw, pitch, label side] in the 211-C 360° photo.
   room: [
-    { id: 'bed', at: [-5.6, -23.7], name: 'SimJunior',
-      what: 'Your pediatric patient, a school-age child manikin in the bed. Talk to SimJunior the way you would talk to a child, and include the parent in your care.' },
+    { id: 'bed', at: [-5.6, -23.7], name: 'SimBaby',
+      what: 'Your pediatric patient, an infant manikin in the bed. Talk to the baby gently and include the parent in your care.' },
     { id: 'syringe', at: [10.8, -12.5], name: 'Syringe pump and BD syringes',
       what: 'By the bed. Small-volume and weight-based medications for children often run on the syringe pump. Match the syringe brand and size on the pump to the syringe you load.' },
     { id: 'monitor', at: [1, -1, 'right'], name: 'Patient monitor',
@@ -22,8 +22,8 @@ window.SIMREADY_PREP['211c'] = {
       what: 'By the bed. Use a probe that fits the child, and check that the waveform is good before you trust the number.' },
     { id: 'tempbg', at: [-14.3, -1.6, 'left'], name: 'Temperature and blood sugar machines',
       what: 'By the bed. Know where they are so you can check a temperature or blood sugar without leaving the room.' },
-    { id: 'humid', at: [-21, -7, 'right'], name: 'Humidified oxygen',
-      what: 'On the headwall. Oxygen for children is often humidified. Say the device and the flow in liters per minute out loud.' },
+    { id: 'humid', at: [-24, -7, 'right'], name: 'Humidified oxygen',
+      what: 'At the oxygen hookup on the wall. Oxygen for children is often humidified. Say the device and the flow in liters per minute out loud.' },
     { id: 'teddy', at: [79.9, -21.8], name: 'Teddy Bear Book',
       what: 'Pediatric Injectable Drugs, known as the Teddy Bear Book, on the medication cart. It is the reference for IV medications in children: doses, how to dilute them and how fast to give them. Check it before you give a pediatric IV medication.' },
     { id: 'shelf', at: [110, -17], name: 'Bookshelf (props only)',

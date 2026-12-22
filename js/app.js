@@ -923,11 +923,13 @@
   // opt (from a sim-day prep page): { list: [{ key, room }], onDone } explores each manikin in full, with no care questions.
   function renderManikin(stop, opt) {
     opt = opt || {};
+    // A prep page passes its own store, so each room starts fresh and doesn't share the shift's manikins.
+    const MKS = opt.store || state.mks;
     const M = window.SIMREADY_MANIKINS, prep = !!opt.list;
     const list = opt.list || myManikins(), ids = list.map((m) => m.key), roomOf = Object.fromEntries(list.map((m) => [m.key, m.room]));
     const isQuick = (k) => !prep && ids.length > 1 && k !== ids[0];
     let ruleOk = {};
-    const allMkDone = () => ids.every((k) => state.mks[k]);
+    const allMkDone = () => ids.every((k) => MKS[k]);
     const body = h(`
       <p class="callout">${prep ? `In <strong>${esc(ROOMS[roomOf[ids[0]]])}</strong> you’ll care for <strong>${ids.map((k) => esc(M.MANIKINS[k].name)).join('</strong> and <strong>')}</strong>. Find the key spots on ${ids.length > 1 ? 'each one' : 'your patient'}.` : ids.length > 1
         ? `On your shift you’ll meet <strong>${ids.length} manikins</strong>. Explore <strong>${esc(M.MANIKINS[ids[0]].name)}</strong> in full, then find 2 key spots on each of the others.`
@@ -966,7 +968,7 @@
     const steps = body.getElementById('mk-steps'), nextBox = body.getElementById('mk-next');
     const drawSteps = () => {
       if (!steps) return;
-      steps.innerHTML = ids.map((k) => `<li class="${state.mks[k] ? 'done' : ''}"><button type="button" data-m="${k}" aria-current="${cur && cur.key === k}">${esc(M.MANIKINS[k].name)}<small>${esc(shortRoom(roomOf[k]))} · ${state.mks[k] ? '✓ Done' : isQuick(k) ? '2 spots' : 'Full exploration'}</small></button></li>`).join('');
+      steps.innerHTML = ids.map((k) => `<li class="${MKS[k] ? 'done' : ''}"><button type="button" data-m="${k}" aria-current="${cur && cur.key === k}">${esc(M.MANIKINS[k].name)}<small>${esc(shortRoom(roomOf[k]))} · ${MKS[k] ? '✓ Done' : isQuick(k) ? '2 spots' : 'Full exploration'}</small></button></li>`).join('');
       steps.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { show(b.dataset.m); steps.querySelector(`[data-m="${b.dataset.m}"]`)?.focus(); }; });
     };
     let tasks = [], t = 0, cur, waiting = null;
@@ -1028,8 +1030,8 @@
     function next() {
       if (t >= tasks.length) {
         num.textContent = 'all found'; ask.textContent = 'You know your way around ' + cur.name + '.';
-        if (!state.mks[cur.key]) { state.mks[cur.key] = true; save(); drawSteps(); }
-        const nk = ids.find((k) => !state.mks[k]);
+        if (!MKS[cur.key]) { MKS[cur.key] = true; save(); drawSteps(); }
+        const nk = ids.find((k) => !MKS[k]);
         if (nk) { nextBox.innerHTML = `<button class="btn primary" type="button">Next: ${esc(M.MANIKINS[nk].name)} →</button>`; nextBox.firstChild.onclick = () => { show(nk); steps?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }; }
         else if (!prep && !M.RULES.every((_, j) => ruleOk[j])) nextBox.innerHTML = '<p class="hint">Now answer the care questions below.</p>';
         check(); return;
@@ -1063,7 +1065,7 @@
       });
       rules.append(q);
     });
-    show(ids.find((k) => !state.mks[k]) || ids[0]);
+    show(ids.find((k) => !MKS[k]) || ids[0]);
     return body;
   }
 
@@ -1977,6 +1979,8 @@
     state.prep = state.prep || {};
     const S = state.prep[key] = { room: [], simcab: false, check: {}, pump: {}, quiz: {}, order: {}, name: '', ...(state.prep[key] || {}) };
     S.pump = S.pump || {}; S.quiz = S.quiz || {}; S.order = S.order || {};
+    // Manikins and carts are tracked per prep page, separate from the shift and from other rooms.
+    S.mks = S.mks || {}; S.carts = S.carts || [];
     const R = (window.SIMREADY_ROOMS || {})[key] || {};
     const L = P.label || key; // the room as students see it, e.g. 211-C
     // Each room picks its own activities after the room tour: SimCab Rx, a checklist, or guided pump practice.
@@ -1985,8 +1989,8 @@
     const right = (i) => (i.ok ? 'ok' : 'flag');
     const qState = (t) => (S.quiz[t.id] = S.quiz[t.id] || {});
     const roomMks = () => (window.SIMREADY_MANIKINS.BY_ROOM[key] || []).map((m) => ({ key: m, room: key }));
-    const taskDone = (t) => (t.type === 'manikin' ? roomMks().every((m) => state.mks[m.key])
-      : t.type === 'cart' ? (state.roomCarts[key] || []).length >= 1
+    const taskDone = (t) => (t.type === 'manikin' ? roomMks().every((m) => S.mks[m.key])
+      : t.type === 'cart' ? S.carts.length >= 1
       : t.type === 'simcab' ? !!S.simcab
       : t.type === 'checklist' ? CL.every((i) => S.check[i.id] && S.check[i.id].ans === right(i))
       : t.type === 'quiz' ? t.qs.every((_, i) => qState(t)[i] && qState(t)[i].ok)
@@ -2231,14 +2235,14 @@
         const sec = frag.querySelector('[data-mk]'), st = sec.querySelector('.pp-ms');
         const draw = () => { st.textContent = taskDone(t) ? '✓ Done. You know where to assess your patient.' : ''; };
         draw();
-        sec.querySelector('.pp-mmount').replaceChildren(renderManikin(null, { list: roomMks(), onDone: () => { draw(); status(); } }));
+        sec.querySelector('.pp-mmount').replaceChildren(renderManikin(null, { list: roomMks(), store: S.mks, onDone: () => { draw(); status(); } }));
       } else if (t.type === 'cart') {
         // This room's supply carts (game/room-carts.js): one procedure checks the part off.
         const sec = frag.querySelector('[data-cart]'), st = sec.querySelector('.pp-cs'), host = sec.querySelector('.pp-cmount');
-        const draw = () => { const n = (state.roomCarts[key] || []).length; st.innerHTML = n ? `<b>✓ Done.</b> ${n} procedure${n > 1 ? 's' : ''} gathered in ${esc(L)}.` : `Gather <b>1 procedure</b>.`; };
+        const draw = () => { const n = S.carts.length; st.innerHTML = n ? `<b>✓ Done.</b> ${n} procedure${n > 1 ? 's' : ''} gathered in ${esc(L)}.` : `Gather <b>1 procedure</b>.`; };
         draw();
-        const go = () => window.SimRoomCarts.mount(host, key, { done: state.roomCarts[key] || [], onDone: (id) => {
-          const list = state.roomCarts[key] = state.roomCarts[key] || [];
+        const go = () => window.SimRoomCarts.mount(host, key, { done: S.carts, onDone: (id) => {
+          const list = S.carts;
           if (!list.includes(id)) { list.push(id); save(); draw(); status(); }
         } });
         if (window.SimRoomCarts) setTimeout(go, 0);
@@ -2284,7 +2288,7 @@
       const when = new Date().toLocaleString([], { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
       const taskReport = (t, n) => {
         if (t.type === 'manikin') return `<h2>${n} · ${esc(taskName(t))}</h2><p>Found the key assessment spots on ${esc(roomMks().map((m) => window.SIMREADY_MANIKINS.MANIKINS[m.key].name).join(' and '))}.</p>`;
-        if (t.type === 'cart') { const c = (state.roomCarts[key] || []).length; return `<h2>${n} · ${esc(taskName(t))}</h2><p>Gathered ${c} procedure${c > 1 ? 's' : ''} from the ${esc(L)} supply carts.</p>`; }
+        if (t.type === 'cart') { const c = S.carts.length; return `<h2>${n} · ${esc(taskName(t))}</h2><p>Gathered ${c} procedure${c > 1 ? 's' : ''} from the ${esc(L)} supply carts.</p>`; }
         if (t.type === 'simcab') return `<h2>${n} · SimCab Rx</h2><p>Walkthrough complete: one dose, start to finish.</p>`;
         if (t.type === 'pump') return `<h2>${n} · ${esc(taskName(t))}</h2><p>${esc(t.report)}</p>${pumpTable(S.pumpSum && S.pumpSum[t.id])}`;
         if (t.type === 'quiz') { const Q = qState(t), f = t.qs.filter((_, i) => Q[i] && Q[i].first).length;

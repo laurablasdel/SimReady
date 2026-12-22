@@ -67,13 +67,13 @@
       name: '217 · ICU / Surgery',
       noHall: true,
       units: [
-        { name: 'Gray supply cabinet (glass doors)', photo: 'img/carts/217-cabinet.jpg', spots: [
-          { id: 's1', label: 'Shelf 1 · blue bins', tag: 'PRIMARY · BLOOD · SECONDARY TUBING · IV FLUIDS: NORMAL SALINE · LACTATED RINGERS', items: ['Primary tubing', 'Y-type blood administration set', 'Secondary tubing', '0.9% normal saline bag', 'Lactated Ringer’s bag'], photo: 'img/carts/217-tubing.jpg', photo2: 'img/carts/217-fluids.jpg' },
-          { id: 's2f', label: 'Shelf 2 · front row', tag: 'IV CATH · NEEDLES · 1 ML · 3 ML WITH NEEDLE · 3 ML · 5 ML · 10 ML SYRINGE · NS FLUSH', items: ['IV catheter', 'Needle', '1 mL syringe', '3 mL syringe with needle', '10 mL syringe', 'Normal saline flush syringe', 'Alcohol prep pads'], photo: 'img/carts/217-front.jpg' },
-          { id: 's2b', label: 'Shelf 2 · back row', tag: 'IV START KIT · EXTENSION SET · ABD PADS / 4X4 · 20 ML · INSULIN / TB SYRINGE', items: ['IV Start Kit', 'IV extension set', 'ABD pads / 4×4 gauze', '20 mL syringe', 'Insulin syringe'], photo: 'img/carts/217-back.jpg' },
-          { id: 's3', label: 'Shelf 3 · clear bins', tag: 'GRADUATED CYLINDER / EMESIS BASIN', items: ['Graduated cylinder', 'Emesis basin', 'Urinal', 'Bedpan', 'CHG prep cloths'], photo: 'img/carts/217-bins.jpg' },
-          { id: 's4', label: 'Shelf 4 · kits', tag: '', items: ['Foley catheter tray', 'NG tube (Salem sump)', 'Tracheostomy clean-and-care kit', 'Dressing tray', 'Wound care tray'], photo: 'img/carts/217-kits.jpg' },
-          { id: 's5', label: 'Shelf 5 · bottom', tag: '', items: ['Bag-valve mask'], photo: 'img/carts/217-cabinet.jpg' },
+        { name: 'Gray supply cabinet (glass doors)', photo: 'img/carts/217-cabinet.jpg', cabinet: true, spots: [
+          { id: 's1', short: '1 · Blue bins', box: [21,28,59,15], label: 'Shelf 1 · blue bins', tag: 'PRIMARY · BLOOD · SECONDARY TUBING · IV FLUIDS: NORMAL SALINE · LACTATED RINGERS', items: ['Primary tubing', 'Y-type blood administration set', 'Secondary tubing', '0.9% normal saline bag', 'Lactated Ringer’s bag'], photo: 'img/carts/217-tubing.jpg', photo2: 'img/carts/217-fluids.jpg' },
+          { id: 's2f', short: '2 · Front row', box: [22,51.5,55,6.5], label: 'Shelf 2 · front row', tag: 'IV CATH · NEEDLES · 1 ML · 3 ML WITH NEEDLE · 3 ML · 5 ML · 10 ML SYRINGE · NS FLUSH', items: ['IV catheter', 'Needle', '1 mL syringe', '3 mL syringe with needle', '10 mL syringe', 'Normal saline flush syringe', 'Alcohol prep pads'], photo: 'img/carts/217-front.jpg' },
+          { id: 's2b', short: '2 · Back row', box: [22,45,55,6.5], label: 'Shelf 2 · back row', tag: 'IV START KIT · EXTENSION SET · ABD PADS / 4X4 · 20 ML · INSULIN / TB SYRINGE', items: ['IV Start Kit', 'IV extension set', 'ABD pads / 4×4 gauze', '20 mL syringe', 'Insulin syringe'], photo: 'img/carts/217-back.jpg' },
+          { id: 's3', short: '3 · Clear bins', box: [25,58.5,49,10.5], label: 'Shelf 3 · clear bins', tag: 'GRADUATED CYLINDER / EMESIS BASIN', items: ['Graduated cylinder', 'Emesis basin', 'Urinal', 'Bedpan', 'CHG prep cloths'], photo: 'img/carts/217-bins.jpg' },
+          { id: 's4', short: '4 · Kits', box: [27,69.5,46,9], label: 'Shelf 4 · kits', tag: '', items: ['Foley catheter tray', 'NG tube (Salem sump)', 'Tracheostomy clean-and-care kit', 'Dressing tray', 'Wound care tray'], photo: 'img/carts/217-kits.jpg' },
+          { id: 's5', short: '5 · Bottom', box: [29,79,42,10], label: 'Shelf 5 · bottom', tag: '', items: ['Bag-valve mask'], photo: 'img/carts/217-cabinet.jpg' },
         ] },
         { name: 'Wall by the door', photo: null, spots: [
           { id: 'gloves', label: 'Glove box', tag: '', items: ['Clean gloves'], photo: null },
@@ -155,7 +155,11 @@
           <div class="rc-items">${s.items.map((it) => `<button type="button" class="rc-item" data-item="${esc(it)}" aria-label="Add ${esc(it)} to tray"><span class="supply-art art-${art(it)}" aria-hidden="true"></span><span>${esc(it)}</span><small>Add to tray</small></button>`).join('')}</div>
           ${s.photo ? `<details class="rc-photo"><summary>See the real ${s.id === 'hall' ? 'cabinet' : 'storage'}</summary><img src="${s.photo}" alt="Photo of ${esc(s.unit)}, ${esc(s.label)}" loading="lazy">${s.photo2 ? `<img src="${s.photo2}" alt="" loading="lazy">` : ''}</details>` : ''}</div>`;
       } else {
-        box.innerHTML = units.map((u) => `<div class="rc-unit${u.name === 'Hallway' ? ' hall' : ''}"><h4>${esc(u.name)}</h4><div class="rc-spots">${u.spots.map((s) =>
+        // A unit marked "cabinet" is drawn as its real photo, with each shelf as a button laid over the photo.
+        const cab = (u) => `<div class="rc-unit rc-cabunit"><h4>${esc(u.name)}</h4><p class="rc-cabtip">Select a shelf to open it.</p>
+          <div class="rc-cab"><div class="rc-cabin"><img src="${u.photo}" alt="" loading="lazy">${u.spots.map((s) =>
+          `<button type="button" class="rc-hot" data-spot="${s.id}" style="left:${s.box[0]}%;top:${s.box[1]}%;width:${s.box[2]}%;height:${s.box[3]}%" aria-label="${esc(s.label)}${s.tag ? ': ' + esc(s.tag.toLowerCase()) : ''}"><span>${esc(s.short || s.label)}</span></button>`).join('')}</div></div></div>`;
+        box.innerHTML = units.map((u) => u.cabinet ? cab(u) : `<div class="rc-unit${u.name === 'Hallway' ? ' hall' : ''}"><h4>${esc(u.name)}</h4><div class="rc-spots">${u.spots.map((s) =>
           `<button type="button" class="rc-spot" data-spot="${s.id}"><b>${esc(s.label)}</b>${s.tag ? `<span>${esc(s.tag)}</span>` : ''}</button>`).join('')}</div></div>`).join('');
       }
       glow();

@@ -93,7 +93,7 @@ window.SIMREADY_CHECKS = (function () {
       's-o2': [-28, -4, 'below', 'The oxygen hookup.'],
       's-extra': [82, -41, 'below', 'The medication cart drawers.'],
       'r-humid': [-21, -7, 'right', 'The oxygen hookup.'],
-      'r-bed': [-5.6, -23.7, null, 'SimJunior’s bed.'],
+      'r-bed': [-5.6, -23.7, null, 'SimBaby’s bed.'],
       'r-teddy': [79.9, -21.8, null, 'On the medication cart.'],
       's-tempbg': [-14.3, -1.6, null, ''],
       'r-pulseox': [-9.4, -3.6, null, ''],
