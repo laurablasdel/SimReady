@@ -181,6 +181,13 @@
     if (c && c.hidden) { c.hidden = false; (c.querySelector('.btn.primary') || c.querySelector('.btn'))?.focus({ preventScroll: true }); c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   }
 
+  // One pump activity's completion summary (sent by the IV pump trainer), for the PDF reports.
+  function pumpTable(d) {
+    if (!d || !d.tasks) return '';
+    return `<p>${esc(d.pump)} · ${d.minutes} min on task · ${d.alerts} limit alert${d.alerts === 1 ? '' : 's'} during practice</p>
+      <table><thead><tr><th>Task</th><th>Completed</th></tr></thead><tbody>${d.tasks.map((x) => `<tr><td>${esc(x.text)}</td><td>${x.at ? esc(x.at) : 'Not done'}</td></tr>`).join('')}</tbody></table>`;
+  }
+
   // ---- Home: the shift report ----
   function renderHome() {
     const lvl = levelNum(), nx = nextStop(), n = doneCount(), rooms = myRooms();
@@ -1114,9 +1121,19 @@
               if (d.done) state.tools[act.id] = true;
               mark(act, d.done ? (act.optional ? 'Finished. Not graded.' : 'Done.') : `${d.met} of ${d.total} steps done.`);
             });
+            fr.contentWindow.addEventListener('ivp-summary', (ev) => {
+              const d = ev.detail || {};
+              if (d.scenario !== act.mode) return;
+              state.pumpSum = state.pumpSum || {};
+              state.pumpSum[act.id] = { ...d, name: act.name, optional: !!act.optional, date: new Date().toLocaleDateString('en-US') };
+              save();
+            });
             fr.contentWindow.addEventListener('ivp-result', (ev) => {
               const d = ev.detail || {};
               if (act.mode !== 'practice') return;
+              state.pumpSum = state.pumpSum || {};
+              state.pumpSum[act.id] = { name: act.name, orders: true, correct: d.correct, total: d.total, date: new Date().toLocaleDateString('en-US') };
+              save();
               if (d.ok) state.tools[act.id] = true;
               mark(act, `${d.correct} of ${d.total} orders programmed correctly${d.ok ? '.' : '. Check the feedback in the pump and try the next order.'}`);
             });
@@ -1327,6 +1344,9 @@
         <dt>Completion code</dt><dd>${esc(r.code)}</dd><dt>Saved</dt><dd>${esc(when)}</dd></dl>
         <h2>Shift stops</h2>
         <table><thead><tr><th>Stop</th><th>Status</th><th>What you did</th></tr></thead><tbody>${rows}</tbody></table>
+        ${Object.keys(state.pumpSum || {}).length ? `<h2>IV pump practice</h2>${Object.values(state.pumpSum).map((d) => d.orders
+          ? `<h3>${esc(d.name)}</h3><p>${d.correct} of ${d.total} practice orders programmed correctly (${esc(d.date)}).</p>`
+          : `<h3>${esc(d.name)}${d.optional ? ' (self-check, not graded)' : ''}</h3>${pumpTable(d)}`).join('')}` : ''}
         ${prep.length ? `<h2>Sim-day prep</h2><p>Completed: ${prep.join(', ')}. Each prep page has its own report.</p>` : ''}
         <p class="pp-foot">Made in SimReady on the student’s own device. This is a practice activity; faculty decide how it is used.</p>`;
       document.body.classList.add('printing-prep');
@@ -2236,6 +2256,11 @@
                 if (d.done && !S.pump[t.id]) { S.pump[t.id] = true; status(); }
                 draw(d.done ? '✓ Practice complete. You can practice again.' : `${d.met} of ${d.total} steps done.`);
               });
+              fr.contentWindow.addEventListener('ivp-summary', (ev) => {
+                const d = ev.detail || {};
+                if (d.scenario !== t.mode) return;
+                S.pumpSum = S.pumpSum || {}; S.pumpSum[t.id] = d; save();
+              });
             } catch (e) { /* only works when served from the same site */ }
           });
           mount.replaceChildren(fr);
@@ -2256,7 +2281,7 @@
         if (t.type === 'manikin') return `<h2>${n} · ${esc(taskName(t))}</h2><p>Found the key assessment spots on ${esc(roomMks().map((m) => window.SIMREADY_MANIKINS.MANIKINS[m.key].name).join(' and '))}.</p>`;
         if (t.type === 'cart') { const c = (state.roomCarts[key] || []).length; return `<h2>${n} · ${esc(taskName(t))}</h2><p>Gathered ${c} procedure${c > 1 ? 's' : ''} from the ${esc(L)} supply carts.</p>`; }
         if (t.type === 'simcab') return `<h2>${n} · SimCab Rx</h2><p>Walkthrough complete: one dose, start to finish.</p>`;
-        if (t.type === 'pump') return `<h2>${n} · ${esc(taskName(t))}</h2><p>${esc(t.report)}</p>`;
+        if (t.type === 'pump') return `<h2>${n} · ${esc(taskName(t))}</h2><p>${esc(t.report)}</p>${pumpTable(S.pumpSum && S.pumpSum[t.id])}`;
         if (t.type === 'quiz') { const Q = qState(t), f = t.qs.filter((_, i) => Q[i] && Q[i].first).length;
           return `<h2>${n} · ${esc(taskName(t))}</h2><p>${esc(t.report)} All ${t.qs.length} questions right; ${f} of ${t.qs.length} on the first try.</p>`; }
         if (t.type === 'order') { const O = S.order[t.id] || {};

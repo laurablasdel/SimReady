@@ -1371,8 +1371,23 @@ const APP_SRC = (document.currentScript && document.currentScript.src) || locati
     const deb = scn.debrief ? (done || X.showDebrief
       ? `<div class="${done ? "complete" : "panel"}">${done ? `<p style="margin:0 0 6px"><strong>Scenario complete.</strong> Every checklist item met.</p>` : `<h3>Debrief</h3>`}<div class="debrief">${scn.debrief}</div></div>`
       : `<button class="btn-plain" id="debriefBtn">Show debrief</button>`) : "";
-    // Completion record (orientation): name + print / save as PDF.
-    const cert = done && scn.sequential ? `<div class="cert-box"><h3>Completion summary</h3>
+    // Inside SimReady the summary goes into the student's SimReady report instead of its own printout.
+    const embedded = window.parent !== window;
+    if (done && scn.sequential && embedded && !X.summarySent) {
+      X.summarySent = true;
+      const end = new Date(Math.max(...goals.map((g, i) => +X.metAt[i] || 0)));
+      const strip = (s) => String(s).replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ");
+      window.dispatchEvent(new CustomEvent("ivp-summary", { detail: {
+        scenario: scn.id, title: strip(scn.title.split(":")[0]), pump: PUMP_NAMES[DEV] || "",
+        minutes: Math.max(1, Math.round((end - X.startedAt) / 60000)),
+        alerts: P.state.log.filter((e) => e.type === "hardLimit" || e.type === "softLimit").length,
+        tasks: goals.map((g, i) => ({ text: strip(g.text), at: X.metAt[i] ? X.metAt[i].toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "" })),
+      } }));
+    }
+    const cert = done && scn.sequential && embedded ? `<div class="cert-box"><h3>Completion summary</h3>
+      <p style="margin:0 0 8px">✓ Saved to your SimReady report. It prints with your shift report at the end, so there is nothing to print here.</p>
+      <div class="cert-row"><button class="btn-plain" id="certRestart">Start over</button></div></div>`
+      : done && scn.sequential ? `<div class="cert-box"><h3>Completion summary</h3>
       <div class="cert-row"><label for="certName">Name<input id="certName" type="text" autocomplete="name" placeholder="First and last name"></label>
       <label for="certGroup">Group<input id="certGroup" type="text" placeholder="e.g. Group 2"></label></div>
       <div class="cert-row"><button class="btn-main" id="certPrint">Print completion summary</button><button class="btn-plain" id="certRestart">Start over</button></div>

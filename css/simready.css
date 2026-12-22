@@ -820,7 +820,7 @@ h2.ph{font-family:inherit;font-size:1.05rem;font-weight:700;line-height:1.15}
   body.printing-prep *{visibility:hidden}
   body.printing-prep .pp-print,body.printing-prep .pp-print *{visibility:visible}
   body.printing-prep .pp-print{display:block;position:absolute;left:0;top:0;width:100%;color:#000;background:#fff;font:11pt/1.4 Georgia,serif}
-  .pp-print h1{font-size:18pt;margin:0 0 4pt}.pp-print h2{font-size:12pt;margin:14pt 0 4pt}
+  .pp-print h1{font-size:18pt;margin:0 0 4pt}.pp-print h2{font-size:12pt;margin:14pt 0 4pt}.pp-print h3{font-size:11pt;margin:10pt 0 3pt}
   .pp-print .pp-sub{margin:0 0 10pt;color:#333}
   .pp-print table{width:100%;border-collapse:collapse;font-size:10pt}
   .pp-print th,.pp-print td{border:1px solid #999;padding:4pt 6pt;text-align:left;vertical-align:top}
