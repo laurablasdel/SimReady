@@ -27,11 +27,16 @@ window.BedGame = (function () {
       const s = st, sh = s.hips ? 46 : 0; // her body shifts toward the foot
       const hN = 150 - s.hN * 14, hF = 150 - s.hF * 14, hm = Math.min(hN, hF); // stirrup boot height (y)
       const stir = (dx, dy, up, h, cls) => up
-        ? `<g class="bg-stir ${cls}" transform="translate(${dx},${dy})"><path class="bg-post" d="M575 308 L640 ${h + 22}"/><circle cx="575" cy="308" r="7" class="bg-joint"/><rect x="626" y="${h}" width="78" height="26" rx="13" class="bg-boot"/><path d="M636 ${h + 8} h58" class="bg-bootline"/></g>`
-        : `<g class="bg-stir ${cls}" transform="translate(${dx},${dy})"><path class="bg-post" d="M476 326 L586 326"/><rect x="436" y="314" width="44" height="24" rx="12" class="bg-boot"/></g>`;
+        ? `<g class="bg-stir ${cls}" transform="translate(${dx},${dy})"><path class="bg-post" d="M592 316 L620 ${(316 + h) / 2 + 10} L654 ${h + 28}"/><circle cx="592" cy="316" r="7" class="bg-joint"/><circle cx="620" cy="${(316 + h) / 2 + 10}" r="6" class="bg-joint"/>
+            <path class="bg-boot" d="M632 ${h + 6} q0 -12 14 -12 h60 q16 0 16 14 v6 q0 12 -14 12 h-62 q-14 0 -14 -12z"/><path class="bg-bootpad" d="M640 ${h + 2} h68"/></g>`
+        : `<g class="bg-stir ${cls}" transform="translate(${dx},${dy})"><path class="bg-post" d="M592 316 L486 322"/><circle cx="592" cy="316" r="7" class="bg-joint"/><path class="bg-boot" d="M444 314 h40 q10 0 10 10 v4 q0 10 -10 10 h-40 q-10 0 -10 -10 v-4 q0 -10 10 -10z"/></g>`;
+      const hx = 506 + sh; // her hips
       const legs = s.legs
-        ? `<path class="bg-limb" d="M${551 + sh - 46} 262 L620 ${hm - 26}"/><path class="bg-limb shin" d="M620 ${hm - 26} L690 ${hm + 6}"/><circle cx="620" cy="${hm - 26}" r="13" class="bg-knee"/>`
-        : `<path class="bg-sheet" d="M${536 + sh} 258 q${(200 - sh) / 2} -8 ${196 - sh} 4 v24 h-${196 - sh} z"/><ellipse cx="744" cy="266" rx="11" ry="15" class="bg-foot"/>`;
+        ? `<path class="bg-skinf" d="M${hx + 6} 248 L${612} ${hm - 40} Q${640} ${hm - 50} ${650} ${hm - 26} L${hx + 34} 278 Z"/>
+           <path class="bg-skinf" d="M${616} ${hm - 44} Q${640} ${hm - 52} ${652} ${hm - 30} L${706} ${hm} L${700} ${hm + 14} L${628} ${hm - 14} Z"/>
+           <ellipse cx="${712}" cy="${hm - 2}" rx="13" ry="9" class="bg-face"/>
+           <path d="M${hx - 8} 250 L${hx + 40} ${(250 + hm) / 2 + 20} L${hx + 62} ${(250 + hm) / 2 + 34} L${hx + 40} 284 L${hx - 8} 286 Z" fill="url(#bgg-gown)" stroke="#7d9fc2" stroke-width="2"/>`
+        : `<path class="bg-skinf" d="M${hx} 254 L736 262 L736 280 L${hx} 282 Z"/><path class="bg-sheet" d="M${hx - 12} 252 Q${(hx + 730) / 2} 244 726 256 q18 2 18 14 q0 10 -16 12 L${hx - 12} 284 Z"/><path class="bg-fold" d="M${hx + 30} 262 Q${(hx + 700) / 2} 258 700 264 M${hx + 50} 274 Q${(hx + 700) / 2} 270 690 276" style="stroke:#c3ccd3"/><ellipse cx="748" cy="262" rx="7" ry="10" class="bg-face"/>`;
       return `<svg viewBox="0 30 1000 410" class="bg-svg" role="img" aria-label="Birthing bed, side view, with the infant warmer and the delivery cart. Use the part buttons under the drawing.">
         <defs>
           <linearGradient id="bgg-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef5f3"/><stop offset="1" stop-color="#dbe8e4"/></linearGradient>
@@ -60,31 +65,33 @@ window.BedGame = (function () {
           <text x="934" y="58" text-anchor="middle" class="bg-lab">Infant warmer</text>
         </g>
         ${T('warmer', `<rect x="900" y="278" width="64" height="48" rx="7" class="bg-panel"/><rect x="908" y="285" width="30" height="14" rx="2" class="bg-screen${s.warmer ? ' on' : ''}"/><text x="923" y="296" text-anchor="middle" class="bg-tiny scr">${s.warmer ? '36.5' : '---'}</text><circle cx="951" cy="292" r="8" class="bg-power${s.warmer ? ' on' : ''}"/><text x="932" y="318" text-anchor="middle" class="bg-tiny">${s.warmer ? 'ON' : 'OFF'}</text>`, [894, 272, 76, 60])}
-        <!-- bed: base, lift column, casters -->
+        <!-- bed: base shroud, lift, casters -->
         <g class="bg-bed">
-          <rect x="350" y="312" width="150" height="34" fill="url(#bgg-metal)"/>
-          <path d="M226 346 h400 a14 14 0 0 1 14 14 v12 a6 6 0 0 1 -6 6 h-416 a6 6 0 0 1 -6 -6 v-12 a14 14 0 0 1 14 -14z" fill="url(#bgg-shell)" stroke="#8d9a9d" stroke-width="2"/>
-          ${[256, 604].map((x) => `<rect x="${x - 5}" y="376" width="10" height="12" fill="#7e8b8e"/><circle cx="${x}" cy="396" r="14" class="bg-caster"/><circle cx="${x}" cy="396" r="5" fill="#9aa7aa"/>`).join('')}
-          <rect x="132" y="168" width="20" height="146" rx="9" class="bg-board"/>
-          <rect x="150" y="298" width="${s.foot ? 412 : 604}" height="18" rx="6" fill="url(#bgg-metal)" stroke="#7e8b8e" stroke-width="1.5"/>
-          <rect x="166" y="282" width="168" height="20" rx="9" fill="url(#bgg-mat)" stroke="#2f6f90" stroke-width="1.5" transform="rotate(-40 170 300)"/>
-          <rect x="282" y="282" width="282" height="20" rx="9" fill="url(#bgg-mat)" stroke="#2f6f90" stroke-width="1.5"/>
-          <text x="142" y="160" text-anchor="middle" class="bg-lab">Head</text>
+          <path d="M268 320 h300 l16 26 h-332 z" class="bg-lift"/><path d="M280 328 h280 M274 336 h292" stroke="#b9c4c7" stroke-width="2"/>
+          ${[244, 616].map((x) => `<circle cx="${x}" cy="394" r="12" class="bg-caster"/><circle cx="${x}" cy="394" r="4" fill="#9aa7aa"/>`).join('')}
+          <path d="M214 388 Q208 352 240 344 L620 344 Q652 352 646 388 Z" fill="url(#bgg-shell)" stroke="#8d9a9d" stroke-width="2"/><path d="M236 356 H624" stroke="#dfe6e8" stroke-width="3" stroke-linecap="round"/>
+          <path d="M150 178 q0 -14 14 -14 h4 q14 0 14 14 v132 h-32 z" class="bg-board"/>
+          <rect x="150" y="298" width="${s.foot ? 414 : 604}" height="20" rx="8" fill="url(#bgg-metal)" stroke="#7e8b8e" stroke-width="1.5"/>
+          <rect x="124" y="278" width="172" height="24" rx="11" fill="url(#bgg-mat)" stroke="#2f6f90" stroke-width="1.5" transform="rotate(38 292 300)"/>
+          <rect x="284" y="278" width="282" height="24" rx="11" fill="url(#bgg-mat)" stroke="#2f6f90" stroke-width="1.5"/>
         </g>
         ${T('brake', `<path d="M384 384 h80 a6 6 0 0 1 6 6 v4 a6 6 0 0 1 -6 6 h-80 a6 6 0 0 1 -6 -6 v-4 a6 6 0 0 1 6 -6z" class="bg-pedal${s.brake ? ' on' : ''}"/><text x="424" y="425" text-anchor="middle" class="bg-small">${s.brake ? 'BRAKE ON' : 'Brake'}</text>`, [370, 376, 108, 56])}
         <!-- far stirrup (behind her) -->
-        ${T('stirF', stir(14, -8, s.stirF, hF, 'far'), s.stirF ? [636, hF - 12, 84, 44] : [446, 300, 150, 22])}
-        <!-- patient (SimMom) -->
+        ${T('stirF', stir(12, -8, s.stirF, hF, 'far'), s.stirF ? [640, hF - 16, 90, 46] : [440, 300, 156, 24])}
+        <!-- patient (SimMom), lying on the raised head section -->
         <g class="bg-body">
-          <path d="M262 206 Q300 190 336 214 L${470 + sh} 250 L${478 + sh} 284 L300 292 L258 244 Z" fill="url(#bgg-gown)" stroke="#7d9fc2" stroke-width="2"/>
-          <ellipse cx="${398 + sh / 2}" cy="240" rx="${66 + sh / 4}" ry="42" fill="url(#bgg-gown)" stroke="#7d9fc2" stroke-width="2"/><path d="M${366 + sh / 2} 214 q22 -12 52 -4" class="bg-shine"/>
-          <circle cx="282" cy="176" r="23" class="bg-face"/><path d="M262 166 q8 -26 36 -16 q-22 2 -26 30 q-10 4 -10 -14z" class="bg-hair"/>
-          <path d="M296 214 Q318 246 352 262" class="bg-arm"/><circle cx="356" cy="263" r="8" class="bg-face"/>
+          <path d="M202 206 L306 282 L${hx} 284 Q${hx + 40} 282 ${hx + 30} 256 Q${hx + 10} 240 ${hx - 34} 244 C${430 + sh / 2} 178 ${334} 170 ${292} 210 L${236} 178 Q${218} 168 ${210} 184 Z" fill="url(#bgg-gown)" stroke="#7d9fc2" stroke-width="2"/>
+          <path d="M${330} 200 q30 -18 66 -10" class="bg-shine"/>
+          <path d="M206 186 l12 -10 l10 12 l-12 10z" class="bg-face"/>
+          <circle cx="198" cy="166" r="21" class="bg-face"/><path d="M180 176 q-12 -24 6 -38 q20 -12 36 4 q-18 -4 -26 8 q-6 12 -4 30 q-8 4 -12 -4z" class="bg-hair"/><circle cx="210" cy="158" r="2.2" fill="#3a2a22"/><path d="M214 170 q3 3 0 6" stroke="#8a5a40" stroke-width="2" fill="none"/>
+          <path d="M236 196 Q252 226 272 240" class="bg-sleeve"/><path d="M272 240 Q300 250 330 232" class="bg-arm"/><ellipse cx="334" cy="230" rx="9" ry="7" class="bg-face"/>
         </g>
-        ${T('hips', `<ellipse cx="${506 + sh}" cy="268" rx="48" ry="21" fill="url(#bgg-gown)" stroke="#7d9fc2" stroke-width="2"/>`, [454 + sh, 240, 108, 56])}
-        ${T('legs', legs, s.legs ? [590, hm - 46, 116, 316 - hm] : [530 + sh, 246, 230 - sh, 44])}
+        ${T('hips', `<ellipse cx="${hx}" cy="268" rx="34" ry="17" class="bg-hipzone"/>`, [hx - 44, 240, 92, 54])}
+        ${T('legs', legs, s.legs ? [hx - 10, hm - 60, 740 - hx, 350 - hm] : [hx + 20, 242, 750 - hx, 48])}
+        <!-- head-section side rail (see-through) -->
+        <rect x="150" y="240" width="118" height="40" rx="16" class="bg-rail" transform="rotate(38 292 300)"/>
         <!-- near stirrup (in front of her) -->
-        ${T('stirN', stir(0, 0, s.stirN, hN, 'near'), s.stirN ? [620, hN - 12, 92, 50] : [430, 310, 162, 32])}
+        ${T('stirN', stir(0, 0, s.stirN, hN, 'near'), s.stirN ? [626, hN - 16, 104, 52] : [428, 306, 170, 34])}
         <!-- foot section and footboard -->
         ${T('foot', `<g transform="${s.foot ? 'translate(-560,96)' : ''}"><rect x="562" y="298" width="190" height="18" rx="6" fill="url(#bgg-metal)" stroke="#7e8b8e" stroke-width="1.5"/><rect x="564" y="282" width="186" height="20" rx="9" fill="url(#bgg-mat)" stroke="#2f6f90" stroke-width="1.5"/><rect x="746" y="252" width="18" height="66" rx="8" class="bg-board"/>${s.foot ? '<text x="660" y="270" text-anchor="middle" class="bg-small">Foot section, set aside</text>' : '<text x="755" y="244" text-anchor="middle" class="bg-lab">Foot</text>'}</g>`, s.foot ? [0, 340, 212, 76] : [556, 248, 212, 72])}
         ${s.foot ? '' : T('release', `<rect x="704" y="318" width="40" height="14" rx="5" class="bg-rel${s.release ? ' on' : ''}"/><path d="M712 325 h24" stroke="#6b4d0c" stroke-width="2"/>`, [696, 314, 56, 30])}

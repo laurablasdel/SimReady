@@ -1030,3 +1030,11 @@ h2.ph{font-family:inherit;font-size:1.05rem;font-weight:700;line-height:1.15}
 .bg-parts .btn{min-height:44px;padding:6px 10px;font-size:.92rem}
 .bg-parts .btn.done{background:#e3f1ec;border-color:#2e8b57}
 .bg-parts .btn.done:after{content:" ✓";color:#2e8b57}
+.bg-lift{fill:#c9d2d5;stroke:#9aa7aa;stroke-width:1.5}
+.bg-skinf{fill:#c98d6b;stroke:#a8704f;stroke-width:1.5}
+.bg-sleeve{stroke:#a9c9e6;stroke-width:18;stroke-linecap:round;fill:none}
+.bg-arm{stroke:#c98d6b;stroke-width:12;stroke-linecap:round;fill:none}
+.bg-hipzone{fill:rgba(255,255,255,.18);stroke:#7d9fc2;stroke-width:2;stroke-dasharray:4 4}
+.bg-rail{fill:rgba(255,255,255,.28);stroke:#8d9a9d;stroke-width:3}
+.bg-boot{fill:#3a4749;stroke:#222c2d;stroke-width:1.5}.bg-bootpad{stroke:#6f7f82;stroke-width:4;stroke-linecap:round}
+.bg-post{stroke:#5b6a6d;stroke-width:8}
