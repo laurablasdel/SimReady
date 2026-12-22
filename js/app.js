@@ -10,7 +10,16 @@
     try { const s = { ...blank, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; s.rooms = s.rooms || {}; s.mks = s.mks || {}; s.roomCarts = s.roomCarts || {}; s.prep = s.prep || {}; return s; }
     catch { return { ...blank }; }
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} updateProgress(); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} updateProgress(); lmsSync(); }
+  // Blackboard SCORM packages embed SimReady and mark themselves complete when told (completion only, no score).
+  // 'main' = Ready check passed (only reachable after all 9 stops); a room key = that prep page finished.
+  function lmsSync() {
+    if (window.parent === window) return;
+    const done = [];
+    if (state.done && state.done.ready && state.ready) done.push('main');
+    Object.entries(state.prep || {}).forEach(([k, s]) => { if (s && s.done) done.push(k); });
+    try { window.parent.postMessage({ type: 'simready-status', done }, '*'); } catch {}
+  }
 
   // ---- Rooms by level (set by the Simulation Technician, Dec 2026) ----
   const ROOMS = {
@@ -2350,4 +2359,6 @@
   }
   window.addEventListener('hashchange', route);
   route();
+  lmsSync();
+  window.addEventListener('message', (e) => { if (e.source === window.parent && e.data && e.data.type === 'simready-ask') lmsSync(); });
 })();
