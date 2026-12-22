@@ -155,20 +155,23 @@
           <div class="rc-items">${s.items.map((it) => `<button type="button" class="rc-item" data-item="${esc(it)}" aria-label="Add ${esc(it)} to tray"><span class="supply-art art-${art(it)}" aria-hidden="true"></span><span>${esc(it)}</span><small>Add to tray</small></button>`).join('')}</div>
           ${s.photo ? `<details class="rc-photo"><summary>See the real ${s.id === 'hall' ? 'cabinet' : 'storage'}</summary><img src="${s.photo}" alt="Photo of ${esc(s.unit)}, ${esc(s.label)}" loading="lazy">${s.photo2 ? `<img src="${s.photo2}" alt="" loading="lazy">` : ''}</details>` : ''}</div>`;
       } else {
-        // Carts and cabinets marked "drawn" are drawn like the 211-A cart: each drawer, bin row or shelf is a button.
-        // Bin rows show one bin per label; drawers show their label strip. The real photo stays under the drawing.
+        // Carts and cabinets marked "drawn" are drawn like the 211-A cart: tiles with the real label text, one tile per bin,
+        // one wide button per drawer or shelf, and the unit's name under it. The real photo stays under the drawing.
         const tags = (s) => (s.tag || '').split(' · ').filter(Boolean);
-        const strip = (s) => (s.tag ? `<span class="dc-strip">${tags(s).map((x) => `<i>${esc(x)}</i>`).join('')}</span>` : '');
-        const spotArt = (s) => {
+        const nice = (x) => { const l = x.toLowerCase().replace(/\b(ml|iv|ns|po|tb|abd|4x4)\b/g, (w) => ({ ml: 'mL', iv: 'IV', ns: 'NS', po: 'PO', tb: 'TB', abd: 'ABD', '4x4': '4×4' })[w]); return (l.charAt(0).toUpperCase() + l.slice(1)).replace(/\//g, '/\u200b'); };
+        const aria = (s, x) => `${esc(s.label)}${x ? ': ' + esc(nice(x)) : s.tag ? ': ' + esc(tags(s).map(nice).join(', ')) : ''}`;
+        const kinds = (s) => (s.kind || 'drawer').split(' ').map((k) => 'dc-k-' + k).join(' ');
+        const spotHtml = (s) => {
           const k = (s.kind || 'drawer').split(' ')[0];
-          if (k === 'bins') return `<span class="dc-bins">${tags(s).map((x) => `<i>${esc(x)}</i>`).join('')}</span><span class="dc-name">${esc(s.label)}</span>`;
-          if (k === 'shelf') return `${s.tag ? strip(s) : '<span class="dc-stuff" aria-hidden="true"><b></b><b></b><b></b><b></b></span>'}<span class="dc-name">${esc(s.label)}</span>`;
-          return `${strip(s)}<span class="dc-name">${esc(s.label)}</span>`;
+          if (k === 'bins') return `<div class="dc-row ${kinds(s)}" role="group" aria-label="${esc(s.label)}">${tags(s).map((x) =>
+            `<button type="button" class="dc-spot dc-bin" data-spot="${s.id}" aria-label="${aria(s, x)}">${esc(nice(x))}</button>`).join('')}</div>`;
+          const text = s.tag ? tags(s).map(nice).join(' / ') : s.label;
+          return `<button type="button" class="dc-spot ${kinds(s)}" data-spot="${s.id}" aria-label="${aria(s)}">${k === 'shelf' && !s.tag ? '<span class="dc-stuff" aria-hidden="true"><b></b><b></b><b></b><b></b></span>' : ''}<span>${esc(text)}</span></button>`;
         };
         const drawn = (u) => `<div class="rc-unit rc-dunit"><h4>${esc(u.name)}</h4><p class="rc-cabtip">${esc(u.tip || 'Select a shelf to open it.')}</p>
-          <div class="rc-drawn rc-${u.drawn}">${u.drawn === 'med' ? '<div class="dc-top" aria-hidden="true"></div>' : ''}
-            <div class="dc-body">${u.spots.map((s) => `<button type="button" class="dc-spot ${(s.kind || 'drawer').split(' ').map((k) => 'dc-k-' + k).join(' ')}" data-spot="${s.id}" aria-label="${esc(s.label)}${s.tag ? ': ' + esc(s.tag.toLowerCase()) : ''}">${spotArt(s)}</button>`).join('')}</div>
-            ${u.drawn === 'med' ? '<div class="dc-wheels" aria-hidden="true"><span></span><span></span></div>' : ''}</div>
+          <div class="dc-scene"><div class="rc-drawn rc-${u.drawn}">${u.drawn === 'med' ? '<div class="dc-monitor" aria-hidden="true">ATU<br>Simulation Hospital</div><div class="dc-top" aria-hidden="true"></div>' : ''}
+            <div class="dc-body">${u.spots.map(spotHtml).join('')}</div>
+            ${u.drawn === 'med' ? '<div class="dc-wheels" aria-hidden="true"><span></span><span></span></div>' : ''}<p class="dc-cap">${esc(u.name)}</p></div></div>
           ${u.photo ? `<details class="rc-photo"><summary>See the real ${u.drawn === 'med' ? 'cart' : 'cabinet'}</summary><img src="${u.photo}" alt="Photo of the ${esc(u.name.toLowerCase())}" loading="lazy"></details>` : ''}</div>`;
         box.innerHTML = units.map((u) => u.drawn ? drawn(u) : `<div class="rc-unit${u.name === 'Hallway' ? ' hall' : ''}"><h4>${esc(u.name)}</h4><div class="rc-spots">${u.spots.map((s) =>
           `<button type="button" class="rc-spot" data-spot="${s.id}"><b>${esc(s.label)}</b>${s.tag ? `<span>${esc(s.tag)}</span>` : ''}</button>`).join('')}</div></div>`).join('');
@@ -197,7 +200,7 @@
       host.querySelectorAll('.hint-glow').forEach((e) => e.classList.remove('hint-glow'));
       if (hint < 2) return;
       const want = stillNeeded().flatMap(needItems);
-      spots.forEach((s) => { if (s.items.some((i) => want.includes(i))) { const b = host.querySelector(`[data-spot="${s.id}"]`); if (b) b.classList.add('hint-glow'); } });
+      spots.forEach((s) => { if (s.items.some((i) => want.includes(i))) { host.querySelectorAll(`[data-spot="${s.id}"]`).forEach((b) => b.classList.add('hint-glow')); } });
       host.querySelectorAll('.rc-item').forEach((b) => { if (want.includes(b.dataset.item)) b.classList.add('hint-glow'); });
     }
     function setProc(id) {
