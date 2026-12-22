@@ -109,6 +109,7 @@ window.SIMREADY_PREP['211e'] = {
       ],
       // A short how-to students read first, one entry per step in the right order (DRAFT for faculty review).
       learnTitle: 'New to the birthing bed? Read how it’s done',
+      video: { url: 'https://www.youtube.com/watch?v=82vadD62o3Y&t=19s', title: 'AFFINITY 4 Birthing Bed In-Service Video', by: 'Baxter', mins: 9 },
       learn: [
         { how: 'Step on the brake pedal at the base of the bed, then push gently on the bed to make sure it doesn’t roll.',
           why: 'She will be pushing against the bed. A bed that moves is a fall risk for her and the baby.' },

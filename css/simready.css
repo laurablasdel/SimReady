@@ -980,3 +980,5 @@ h2.ph{font-family:inherit;font-size:1.05rem;font-weight:700;line-height:1.15}
 .pp-ohintbox:empty{display:none}
 .pp-restart{margin-top:8px;font-size:.85rem}
 .pp-restart.warn{border-color:#b3261e;color:#b3261e}
+.pp-video{margin:8px 0;padding:8px 12px;border-left:4px solid #2f7d74;background:#fff}
+.pp-video a{font-weight:700}

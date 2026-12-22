@@ -2046,6 +2046,7 @@
         <div class="pp-qhead">${pic}<p class="levels">${t.intro}</p></div>
         ${t.learn ? `<details class="pp-learn" open><summary>${esc(t.learnTitle || 'Read how it’s done')}</summary>
           <ol>${t.learn.map((l, i) => `<li><b>${esc(t.steps[i])}.</b> ${esc(l.how)} <span class="pp-why">Why: ${esc(l.why)}</span></li>`).join('')}</ol>
+          ${t.video ? `<p class="pp-video"><b>Watch it:</b> <a href="${esc(t.video.url)}" target="_blank" rel="noopener">${esc(t.video.title)}</a> (${esc(t.video.by)}, about ${t.video.mins} minutes, opens YouTube in a new tab).</p>` : ''}
           <p class="levels">When you’ve read it, close this guide and put the steps in order from memory.</p></details>` : ''}
         <ol class="pp-order"></ol>
         <div class="row"><button class="btn primary pp-ocheck" type="button">Check the order</button>${t.learn ? '<button class="btn pp-ohint" type="button">Need a hint?</button>' : ''}</div>
