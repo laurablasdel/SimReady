@@ -56,7 +56,7 @@
     { id: 'patientid', time: '0805', short: 'Patient ID', title: 'Patient ID check', kicker: 'Before every medication', mins: 5, tone: 'paper',
       objective: 'Find and read the patient’s bands, check orientation, and match two identifiers before medications and blood.', why: 'It’s one of the first things faculty watch for at the bedside.', render: renderPatientId },
     { id: 'practice', time: '0815', short: 'Equipment', title: 'Equipment practice', kicker: 'Pump, chart and medication cabinet', mins: 10, tone: 'paper',
-      objective: 'Practice the IV pump and the practice chart. Room 217 also practices the SimCab Rx.', why: 'Your hands are free to focus on the patient.', render: renderPractice },
+      objective: 'Practice the IV pump, the practice chart and the SimServe Rx medication machine. Room 217 also practices the SimCab Rx.', why: 'Your hands are free to focus on the patient.', render: renderPractice },
     { id: 'sbar', time: '0825', short: 'SBAR call', title: 'SBAR call', kicker: 'Calling the provider', mins: 7, tone: 'paper',
       objective: 'Report a change in your patient’s condition using SBAR, and recommend what she needs.', why: 'Clear, confident communication during the scenario.', render: renderSbar },
     { id: 'ready', time: '0830', short: 'Hand-off', title: 'Hand-off: Ready check', kicker: 'End of shift', mins: 5, tone: 'paper',
@@ -1068,8 +1068,10 @@
     ];
     // Room 217 students practice the SimCab Rx inside SimReady (rebuilt from the ATU SimCab Rx orientation video).
     const needsSimcab = myRooms().includes('217');
-    const allDone = () => TOOLS.every((x) => x.optional || state.tools[x.id]) && state.tools.pump && state.tools.chart && (!needsSimcab || state.tools.simcab);
-    const body = h(`<div id="pump-slot"></div><div id="chart-slot"></div><div id="simcab-slot"></div><div class="tool-list" id="tools"></div>`);
+    // SimServe Rx (hallway machine, 211 suite): required for Levels 0-3; Level 4 can try it.
+    const simserveReq = lvl !== null && lvl <= 3;
+    const allDone = () => TOOLS.every((x) => x.optional || state.tools[x.id]) && state.tools.pump && state.tools.chart && (!needsSimcab || state.tools.simcab) && (!simserveReq || state.tools.simserve);
+    const body = h(`<div id="pump-slot"></div><div id="chart-slot"></div><div id="simserve-slot"></div><div id="simcab-slot"></div><div class="tool-list" id="tools"></div>`);
     const list = body.getElementById('tools');
     // IV pump: the IV Pump Practice Lab runs inside SimReady (copied to trainers/pump), locked to the modular pump.
     // Three activities check the pump off: hang the fluids, the alarm drill, and one practice order programmed
@@ -1201,6 +1203,43 @@
       };
       body.getElementById('chart-slot').append(panel);
     }
+    {
+      // SimServe Rx: the hallway medication machine for the 211 suite (js/simserve.js).
+      const SS = window.SimServe;
+      const NOTES = ['Sign in with your user name and password.', 'Remove Medication, then search by part of the name or ID.', 'Routine orders are black, PRN orders green. Select the one due now.',
+        'Take from the cell the top bar names, scan, Confirm, close the drawer.', 'Count back, then waste the partial dose with a witness.', 'Check marks show what you gave.', 'Waste / Return: an unopened tablet goes in the return bin.', 'Use the key at the top right.'];
+      const isDone = (i) => state.tools.simserve || i < (state.tools.simserveStep || 0);
+      const panel = h(`<section class="panel pump-panel" aria-labelledby="ssx-h">
+          <h2 class="ph" id="ssx-h">SimServe Rx medication machine · 211 suite</h2>
+          <p class="levels">In the 211 suite you get medications from the SimServe Rx in the hallway. Practice one patient start to finish: a routine dose, a controlled PRN with a witness, and a return.${simserveReq ? '' : ' Optional for Level 4.'}</p>
+          <ol class="pump-acts" id="ssx-acts">${SS.STEPS.map((s, i) => `<li class="pump-act${isDone(i) ? ' done' : ''}"><span class="mark" aria-hidden="true">${isDone(i) ? '✓' : ''}</span><span class="txt"><b>${esc(s)}</b><span>${esc(NOTES[i])}</span></span></li>`).join('')}</ol>
+          <p class="levels" id="ssx-status" aria-live="polite">${state.tools.simserve ? '✓ Walkthrough complete.' : 'About 6 minutes.'}</p>
+          <div class="row"><button class="btn primary" id="ssx-start">${state.tools.simserve ? 'Practice again' : 'Start SimServe Rx practice'}</button></div>
+          <div id="ssx-mount"></div>
+          <ol class="pump-acts"><li class="pump-act${state.tools.simserveCount ? ' done' : ''}" id="ssx-opt"><span class="mark" aria-hidden="true">${state.tools.simserveCount ? '✓' : ''}</span>
+            <span class="txt"><b>Shift count and discrepancy (optional)</b><span>Count the controlled drugs with a witness, then resolve a count that doesn’t match.</span></span>
+            <button class="btn" id="ssx-count">${state.tools.simserveCount ? 'Again' : 'Start'}<span class="sr-only">: shift count practice</span></button></li></ol>
+          <div id="ssx-cmount"></div></section>`).firstElementChild;
+      const tick = (n) => panel.querySelectorAll('#ssx-acts .pump-act').forEach((li, i) => { if (i < n) { li.classList.add('done'); li.querySelector('.mark').textContent = '✓'; } });
+      panel.querySelector('#ssx-start').onclick = () => {
+        panel.querySelector('#ssx-cmount').replaceChildren();
+        SS.mount(panel.querySelector('#ssx-mount'), { onStep: (n) => { if (n > (state.tools.simserveStep || 0)) { state.tools.simserveStep = n; save(); } tick(n); }, onDone: () => {
+          state.tools.simserve = true; save(); tick(SS.STEPS.length);
+          panel.querySelector('#ssx-status').textContent = '✓ Walkthrough complete.';
+          if (allDone()) showComplete('practice');
+        } });
+        panel.querySelector('#ssx-mount').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      };
+      panel.querySelector('#ssx-count').onclick = () => {
+        panel.querySelector('#ssx-mount').replaceChildren();
+        SS.mount(panel.querySelector('#ssx-cmount'), { part: 'count', onDone: () => {
+          state.tools.simserveCount = true; save();
+          const li = panel.querySelector('#ssx-opt'); li.classList.add('done'); li.querySelector('.mark').textContent = '✓';
+        } });
+        panel.querySelector('#ssx-cmount').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      };
+      body.getElementById('simserve-slot').append(panel);
+    }
     if (needsSimcab) {
       const SCX_STEPS = [['Log in', 'Sign in to the SimCab Rx.'], ['Choose patient', 'Pick the right patient, not the one with a similar name.'], ['Review order', 'Check the drug, dose, route and time.'], ['Find the drug', 'Search for the ordered medication.'],
         ['Pull from drawer', 'Open the right drawer and take the right amount.'], ['Scan', 'Scan the medication label.'], ['Document', 'Record what you removed.'], ['Log out', 'Sign out before you leave the machine.']];
@@ -1330,7 +1369,7 @@
       carts: () => `Gathered complete supply trays for: ${state.carts.map((c) => CART_NAMES[c] || c).join(', ') || 'none recorded'}.`,
       manikin: () => `Found the pulse and assessment points on ${myManikins().map((m) => window.SIMREADY_MANIKINS.MANIKINS[m.key].name).join(', ')} and reviewed the manikin care rules.`,
       patientid: 'Checked two identifiers, read the patient’s bands, stopped a mismatched blood unit and checked orientation.',
-      practice: () => ['IV pump practice' + (state.tools.pump ? ' (complete)' : ''), 'practice chart' + (state.tools.chart ? ' (complete)' : ''), ...(state.tools.simcab ? ['SimCab Rx walkthrough (complete)'] : [])].join('; ') + '.',
+      practice: () => ['IV pump practice' + (state.tools.pump ? ' (complete)' : ''), 'practice chart' + (state.tools.chart ? ' (complete)' : ''), ...(state.tools.simserve ? ['SimServe Rx walkthrough (complete)'] : []), ...(state.tools.simserveCount ? ['SimServe Rx shift count (optional, complete)'] : []), ...(state.tools.simcab ? ['SimCab Rx walkthrough (complete)'] : [])].join('; ') + '.',
       sbar: 'Called the provider with an SBAR report, recommended a plan and read back the orders.',
     };
     const printShift = (r) => {

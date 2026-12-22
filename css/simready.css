@@ -866,3 +866,42 @@ h2.ph{font-family:inherit;font-size:1.05rem;font-weight:700;line-height:1.15}
 /* Equipment practice: the panel checklist already shows the SimCab Rx steps */
 #scx-mount .scx{grid-template-columns:1fr}
 #scx-mount .scx-steps{display:none}
+/* SimServe Rx walkthrough (hallway machine): teal instruction bar, white work area */
+.ssx-screen{background:#fff;min-height:420px}
+.ssx-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0f8c8c;color:#fff;font:600 .95rem "Segoe UI",sans-serif;padding:9px 12px}
+.ssx-key{background:#fff;border:0;border-radius:4px;min-width:40px;min-height:36px;font-size:1.1rem;cursor:pointer}
+.ssx-key:focus-visible,.ssx-tile:focus-visible,.ssx-cell:focus-visible,.ssx-orders tr[role=button]:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+.ssx-body{padding:14px;display:grid;gap:12px}
+.ssx-brand{margin:0;font:700 1.3rem "Segoe UI",sans-serif;color:#0f8c8c;text-align:center}
+.ssx-card{background:#eef7f7;border:1px solid #9fcfcf;border-radius:6px;padding:16px 18px;display:grid;gap:10px;max-width:420px;justify-self:center;width:100%}
+.ssx-card h3{margin:0;font:600 1.05rem "Segoe UI",sans-serif}
+.ssx-card label{display:grid;gap:3px;font-size:.88rem}
+.ssx-card input,.ssx-wr input{padding:7px 9px;border:1px solid #8fb5b5;border-radius:3px;font:inherit;color:#1d2b36}
+.ssx-menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.ssx-tile{min-height:64px;background:#eef7f7;border:1.5px solid #0f8c8c;border-radius:6px;font:600 .95rem "Segoe UI",sans-serif;color:#0b5f5f;cursor:pointer}
+.ssx-tile:hover{background:#d9efef}
+.ssx-pt{display:flex;flex-wrap:wrap;gap:4px 14px;background:#f3f6f8;border:1px solid #d3dde3;border-radius:4px;padding:8px 10px;font-size:.85rem}
+.ssx-allergy{color:#b3261e;font-weight:700}
+.ssx-orders{width:100%;border-collapse:collapse;font-size:.88rem}
+.ssx-orders th{text-align:left;background:#e3eef0;padding:6px 8px}
+.ssx-orders td{padding:7px 8px;border-top:1px solid #e1e7ea;vertical-align:top}
+.ssx-orders tr[role=button]{cursor:pointer}
+.ssx-orders tr.prn td,.ssx-green{color:#1d7a3a}
+.ssx-orders tr.sel td{background:#fff3a6}
+.ssx-orders tr.gave td{color:#6b7780}
+.ssx-check{color:#1d7a3a;font-size:1.1rem}
+.ssx-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+.ssx-key-note{margin-right:auto;font-size:.82rem;color:#4f5d66}
+.ssx-orderbox{background:#f7fafb;border:1px solid #d3dde3;border-radius:4px;padding:10px 12px}
+.ssx-orderbox p{margin:6px 0 0}
+.ssx-red{color:#b3261e;font-weight:600}
+.ssx-drawer{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;background:#c9d1d6;border-radius:6px;padding:12px}
+.ssx-cell{display:grid;gap:4px;min-height:84px;background:#f5f7f8;border:2px solid #8a979f;border-radius:4px;cursor:pointer;font:inherit;color:#1d2b36;padding:8px}
+.ssx-cell.open{border-color:#1d7a3a;background:#e6f4ea}
+.ssx-count{display:grid;gap:10px;justify-items:start}
+.ssx-vials{display:flex;flex-wrap:wrap;gap:6px;background:#c9d1d6;border-radius:6px;padding:12px;max-width:360px}
+.ssx-vial{width:16px;height:34px;border-radius:3px 3px 5px 5px;background:linear-gradient(#5a6a73 0 22%,#e8f3f7 22%);border:1px solid #6d7c84}
+.ssx-wr{display:grid;gap:8px;max-width:280px}
+.ssx-wr label{display:grid;gap:3px}
+#ssx-mount .scx{grid-template-columns:1fr}
+#ssx-mount .scx-steps{display:none}
