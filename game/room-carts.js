@@ -13,11 +13,11 @@
     '211e': {
       name: '211-E · OB',
       units: [
-        { name: 'Medication cart', photo: 'img/carts/211e-cart.jpg', spots: [
-          { id: 'top', label: 'Top drawer', tag: 'SYRINGES · NEEDLES · GLUCOMETER · ALCOHOL PREP PADS', items: ['Scenario-matched syringe and needle', 'Insulin syringe', 'Filter needle', 'Alcohol prep pads', 'Glucometer'], photo: 'img/carts/211e-top.jpg' },
-          { id: 'iv', label: 'Drawer 2', tag: 'IV CATHETER · IV EXTENSION · IV START KIT · NS FLUSH', items: ['IV catheter', 'IV extension set', 'IV Start Kit', 'Normal saline flush syringe'], photo: 'img/carts/211e-iv.jpg' },
-          { id: 'tubing', label: 'Wire shelf', tag: 'PRIMARY TUBING · SECONDARY TUBING · BLOOD TUBING', items: ['Primary tubing', 'Secondary tubing', 'Y-type blood administration set'], photo: 'img/carts/211e-tubing.jpg' },
-          { id: 'extra', label: 'Bottom drawer', tag: 'EXTRA SUPPLIES', items: ['Bedpan', 'Emesis basin'], photo: 'img/carts/211e-cart.jpg' },
+        { name: 'Medication cart', photo: 'img/carts/211e-cart.jpg', cabinet: true, crop: [0, 0, 100, 72], tip: 'Select a drawer or shelf to open it.', spots: [
+          { id: 'top', short: 'Top drawer', box: [0,3.5,92,13.5], label: 'Top drawer', tag: 'SYRINGES · NEEDLES · GLUCOMETER · ALCOHOL PREP PADS', items: ['Scenario-matched syringe and needle', 'Insulin syringe', 'Filter needle', 'Alcohol prep pads', 'Glucometer'], photo: 'img/carts/211e-top.jpg' },
+          { id: 'iv', short: 'Drawer 2', box: [4,18,80,14.5], label: 'Drawer 2', tag: 'IV CATHETER · IV EXTENSION · IV START KIT · NS FLUSH', items: ['IV catheter', 'IV extension set', 'IV Start Kit', 'Normal saline flush syringe'], photo: 'img/carts/211e-iv.jpg' },
+          { id: 'tubing', short: 'Wire shelf', box: [18,33,58,13], label: 'Wire shelf', tag: 'PRIMARY TUBING · SECONDARY TUBING · BLOOD TUBING', items: ['Primary tubing', 'Secondary tubing', 'Y-type blood administration set'], photo: 'img/carts/211e-tubing.jpg' },
+          { id: 'extra', short: 'Bottom drawer', box: [12,46,68,23], label: 'Bottom drawer', tag: 'EXTRA SUPPLIES', items: ['Bedpan', 'Emesis basin'], photo: 'img/carts/211e-cart.jpg' },
         ] },
         { name: 'Wooden supply cabinet (by the door)', photo: 'img/carts/211e-cabinet.jpg', spots: [
           { id: 'cabtop', label: 'Top shelf', tag: '', items: ['Washcloths', 'Towels', 'Foley catheter tray'], photo: 'img/carts/211e-cabinet.jpg' },
@@ -67,7 +67,7 @@
       name: '217 · ICU / Surgery',
       noHall: true,
       units: [
-        { name: 'Gray supply cabinet (glass doors)', photo: 'img/carts/217-cabinet.jpg', cabinet: true, spots: [
+        { name: 'Gray supply cabinet (glass doors)', photo: 'img/carts/217-cabinet.jpg', cabinet: true, crop: [18, 22, 65, 70], spots: [
           { id: 's1', short: '1 · Blue bins', box: [21,28,59,15], label: 'Shelf 1 · blue bins', tag: 'PRIMARY · BLOOD · SECONDARY TUBING · IV FLUIDS: NORMAL SALINE · LACTATED RINGERS', items: ['Primary tubing', 'Y-type blood administration set', 'Secondary tubing', '0.9% normal saline bag', 'Lactated Ringer’s bag'], photo: 'img/carts/217-tubing.jpg', photo2: 'img/carts/217-fluids.jpg' },
           { id: 's2f', short: '2 · Front row', box: [22,51.5,55,6.5], label: 'Shelf 2 · front row', tag: 'IV CATH · NEEDLES · 1 ML · 3 ML WITH NEEDLE · 3 ML · 5 ML · 10 ML SYRINGE · NS FLUSH', items: ['IV catheter', 'Needle', '1 mL syringe', '3 mL syringe with needle', '10 mL syringe', 'Normal saline flush syringe', 'Alcohol prep pads'], photo: 'img/carts/217-front.jpg' },
           { id: 's2b', short: '2 · Back row', box: [22,45,55,6.5], label: 'Shelf 2 · back row', tag: 'IV START KIT · EXTENSION SET · ABD PADS / 4X4 · 20 ML · INSULIN / TB SYRINGE', items: ['IV Start Kit', 'IV extension set', 'ABD pads / 4×4 gauze', '20 mL syringe', 'Insulin syringe'], photo: 'img/carts/217-back.jpg' },
@@ -155,9 +155,13 @@
           <div class="rc-items">${s.items.map((it) => `<button type="button" class="rc-item" data-item="${esc(it)}" aria-label="Add ${esc(it)} to tray"><span class="supply-art art-${art(it)}" aria-hidden="true"></span><span>${esc(it)}</span><small>Add to tray</small></button>`).join('')}</div>
           ${s.photo ? `<details class="rc-photo"><summary>See the real ${s.id === 'hall' ? 'cabinet' : 'storage'}</summary><img src="${s.photo}" alt="Photo of ${esc(s.unit)}, ${esc(s.label)}" loading="lazy">${s.photo2 ? `<img src="${s.photo2}" alt="" loading="lazy">` : ''}</details>` : ''}</div>`;
       } else {
+        // Crop [x, y, w, h] in % of the 900 x 1200 photo, so only the cart or cabinet shows.
+        const cr = (u) => u.crop || [0, 0, 100, 100];
+        const cabCrop = (u) => { const [, , w, hh] = cr(u); return `aspect-ratio:${(w * 900).toFixed(0)}/${(hh * 1200).toFixed(0)}`; };
+        const cabIn = (u) => { const [x, y, w, hh] = cr(u); return `width:${(1e4 / w).toFixed(2)}%;height:${(1e4 / hh).toFixed(2)}%;left:${(-x * 100 / w).toFixed(2)}%;top:${(-y * 100 / hh).toFixed(2)}%`; };
         // A unit marked "cabinet" is drawn as its real photo, with each shelf as a button laid over the photo.
-        const cab = (u) => `<div class="rc-unit rc-cabunit"><h4>${esc(u.name)}</h4><p class="rc-cabtip">Select a shelf to open it.</p>
-          <div class="rc-cab"><div class="rc-cabin"><img src="${u.photo}" alt="" loading="lazy">${u.spots.map((s) =>
+        const cab = (u) => `<div class="rc-unit rc-cabunit"><h4>${esc(u.name)}</h4><p class="rc-cabtip">${esc(u.tip || 'Select a shelf to open it.')}</p>
+          <div class="rc-cab" style="${cabCrop(u)}"><div class="rc-cabin" style="${cabIn(u)}"><img src="${u.photo}" alt="" loading="lazy">${u.spots.map((s) =>
           `<button type="button" class="rc-hot" data-spot="${s.id}" style="left:${s.box[0]}%;top:${s.box[1]}%;width:${s.box[2]}%;height:${s.box[3]}%" aria-label="${esc(s.label)}${s.tag ? ': ' + esc(s.tag.toLowerCase()) : ''}"><span>${esc(s.short || s.label)}</span></button>`).join('')}</div></div></div>`;
         box.innerHTML = units.map((u) => u.cabinet ? cab(u) : `<div class="rc-unit${u.name === 'Hallway' ? ' hall' : ''}"><h4>${esc(u.name)}</h4><div class="rc-spots">${u.spots.map((s) =>
           `<button type="button" class="rc-spot" data-spot="${s.id}"><b>${esc(s.label)}</b>${s.tag ? `<span>${esc(s.tag)}</span>` : ''}</button>`).join('')}</div></div>`).join('');
