@@ -419,7 +419,7 @@
     { id: '211e', label: 'OB 211-E', x: 190, y: 140, w: 370, h: 140, kind: 'sim', info: 'OB simulation room 211-E. Manikins: SimMom and SimNewB.' },
     { id: 'hall', label: 'Hallway', x: 40, y: 280, w: 430, h: 64, kind: 'hall', info: 'The main hallway. Enter from the left end. It connects every simulation room and control room, and ends at supply room 211-D.' },
     { id: 'simserve', label: 'SimServe', x: 250, y: 284, w: 92, h: 22, kind: 'station', info: 'SimServe, the newest medication machine, in the hallway. Simulated medications are retrieved here.' },
-    { id: 'fluids', label: 'IV fluids', x: 350, y: 284, w: 84, h: 22, kind: 'station', photo: 'img/rooms/fluids-cabinet.jpg', photoCaption: 'Medication and fluids cabinet (hallway)', info: 'IV fluids tower, in the hallway next to SimServe: the old Pyxis tower with shelves. It holds D5 ½ NS, 0.9% normal saline and lactated Ringer’s.' },
+    { id: 'fluids', label: 'IV fluids', x: 350, y: 284, w: 84, h: 22, kind: 'station', photo: 'img/rooms/fluids-cabinet.jpg', photoCaption: 'Medication and fluids cabinet (hallway)', info: 'IV fluids tower, in the hallway next to SimServe: a tall tower with shelves. It holds D5 ½ NS, 0.9% normal saline and lactated Ringer’s.' },
     { id: 'nutrition', label: 'Nutrition', x: 236, y: 318, w: 84, h: 22, kind: 'station', info: 'Nutrition station, in the hallway outside control room 211-B. Simulated food is kept here: if your patient asks for something to eat or drink, get it here.' },
     { id: '211d', label: 'Supply 211-D', x: 470, y: 280, w: 90, h: 64, kind: 'supply', info: 'Supply room 211-D, at the end of the hallway. Storage areas are open only to faculty, staff and course instructors unless you are given permission.' },
     { id: '211a', label: 'Med-Surg / ICU 211-A', x: 40, y: 344, w: 190, h: 136, kind: 'sim', info: 'Medical-surgical and ICU simulation room 211-A. Manikin: SimMan 3G.' },
@@ -1063,16 +1063,12 @@
     const pumpTip = lvl === null ? 'Choose your level on the home screen so your practice orders match your level.'
       : lvl <= 1 ? 'Level ' + lvl + ': your practice orders are basic IV fluids and IV piggyback antibiotics.'
       : 'Level ' + lvl + ': your practice orders come from Med-Surg, ICU, Labor & Delivery and Pediatrics.';
-    const TOOLS = [
-      { id: 'med', optional: true, name: 'Clinical cabinet practice (optional)', url: 'trainers/medstation/index.html', note: 'Practice the Pyxis-style and Omnicell-style medication cabinets you will meet at clinical sites: sign in, remove a medication, count and waste. Not required. In the sim lab, medications come from the SimServe Rx in the hallway or the SimCab Rx in Room 217.' },
-    ];
     // Room 217 students practice the SimCab Rx inside SimReady (rebuilt from the ATU SimCab Rx orientation video).
     const needsSimcab = myRooms().includes('217');
     // SimServe Rx (hallway machine, 211 suite): required for Levels 0-3; Level 4 can try it.
     const simserveReq = lvl !== null && lvl <= 3;
-    const allDone = () => TOOLS.every((x) => x.optional || state.tools[x.id]) && state.tools.pump && state.tools.chart && (!needsSimcab || state.tools.simcab) && (!simserveReq || state.tools.simserve);
-    const body = h(`<div id="pump-slot"></div><div id="chart-slot"></div><div id="simserve-slot"></div><div id="simcab-slot"></div><div class="tool-list" id="tools"></div>`);
-    const list = body.getElementById('tools');
+    const allDone = () => state.tools.pump && state.tools.chart && (!needsSimcab || state.tools.simcab) && (!simserveReq || state.tools.simserve);
+    const body = h(`<div id="pump-slot"></div><div id="chart-slot"></div><div id="simserve-slot"></div><div id="simcab-slot"></div>`);
     // IV pump: the IV Pump Practice Lab runs inside SimReady (copied to trainers/pump), locked to the modular pump.
     // Three activities check the pump off: hang the fluids, the alarm drill, and one practice order programmed
     // correctly. The pump check is an optional self-check with no grade. The trainer reports progress with
@@ -1152,30 +1148,15 @@
     // Practice chart: the SimEHR orientation runs inside SimReady (copied to trainers/chart) with Taylor Morgan.
     // Level 2 does 3 tasks (Level 2 has its own charting task); every other level does all 9.
     {
-      const CHART_SHORT = ['open', 'vitals', 'sched'];
-      const CHART_TASKS = [
-        { id: 'open', name: 'Open your patient', note: 'Find Taylor Morgan on the status board and open her chart.' },
-        { id: 'safety', name: 'Check allergies and code status', note: 'Read the patient panel beside the chart tabs.' },
-        { id: 'hgb', name: 'Find the latest hemoglobin', note: 'Open the Diagnostics tab and use the newest result.' },
-        { id: 'ack', name: 'Acknowledge the new order', note: 'Find the order marked NEW and acknowledge it.' },
-        { id: 'vitals', name: 'Chart a set of vital signs', note: 'From the Worklist: check Vital Signs, then Document.' },
-        { id: 'assess', name: 'Complete a focused assessment', note: 'From the Worklist: check an assessment, then Document.' },
-        { id: 'sched', name: 'Give a scheduled medication', note: 'On the MAR: scan the wristband, then the medication.' },
-        { id: 'prn', name: 'Give a PRN and document its effect', note: 'Give acetaminophen, then reassess and document.' },
-        { id: 'note', name: 'Write a nursing note', note: 'Describe the care you gave and sign the note.' },
-      ];
       const short = String(state.level) === '2';
       const total = short ? 3 : 9;
       const lvq = /^[0-4]$/.test(String(state.level)) ? 'level=' + state.level : '';
       const qs = '?' + [short ? 'tasks=open,vitals,sched' : '', lvq].filter(Boolean).join('&');
       const panel = h(`<section class="panel pump-panel" aria-labelledby="chart-h">
           <h2 class="ph" id="chart-h">Practice chart</h2>
-          <p class="levels">Chart on Taylor Morgan, the same practice patient from the Patient ID check and the SBAR call. Sign in with your name, then follow the task list beside the chart. <b>Show me</b> points to the next thing to tap.</p>
-          <ol class="pump-acts" id="chart-acts">${CHART_TASKS.filter((x) => !short || CHART_SHORT.includes(x.id)).map((x) => `<li class="pump-act${(state.tools.chartIds || []).includes(x.id) || state.tools.chart ? ' done' : ''}" data-task="${x.id}">
-            <span class="mark" aria-hidden="true">${(state.tools.chartIds || []).includes(x.id) || state.tools.chart ? '✓' : ''}</span>
-            <span class="txt"><b>${esc(x.name)}</b><span>${esc(x.note)}</span></span></li>`).join('')}</ol>
+          <p class="levels">Chart on Taylor Morgan, your practice patient. The chart shows your tasks as you go.</p>
           <p class="levels" id="chart-status" aria-live="polite">${state.tools.chart ? '\u2713 Practice chart complete. You can keep practicing.' : 'About ' + (short ? 10 : 25) + ' minutes. Your charting stays on this device.'}</p>
-          <div class="row"><button class="btn primary" id="chart-start">${state.tools.chart ? 'Open the chart again' : 'Start the practice chart'}</button><button class="btn" id="chart-full" hidden>Full screen</button></div>
+          <div class="row"><button class="btn primary" id="chart-start">${state.tools.chart ? 'Start again' : 'Start'}<span class="sr-only">: practice chart</span></button><button class="btn" id="chart-full" hidden>Full screen</button></div>
           <div id="chart-mount"></div></section>`).firstElementChild;
       panel.querySelector('#chart-start').onclick = () => {
         const fr = document.createElement('iframe');
@@ -1188,7 +1169,6 @@
               const st = panel.querySelector('#chart-status');
               if (Array.isArray(d.ids)) {
                 state.tools.chartIds = [...new Set([...(state.tools.chartIds || []), ...d.ids])]; save();
-                d.ids.forEach((id) => { const li = panel.querySelector(`[data-task="${id}"]`); if (li) { li.classList.add('done'); li.querySelector('.mark').textContent = '✓'; } });
               }
               if (d.done && d.total === total) {
                 if (!state.tools.chart) { state.tools.chart = true; save(); if (allDone()) showComplete('practice'); }
@@ -1206,25 +1186,17 @@
     {
       // SimServe Rx: the hallway medication machine for the 211 suite (js/simserve.js).
       const SS = window.SimServe;
-      const NOTES = ['Sign in with your user name and password.', 'Remove Medication, then search by part of the name or ID.', 'Routine orders are black, PRN orders green. Select the one due now.',
-        'Take from the cell the top bar names, scan, Confirm, close the drawer.', 'Count back, then waste the partial dose with a witness.', 'Check marks show what you gave.', 'Waste / Return: an unopened tablet goes in the return bin.', 'Use the key at the top right.'];
-      const isDone = (i) => state.tools.simserve || i < (state.tools.simserveStep || 0);
       const panel = h(`<section class="panel pump-panel" aria-labelledby="ssx-h">
           <h2 class="ph" id="ssx-h">SimServe Rx medication machine · 211 suite</h2>
-          <p class="levels">In the 211 suite you get medications from the SimServe Rx in the hallway. Practice one patient start to finish: a routine dose, a controlled PRN with a witness, and a return.${simserveReq ? '' : ' Optional for Level 4.'}</p>
-          <ol class="pump-acts" id="ssx-acts">${SS.STEPS.map((s, i) => `<li class="pump-act${isDone(i) ? ' done' : ''}"><span class="mark" aria-hidden="true">${isDone(i) ? '✓' : ''}</span><span class="txt"><b>${esc(s)}</b><span>${esc(NOTES[i])}</span></span></li>`).join('')}</ol>
+          <p class="levels">The medication machine in the 211 suite hallway. Give one patient a routine dose and a controlled PRN, then return a refused tablet.${simserveReq ? '' : ' Optional for Level 4.'}</p>
           <p class="levels" id="ssx-status" aria-live="polite">${state.tools.simserve ? '✓ Walkthrough complete.' : 'About 6 minutes.'}</p>
-          <div class="row"><button class="btn primary" id="ssx-start">${state.tools.simserve ? 'Practice again' : 'Start SimServe Rx practice'}</button></div>
+          <div class="row"><button class="btn primary" id="ssx-start">${state.tools.simserve ? 'Start again' : 'Start'}<span class="sr-only">: SimServe Rx</span></button><button class="btn" id="ssx-count">${state.tools.simserveCount ? '✓ ' : ''}Shift count (optional)</button></div>
           <div id="ssx-mount"></div>
-          <ol class="pump-acts"><li class="pump-act${state.tools.simserveCount ? ' done' : ''}" id="ssx-opt"><span class="mark" aria-hidden="true">${state.tools.simserveCount ? '✓' : ''}</span>
-            <span class="txt"><b>Shift count and discrepancy (optional)</b><span>Count the controlled drugs with a witness, then resolve a count that doesn’t match.</span></span>
-            <button class="btn" id="ssx-count">${state.tools.simserveCount ? 'Again' : 'Start'}<span class="sr-only">: shift count practice</span></button></li></ol>
           <div id="ssx-cmount"></div></section>`).firstElementChild;
-      const tick = (n) => panel.querySelectorAll('#ssx-acts .pump-act').forEach((li, i) => { if (i < n) { li.classList.add('done'); li.querySelector('.mark').textContent = '✓'; } });
       panel.querySelector('#ssx-start').onclick = () => {
         panel.querySelector('#ssx-cmount').replaceChildren();
-        SS.mount(panel.querySelector('#ssx-mount'), { onStep: (n) => { if (n > (state.tools.simserveStep || 0)) { state.tools.simserveStep = n; save(); } tick(n); }, onDone: () => {
-          state.tools.simserve = true; save(); tick(SS.STEPS.length);
+        SS.mount(panel.querySelector('#ssx-mount'), { onStep: (n) => { if (n > (state.tools.simserveStep || 0)) { state.tools.simserveStep = n; save(); } }, onDone: () => {
+          state.tools.simserve = true; save();
           panel.querySelector('#ssx-status').textContent = '✓ Walkthrough complete.';
           if (allDone()) showComplete('practice');
         } });
@@ -1234,51 +1206,31 @@
         panel.querySelector('#ssx-mount').replaceChildren();
         SS.mount(panel.querySelector('#ssx-cmount'), { part: 'count', onDone: () => {
           state.tools.simserveCount = true; save();
-          const li = panel.querySelector('#ssx-opt'); li.classList.add('done'); li.querySelector('.mark').textContent = '✓';
+          panel.querySelector('#ssx-count').textContent = '✓ Shift count (optional)';
         } });
         panel.querySelector('#ssx-cmount').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       };
       body.getElementById('simserve-slot').append(panel);
     }
     if (needsSimcab) {
-      const SCX_STEPS = [['Log in', 'Sign in to the SimCab Rx.'], ['Choose patient', 'Pick the right patient, not the one with a similar name.'], ['Review order', 'Check the drug, dose, route and time.'], ['Find the drug', 'Search for the ordered medication.'],
-        ['Pull from drawer', 'Open the right drawer and take the right amount.'], ['Scan', 'Scan the medication label.'], ['Document', 'Record what you removed.'], ['Log out', 'Sign out before you leave the machine.']];
       const slot = body.getElementById('simcab-slot');
       const panel = h(`<section class="panel simcab-panel" aria-labelledby="scx-h"><div class="row">
           <img src="img/simcab/cabinet.jpg" alt="The SimCab Rx medication cart in Room 217, with its monitor on top and numbered drawers below." width="120" height="167" style="border-radius:6px">
           <div style="flex:1;min-width:220px"><h2 class="ph" id="scx-h">SimCab Rx · Room 217</h2>
-          <p class="levels">In 217 you get medications from the SimCab Rx in the room. Walk through one dose, start to finish.</p>
-          <ol class="pump-acts" id="scx-acts">${SCX_STEPS.map((s, i) => `<li class="pump-act${state.tools.simcab || i < (state.tools.simcabStep || 0) ? ' done' : ''}"><span class="mark" aria-hidden="true">${state.tools.simcab || i < (state.tools.simcabStep || 0) ? '✓' : ''}</span><span class="txt"><b>${esc(s[0])}</b><span>${esc(s[1])}</span></span></li>`).join('')}</ol>
+          <p class="levels">The medication machine inside Room 217. Walk through one dose, start to finish.</p>
           <p class="levels" id="scx-status" aria-live="polite">${state.tools.simcab ? '✓ Walkthrough complete.' : 'About 4 minutes.'}</p>
-          <button class="btn primary" id="scx-start">${state.tools.simcab ? 'Practice again' : 'Start SimCab Rx practice'}</button></div></div>
+          <button class="btn primary" id="scx-start">${state.tools.simcab ? 'Start again' : 'Start'}<span class="sr-only">: SimCab Rx</span></button></div></div>
           <div id="scx-mount"></div></section>`).firstElementChild;
       panel.querySelector('#scx-start').onclick = (e) => {
         e.target.hidden = true;
-        const tick = (n) => panel.querySelectorAll('#scx-acts .pump-act').forEach((li, i) => { if (i < n) { li.classList.add('done'); li.querySelector('.mark').textContent = '✓'; } });
-        window.SimCab.mount(panel.querySelector('#scx-mount'), { onStep: (n) => { if (n > (state.tools.simcabStep || 0)) { state.tools.simcabStep = n; save(); } tick(n); }, onDone: () => {
-          state.tools.simcab = true; save(); tick(SCX_STEPS.length);
+        window.SimCab.mount(panel.querySelector('#scx-mount'), { onStep: (n) => { if (n > (state.tools.simcabStep || 0)) { state.tools.simcabStep = n; save(); } }, onDone: () => {
+          state.tools.simcab = true; save();
           panel.querySelector('#scx-status').textContent = '✓ Walkthrough complete.';
           if (allDone()) showComplete('practice');
         } });
       };
       slot.append(panel);
     }
-    // Clinical cabinet practice (optional): the MedStation trainer runs inside SimReady (trainers/medstation).
-    // It practices Pyxis-style and Omnicell-style cabinets used at clinical sites; it is not the hallway SimServe Rx.
-    TOOLS.forEach((t) => {
-      const el = h(`<section class="panel pump-panel" aria-labelledby="tool-${t.id}-h"><h2 class="ph" id="tool-${t.id}-h">${esc(t.name)}</h2>
-        <p class="levels">${esc(t.note)}</p>
-        <div class="row"><button class="btn" data-open>${'Open cabinet practice'}</button><button class="btn" data-full hidden>Full screen</button></div>
-        <div data-mount></div></section>`).firstElementChild;
-      el.querySelector('[data-open]').onclick = () => {
-        const fr = document.createElement('iframe');
-        fr.src = t.url; fr.title = t.name; fr.className = 'pump-frame';
-        el.querySelector('[data-mount]').replaceChildren(fr);
-        const full = el.querySelector('[data-full]'); full.hidden = !fr.requestFullscreen; full.onclick = () => fr.requestFullscreen();
-        fr.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-      };
-      list.append(el);
-    });
     return body;
   }
 

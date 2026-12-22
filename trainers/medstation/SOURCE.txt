@@ -1,2 +1,0 @@
-Copied from LauraJobe/Medication-Machine (MedStation Practice Simulator), unchanged.
-SimReady shows it as optional clinical cabinet practice in Equipment practice.
