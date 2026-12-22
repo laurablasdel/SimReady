@@ -1806,7 +1806,7 @@
   // ---- Staff code checker: open index.html?check=1 (not linked for students; nothing is saved or sent) ----
   function renderChecker() {
     const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const roomOpts = `<option value="211a">211-A (Levels 0, 1 and 3)</option><option value="all">All four rooms (Levels 2 and 4)</option>`;
+    const roomOpts = `<option value="211a">211-A (Levels 0, 1, 2 and 3)</option><option value="all">All four rooms (Level 4)</option>`;
     const frag = h(`
       <header class="opener"><span class="tm" aria-hidden="true">✓</span><div><span class="kicker">Staff only</span><h1>Check a completion code</h1>
         <p>Enter what is on the student’s shift report. Nothing here is saved or sent.</p></div></header>
