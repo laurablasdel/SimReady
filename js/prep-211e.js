@@ -108,7 +108,6 @@ window.SIMREADY_PREP['211e'] = {
         'Break down the foot of the bed',
       ],
       // A short how-to students read first, one entry per step in the right order (DRAFT for faculty review).
-      game: 'bed', // then practice it on the drawn bed (js/bedgame.js)
       learnTitle: 'New to the birthing bed? Read how it’s done',
       video: { url: 'https://www.youtube.com/watch?v=82vadD62o3Y&t=19s', title: 'AFFINITY 4 Birthing Bed In-Service Video', by: 'Baxter', mins: 9 },
       learn: [
