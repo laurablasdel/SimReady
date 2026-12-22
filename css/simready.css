@@ -863,3 +863,6 @@ h2.ph{font-family:inherit;font-size:1.05rem;font-weight:700;line-height:1.15}
 .levelpick[disabled] input{cursor:not-allowed}
 .levelpick legend small{display:block;font-weight:400;font-size:.85rem;margin-top:2px}
 .levelpick legend small[hidden]{display:none}
+/* Equipment practice: the panel checklist already shows the SimCab Rx steps */
+#scx-mount .scx{grid-template-columns:1fr}
+#scx-mount .scx-steps{display:none}

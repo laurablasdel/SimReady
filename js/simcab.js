@@ -42,7 +42,7 @@
     const banner = () => `<div class="scx-banner"><strong>${esc(PT.name)}</strong> <span>MRN: ${PT.mrn}</span><span>DOB: ${PT.dob}</span><span>Weight: ${PT.wt}</span><span class="scx-allergy">Allergies: ${esc(PT.allergy)}</span><span>Room: ${PT.room}</span></div>`;
     const side = (active) => `<nav class="scx-side" aria-label="SimCab Rx menu">${['Patients', 'Stock', 'Dispense', 'Discrepancy', 'Recalls', 'Messages', 'Documents', 'Reports']
       .map((m) => `<span class="${m === active ? 'on' : ''}">${m}</span>`).join('')}</nav>`;
-    const go = (n) => { step = n; marks(); render(); screen.focus({ preventScroll: true }); };
+    const go = (n) => { step = n; if (opts.onStep) opts.onStep(n); marks(); render(); screen.focus({ preventScroll: true }); };
 
     function render() {
       const R = [login, patients, order, inventory, drawer, scan, documentForm, logout, finished][step];

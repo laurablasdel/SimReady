@@ -114,11 +114,11 @@
   })();
   // SimReady listens for this event to check charting off.
   let lastGoal = '';
-  function goal(n) {
-    const sig = n + '/' + TASKS.length;
+  function goal(n, ids) {
+    const sig = n + '/' + TASKS.length + ':' + (ids || []).join(',');
     if (sig === lastGoal) return;
     lastGoal = sig;
-    try { window.dispatchEvent(new CustomEvent('ehr-goal', { detail: { met: n, total: TASKS.length, done: n === TASKS.length } })); } catch (e) { /* old browser */ }
+    try { window.dispatchEvent(new CustomEvent('ehr-goal', { detail: { met: n, total: TASKS.length, done: n === TASKS.length, ids: ids || [] } })); } catch (e) { /* old browser */ }
   }
 
   function status(st) {
@@ -158,7 +158,7 @@
     const list = status(st);
     const n = list.filter(x => x.ok).length;
     report(st, n);
-    goal(n);
+    goal(n, list.filter(x => x.ok).map(x => x.t.id));
     const current = list.find(x => !x.ok);
     // The open panel takes its own space beside (or below) the EHR so it never covers a button.
     document.body.classList.toggle('tut-open', !st.collapsed);

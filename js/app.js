@@ -1150,6 +1150,18 @@
     // Practice chart: the SimEHR orientation runs inside SimReady (copied to trainers/chart) with Taylor Morgan.
     // Level 2 does 3 tasks (Level 2 has its own charting task); every other level does all 9.
     {
+      const CHART_SHORT = ['open', 'vitals', 'sched'];
+      const CHART_TASKS = [
+        { id: 'open', name: 'Open your patient', note: 'Find Taylor Morgan on the status board and open her chart.' },
+        { id: 'safety', name: 'Check allergies and code status', note: 'Read the patient panel beside the chart tabs.' },
+        { id: 'hgb', name: 'Find the latest hemoglobin', note: 'Open the Diagnostics tab and use the newest result.' },
+        { id: 'ack', name: 'Acknowledge the new order', note: 'Find the order marked NEW and acknowledge it.' },
+        { id: 'vitals', name: 'Chart a set of vital signs', note: 'From the Worklist: check Vital Signs, then Document.' },
+        { id: 'assess', name: 'Complete a focused assessment', note: 'From the Worklist: check an assessment, then Document.' },
+        { id: 'sched', name: 'Give a scheduled medication', note: 'On the MAR: scan the wristband, then the medication.' },
+        { id: 'prn', name: 'Give a PRN and document its effect', note: 'Give acetaminophen, then reassess and document.' },
+        { id: 'note', name: 'Write a nursing note', note: 'Describe the care you gave and sign the note.' },
+      ];
       const short = String(state.level) === '2';
       const total = short ? 3 : 9;
       const lvq = /^[0-4]$/.test(String(state.level)) ? 'level=' + state.level : '';
@@ -1157,7 +1169,9 @@
       const panel = h(`<section class="panel pump-panel" aria-labelledby="chart-h">
           <h2 class="ph" id="chart-h">Practice chart</h2>
           <p class="levels">Chart on Taylor Morgan, the same practice patient from the Patient ID check and the SBAR call. Sign in with your name, then follow the task list beside the chart. <b>Show me</b> points to the next thing to tap.</p>
-          <p class="levels">${short ? 'Level 2: 3 tasks. Open your patient, chart a set of vital signs and give a scheduled medication.' : '9 tasks: allergies and code status, a lab result, a new order, vital signs, an assessment, a scheduled and a PRN medication, and a nursing note.'}</p>
+          <ol class="pump-acts" id="chart-acts">${CHART_TASKS.filter((x) => !short || CHART_SHORT.includes(x.id)).map((x) => `<li class="pump-act${(state.tools.chartIds || []).includes(x.id) || state.tools.chart ? ' done' : ''}" data-task="${x.id}">
+            <span class="mark" aria-hidden="true">${(state.tools.chartIds || []).includes(x.id) || state.tools.chart ? '✓' : ''}</span>
+            <span class="txt"><b>${esc(x.name)}</b><span>${esc(x.note)}</span></span></li>`).join('')}</ol>
           <p class="levels" id="chart-status" aria-live="polite">${state.tools.chart ? '\u2713 Practice chart complete. You can keep practicing.' : 'About ' + (short ? 10 : 25) + ' minutes. Your charting stays on this device.'}</p>
           <div class="row"><button class="btn primary" id="chart-start">${state.tools.chart ? 'Open the chart again' : 'Start the practice chart'}</button><button class="btn" id="chart-full" hidden>Full screen</button></div>
           <div id="chart-mount"></div></section>`).firstElementChild;
@@ -1170,6 +1184,10 @@
             fr.contentWindow.addEventListener('ehr-goal', (ev) => {
               const d = ev.detail || {};
               const st = panel.querySelector('#chart-status');
+              if (Array.isArray(d.ids)) {
+                state.tools.chartIds = [...new Set([...(state.tools.chartIds || []), ...d.ids])]; save();
+                d.ids.forEach((id) => { const li = panel.querySelector(`[data-task="${id}"]`); if (li) { li.classList.add('done'); li.querySelector('.mark').textContent = '✓'; } });
+              }
               if (d.done && d.total === total) {
                 if (!state.tools.chart) { state.tools.chart = true; save(); if (allDone()) showComplete('practice'); }
                 st.textContent = '\u2713 Practice chart complete. You can keep practicing.';
@@ -1184,18 +1202,22 @@
       body.getElementById('chart-slot').append(panel);
     }
     if (needsSimcab) {
+      const SCX_STEPS = [['Log in', 'Sign in to the SimCab Rx.'], ['Choose patient', 'Pick the right patient, not the one with a similar name.'], ['Review order', 'Check the drug, dose, route and time.'], ['Find the drug', 'Search for the ordered medication.'],
+        ['Pull from drawer', 'Open the right drawer and take the right amount.'], ['Scan', 'Scan the medication label.'], ['Document', 'Record what you removed.'], ['Log out', 'Sign out before you leave the machine.']];
       const slot = body.getElementById('simcab-slot');
       const panel = h(`<section class="panel simcab-panel" aria-labelledby="scx-h"><div class="row">
           <img src="img/simcab/cabinet.jpg" alt="The SimCab Rx medication cart in Room 217, with its monitor on top and numbered drawers below." width="120" height="167" style="border-radius:6px">
           <div style="flex:1;min-width:220px"><h2 class="ph" id="scx-h">SimCab Rx · Room 217</h2>
           <p class="levels">In 217 you get medications from the SimCab Rx in the room. Walk through one dose, start to finish.</p>
-          <p class="levels" id="scx-status">${state.tools.simcab ? '✓ Walkthrough complete.' : 'About 4 minutes.'}</p>
+          <ol class="pump-acts" id="scx-acts">${SCX_STEPS.map((s, i) => `<li class="pump-act${state.tools.simcab || i < (state.tools.simcabStep || 0) ? ' done' : ''}"><span class="mark" aria-hidden="true">${state.tools.simcab || i < (state.tools.simcabStep || 0) ? '✓' : ''}</span><span class="txt"><b>${esc(s[0])}</b><span>${esc(s[1])}</span></span></li>`).join('')}</ol>
+          <p class="levels" id="scx-status" aria-live="polite">${state.tools.simcab ? '✓ Walkthrough complete.' : 'About 4 minutes.'}</p>
           <button class="btn primary" id="scx-start">${state.tools.simcab ? 'Practice again' : 'Start SimCab Rx practice'}</button></div></div>
           <div id="scx-mount"></div></section>`).firstElementChild;
       panel.querySelector('#scx-start').onclick = (e) => {
         e.target.hidden = true;
-        window.SimCab.mount(panel.querySelector('#scx-mount'), { onDone: () => {
-          state.tools.simcab = true; save();
+        const tick = (n) => panel.querySelectorAll('#scx-acts .pump-act').forEach((li, i) => { if (i < n) { li.classList.add('done'); li.querySelector('.mark').textContent = '✓'; } });
+        window.SimCab.mount(panel.querySelector('#scx-mount'), { onStep: (n) => { if (n > (state.tools.simcabStep || 0)) { state.tools.simcabStep = n; save(); } tick(n); }, onDone: () => {
+          state.tools.simcab = true; save(); tick(SCX_STEPS.length);
           panel.querySelector('#scx-status').textContent = '✓ Walkthrough complete.';
           if (allDone()) showComplete('practice');
         } });
