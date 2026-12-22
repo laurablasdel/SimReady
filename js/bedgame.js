@@ -25,48 +25,72 @@ window.BedGame = (function () {
 
     function svg() {
       const s = st, sh = s.hips ? 46 : 0; // her body shifts toward the foot
-      const hN = 150 - s.hN * 14, hF = 150 - s.hF * 14; // stirrup cradle height (y)
-      const stir = (id, dx, dy, up, h, cls) => up
-        ? `<g class="bg-stir ${cls}" transform="translate(${dx},${dy})"><path d="M560 300 L600 ${h + 22}" /><rect x="586" y="${h}" width="54" height="22" rx="10"/></g>`
-        : `<g class="bg-stir ${cls}" transform="translate(${dx},${dy})"><path d="M470 324 L578 324"/><rect x="446" y="314" width="28" height="20" rx="6"/></g>`;
+      const hN = 150 - s.hN * 14, hF = 150 - s.hF * 14, hm = Math.min(hN, hF); // stirrup boot height (y)
+      const stir = (dx, dy, up, h, cls) => up
+        ? `<g class="bg-stir ${cls}" transform="translate(${dx},${dy})"><path class="bg-post" d="M575 308 L640 ${h + 22}"/><circle cx="575" cy="308" r="7" class="bg-joint"/><rect x="626" y="${h}" width="78" height="26" rx="13" class="bg-boot"/><path d="M636 ${h + 8} h58" class="bg-bootline"/></g>`
+        : `<g class="bg-stir ${cls}" transform="translate(${dx},${dy})"><path class="bg-post" d="M476 326 L586 326"/><rect x="436" y="314" width="44" height="24" rx="12" class="bg-boot"/></g>`;
       const legs = s.legs
-        ? `<path class="bg-skin" d="M${560 + sh} 268 L${676} ${Math.min(hN, hF) - 18} L${626} ${Math.min(hN, hF) + 10}" stroke-width="26" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
-        : `<rect class="bg-gown" x="${560 + sh}" y="${256}" width="${168 - sh}" height="26" rx="12"/><circle class="bg-skin" cx="${730}" cy="269" r="11"/>`;
-      return `<svg viewBox="0 36 1000 404" class="bg-svg" role="img" aria-label="Birthing bed, side view, with the infant warmer and the delivery cart. Use the part buttons under the drawing.">
-        <rect x="0" y="0" width="1000" height="440" class="bg-wall"/><rect x="0" y="414" width="1000" height="26" class="bg-floor"/>
-        <!-- infant warmer (right) -->
+        ? `<path class="bg-limb" d="M${551 + sh - 46} 262 L620 ${hm - 26}"/><path class="bg-limb shin" d="M620 ${hm - 26} L690 ${hm + 6}"/><circle cx="620" cy="${hm - 26}" r="13" class="bg-knee"/>`
+        : `<path class="bg-sheet" d="M${536 + sh} 258 q${(200 - sh) / 2} -8 ${196 - sh} 4 v24 h-${196 - sh} z"/><ellipse cx="744" cy="266" rx="11" ry="15" class="bg-foot"/>`;
+      return `<svg viewBox="0 30 1000 410" class="bg-svg" role="img" aria-label="Birthing bed, side view, with the infant warmer and the delivery cart. Use the part buttons under the drawing.">
+        <defs>
+          <linearGradient id="bgg-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef5f3"/><stop offset="1" stop-color="#dbe8e4"/></linearGradient>
+          <linearGradient id="bgg-floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3cfcb"/><stop offset="1" stop-color="#a9b8b3"/></linearGradient>
+          <linearGradient id="bgg-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9e1e3"/><stop offset="1" stop-color="#9eacb0"/></linearGradient>
+          <linearGradient id="bgg-shell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f6f7"/><stop offset="1" stop-color="#c9d2d5"/></linearGradient>
+          <linearGradient id="bgg-mat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc0dc"/><stop offset="1" stop-color="#3f88ad"/></linearGradient>
+          <linearGradient id="bgg-gown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d3e6f5"/><stop offset="1" stop-color="#9dbfdf"/></linearGradient>
+          <linearGradient id="bgg-drape" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82c9"/><stop offset="1" stop-color="#1f5797"/></linearGradient>
+          <linearGradient id="bgg-glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347" stop-opacity=".75"/><stop offset="1" stop-color="#ffcf87" stop-opacity="0"/></linearGradient>
+        </defs>
+        <rect x="0" y="0" width="1000" height="440" fill="url(#bgg-wall)"/>
+        <rect x="0" y="404" width="1000" height="36" fill="url(#bgg-floor)"/><rect x="0" y="398" width="1000" height="8" fill="#b4c2be"/>
+        <!-- headwall behind the head of the bed -->
+        <g class="bg-headwall"><rect x="10" y="112" width="112" height="128" rx="8"/><rect x="20" y="128" width="26" height="18" rx="3" class="o2"/><text x="33" y="160" text-anchor="middle" class="bg-tiny">O₂</text><rect x="54" y="128" width="26" height="18" rx="3"/><text x="67" y="160" text-anchor="middle" class="bg-tiny">AIR</text><rect x="88" y="128" width="26" height="18" rx="3"/><text x="101" y="160" text-anchor="middle" class="bg-tiny">VAC</text><path d="M33 146 v26" class="bg-hose"/><rect x="24" y="170" width="18" height="34" rx="6" class="bg-flow"/></g>
+        <!-- shadows -->
+        <ellipse cx="430" cy="414" rx="250" ry="9" class="bg-shadow"/><ellipse cx="935" cy="412" rx="62" ry="6" class="bg-shadow"/>
+        <!-- infant warmer -->
         <g class="bg-warmer${s.warmer ? ' on' : ''}">
-          <rect x="930" y="70" width="10" height="344"/><rect x="880" y="60" width="108" height="26" rx="6" class="bg-head"/>
-          ${s.warmer ? '<path class="bg-glow" d="M890 90 L870 240 L998 240 L978 90 Z"/>' : ''}
-          <rect x="868" y="240" width="128" height="36" rx="6" class="bg-bassinet"/><rect x="900" y="400" width="80" height="10" rx="4"/>
-          <text x="934" y="52" text-anchor="middle" class="bg-lab">Infant warmer</text>
+          ${s.warmer ? '<path d="M894 104 L872 238 L998 238 L986 104 Z" fill="url(#bgg-glow)"/>' : ''}
+          <rect x="926" y="96" width="12" height="304" fill="url(#bgg-metal)"/>
+          <path d="M878 70 h112 a8 8 0 0 1 8 8 v18 a8 8 0 0 1 -8 8 h-112 a8 8 0 0 1 -8 -8 v-18 a8 8 0 0 1 8 -8z" fill="url(#bgg-shell)" stroke="#8d9a9d" stroke-width="2"/>
+          <rect x="886" y="94" width="96" height="8" rx="3" class="bg-heater"/>
+          <rect x="874" y="236" width="122" height="24" rx="8" fill="url(#bgg-shell)" stroke="#8d9a9d" stroke-width="2"/><rect x="878" y="214" width="114" height="24" rx="4" class="bg-wall-clear"/>
+          <path d="M890 398 h90 M900 398 v-10 M970 398 v-10" stroke="#7e8b8e" stroke-width="6" stroke-linecap="round"/><circle cx="894" cy="404" r="6" class="bg-caster"/><circle cx="976" cy="404" r="6" class="bg-caster"/>
+          <text x="934" y="58" text-anchor="middle" class="bg-lab">Infant warmer</text>
         </g>
-        ${T('warmer', `<rect x="922" y="296" width="26" height="22" rx="4" class="bg-switch${s.warmer ? ' on' : ''}"/><text x="935" y="336" text-anchor="middle" class="bg-small">${s.warmer ? 'ON' : 'OFF'}</text>`, [910, 288, 50, 54])}
-        <!-- bed base -->
+        ${T('warmer', `<rect x="900" y="278" width="64" height="48" rx="7" class="bg-panel"/><rect x="908" y="285" width="30" height="14" rx="2" class="bg-screen${s.warmer ? ' on' : ''}"/><text x="923" y="296" text-anchor="middle" class="bg-tiny scr">${s.warmer ? '36.5' : '---'}</text><circle cx="951" cy="292" r="8" class="bg-power${s.warmer ? ' on' : ''}"/><text x="932" y="318" text-anchor="middle" class="bg-tiny">${s.warmer ? 'ON' : 'OFF'}</text>`, [894, 272, 76, 60])}
+        <!-- bed: base, lift column, casters -->
         <g class="bg-bed">
-          <rect x="230" y="330" width="380" height="40" rx="8"/><circle cx="252" cy="396" r="17"/><circle cx="588" cy="396" r="17"/>
-          <rect x="140" y="300" width="${s.foot ? 420 : 600}" height="20" rx="6" class="bg-frame"/>
-          <path d="M146 302 L232 200 L250 210 L176 302 Z" class="bg-mat"/>
-          <rect x="176" y="284" width="384" height="18" rx="6" class="bg-mat"/>
+          <rect x="350" y="312" width="150" height="34" fill="url(#bgg-metal)"/>
+          <path d="M226 346 h400 a14 14 0 0 1 14 14 v12 a6 6 0 0 1 -6 6 h-416 a6 6 0 0 1 -6 -6 v-12 a14 14 0 0 1 14 -14z" fill="url(#bgg-shell)" stroke="#8d9a9d" stroke-width="2"/>
+          ${[256, 604].map((x) => `<rect x="${x - 5}" y="376" width="10" height="12" fill="#7e8b8e"/><circle cx="${x}" cy="396" r="14" class="bg-caster"/><circle cx="${x}" cy="396" r="5" fill="#9aa7aa"/>`).join('')}
+          <rect x="132" y="168" width="20" height="146" rx="9" class="bg-board"/>
+          <rect x="150" y="298" width="${s.foot ? 412 : 604}" height="18" rx="6" fill="url(#bgg-metal)" stroke="#7e8b8e" stroke-width="1.5"/>
+          <rect x="166" y="282" width="168" height="20" rx="9" fill="url(#bgg-mat)" stroke="#2f6f90" stroke-width="1.5" transform="rotate(-40 170 300)"/>
+          <rect x="282" y="282" width="282" height="20" rx="9" fill="url(#bgg-mat)" stroke="#2f6f90" stroke-width="1.5"/>
+          <text x="142" y="160" text-anchor="middle" class="bg-lab">Head</text>
         </g>
-        ${T('brake', `<rect x="380" y="376" width="70" height="14" rx="4" class="bg-pedal${s.brake ? ' on' : ''}"/><text x="415" y="406" text-anchor="middle" class="bg-small">${s.brake ? 'LOCKED' : 'Brake'}</text>`, [370, 368, 90, 44])}
+        ${T('brake', `<path d="M384 384 h80 a6 6 0 0 1 6 6 v4 a6 6 0 0 1 -6 6 h-80 a6 6 0 0 1 -6 -6 v-4 a6 6 0 0 1 6 -6z" class="bg-pedal${s.brake ? ' on' : ''}"/><text x="424" y="425" text-anchor="middle" class="bg-small">${s.brake ? 'BRAKE ON' : 'Brake'}</text>`, [370, 376, 108, 56])}
         <!-- far stirrup (behind her) -->
-        ${T('stirF', stir('stirF', 14, -10, s.stirF, hF, 'far'), s.stirF ? [588, hF - 14, 70, 40] : [452, 298, 136, 18])}
-        <!-- patient -->
-        <g class="bg-body" transform="translate(${sh},0)">
-          <circle cx="205" cy="214" r="24" class="bg-skin"/><path d="M190 226 L228 210 L360 268 L360 284 L200 284 Z" class="bg-gown"/>
-          <ellipse cx="390" cy="256" rx="64" ry="36" class="bg-gown"/>
+        ${T('stirF', stir(14, -8, s.stirF, hF, 'far'), s.stirF ? [636, hF - 12, 84, 44] : [446, 300, 150, 22])}
+        <!-- patient (SimMom) -->
+        <g class="bg-body">
+          <path d="M262 206 Q300 190 336 214 L${470 + sh} 250 L${478 + sh} 284 L300 292 L258 244 Z" fill="url(#bgg-gown)" stroke="#7d9fc2" stroke-width="2"/>
+          <ellipse cx="${398 + sh / 2}" cy="240" rx="${66 + sh / 4}" ry="42" fill="url(#bgg-gown)" stroke="#7d9fc2" stroke-width="2"/><path d="M${366 + sh / 2} 214 q22 -12 52 -4" class="bg-shine"/>
+          <circle cx="282" cy="176" r="23" class="bg-face"/><path d="M262 166 q8 -26 36 -16 q-22 2 -26 30 q-10 4 -10 -14z" class="bg-hair"/>
+          <path d="M296 214 Q318 246 352 262" class="bg-arm"/><circle cx="356" cy="263" r="8" class="bg-face"/>
         </g>
-        ${T('hips', `<ellipse cx="${520 + sh}" cy="268" rx="52" ry="22" class="bg-gown"/>`, [462 + sh, 240, 116, 56])}
-        ${T('legs', legs, s.legs ? [596, Math.min(hN, hF) - 40, 100, 310 - Math.min(hN, hF)] : [556 + sh, 244, 186 - sh, 50])}
+        ${T('hips', `<ellipse cx="${506 + sh}" cy="268" rx="48" ry="21" fill="url(#bgg-gown)" stroke="#7d9fc2" stroke-width="2"/>`, [454 + sh, 240, 108, 56])}
+        ${T('legs', legs, s.legs ? [590, hm - 46, 116, 316 - hm] : [530 + sh, 246, 230 - sh, 44])}
         <!-- near stirrup (in front of her) -->
-        ${T('stirN', stir('stirN', 0, 0, s.stirN, hN, 'near'), s.stirN ? [574, hN - 14, 70, 40] : [440, 316, 150, 22])}
-        <!-- foot section -->
-        ${T('foot', `<g transform="${s.foot ? 'translate(-540,96)' : ''}"><rect x="560" y="300" width="180" height="20" rx="6" class="bg-frame"/><rect x="560" y="284" width="180" height="18" rx="6" class="bg-mat"/>${s.foot ? '<text x="650" y="274" text-anchor="middle" class="bg-small">Foot section, set aside</text>' : ''}</g>`, s.foot ? [10, 372, 200, 46] : [556, 280, 188, 44])}
-        ${s.foot ? '' : T('release', `<rect x="704" y="322" width="34" height="14" rx="4" class="bg-rel${s.release ? ' on' : ''}"/>`, [696, 318, 50, 26])}
-        <!-- delivery cart -->
-        ${T('cart', `<g transform="translate(${s.cart ? 730 : 0},0)"><rect x="20" y="${s.cart ? 352 : 330}" width="100" height="${s.cart ? 52 : 74}" rx="6" class="bg-drape"/><circle cx="36" cy="408" r="7"/><circle cx="104" cy="408" r="7"/><text x="70" y="${s.cart ? 382 : 370}" text-anchor="middle" class="bg-small light">Delivery cart</text></g>`, s.cart ? [744, 344, 112, 74] : [12, 322, 116, 96])}
-        <text x="190" y="170" class="bg-lab">Head of bed</text><text x="${s.foot ? 520 : 690}" y="276" class="bg-lab" text-anchor="end"></text>
+        ${T('stirN', stir(0, 0, s.stirN, hN, 'near'), s.stirN ? [620, hN - 12, 92, 50] : [430, 310, 162, 32])}
+        <!-- foot section and footboard -->
+        ${T('foot', `<g transform="${s.foot ? 'translate(-560,96)' : ''}"><rect x="562" y="298" width="190" height="18" rx="6" fill="url(#bgg-metal)" stroke="#7e8b8e" stroke-width="1.5"/><rect x="564" y="282" width="186" height="20" rx="9" fill="url(#bgg-mat)" stroke="#2f6f90" stroke-width="1.5"/><rect x="746" y="252" width="18" height="66" rx="8" class="bg-board"/>${s.foot ? '<text x="660" y="270" text-anchor="middle" class="bg-small">Foot section, set aside</text>' : '<text x="755" y="244" text-anchor="middle" class="bg-lab">Foot</text>'}</g>`, s.foot ? [0, 340, 212, 76] : [556, 248, 212, 72])}
+        ${s.foot ? '' : T('release', `<rect x="704" y="318" width="40" height="14" rx="5" class="bg-rel${s.release ? ' on' : ''}"/><path d="M712 325 h24" stroke="#6b4d0c" stroke-width="2"/>`, [696, 314, 56, 30])}
+        <!-- delivery cart, covered with its blue drape -->
+        ${T('cart', `<g transform="translate(${s.cart ? 752 : 0},0)"><ellipse cx="70" cy="413" rx="56" ry="5" class="bg-shadow"/><path d="M24 404 v-12 M116 404 v-12" stroke="#7e8b8e" stroke-width="5"/><circle cx="28" cy="406" r="6" class="bg-caster"/><circle cx="112" cy="406" r="6" class="bg-caster"/>
+          <path d="M18 318 q52 -14 104 0 l6 76 q-58 8 -116 0 z" fill="url(#bgg-drape)" stroke="#173f6e" stroke-width="2"/><path d="M44 322 q-4 34 2 70 M70 318 q4 38 0 78 M96 322 q6 34 0 70" class="bg-fold"/><text x="70" y="362" text-anchor="middle" class="bg-small light">Delivery</text><text x="70" y="378" text-anchor="middle" class="bg-small light">cart</text></g>`, s.cart ? [762, 310, 124, 104] : [10, 310, 124, 104])}
       </svg>`;
     }
 
